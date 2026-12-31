@@ -12,6 +12,12 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <Using Include="Xunit" />
-    <None Update="*.py" CopyToOutputDirectory="PreserveNewest" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/SpoonerSystems.Server/SpoonerSystems.Server.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Grpc.AspNetCore.Server" Version="2.83.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.36.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.83.0" PrivateAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
+  <PropertyGroup><GrpcMode>no_client</GrpcMode></PropertyGroup>
+  <Import Project="../../src/Telemetry.targets" />
 </Project>

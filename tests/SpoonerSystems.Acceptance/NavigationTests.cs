@@ -52,7 +52,7 @@ public sealed class NavigationAssetTests : DashboardTest
         using var missing = await Client.GetAsync("/models/absent.glb");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         // The Python basename handler also serves unrelated files. Tighten this in the port.
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SPOONER_ACCEPTANCE_HOST"))) return;
+        if (LegacyRoot != null) return;
         foreach (var route in new[] { "/models/.compressed.json", "/models/sub/ship_2.glb", "/models/holo/x%5Cship_2.glb" })
         {
             using var rejected = await Client.GetAsync(route);

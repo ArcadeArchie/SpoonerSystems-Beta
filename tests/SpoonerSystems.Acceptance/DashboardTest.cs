@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
@@ -11,12 +12,14 @@ namespace SpoonerSystems.Acceptance;
 
 public abstract class DashboardTest : IAsyncLifetime
 {
-    private static readonly string Root = FindDistribution();
+    protected static readonly string Repository = FindDistribution();
+    protected static string? LegacyRoot => Environment.GetEnvironmentVariable("SPOONER_LEGACY_ROOT");
     private readonly DirectoryInfo workspace = Directory.CreateTempSubdirectory("SpoonerTest-");
-    private TestProcess? game;
-    private TestProcess? maintenance;
+    private LoopbackFixture? game;
+    private LoopbackFixture? maintenance;
     protected virtual bool Maintenance => false;
-    protected string FixtureUrl => $"http://127.0.0.1:{maintenance!.Port}";
+    protected string FixtureUrl => maintenance!.Url;
+    protected virtual Task PrepareFixtureAsync() => Task.CompletedTask;
     private TestProcess? host;
 
     protected string Data => Path.Combine(workspace.FullName, "data");
@@ -41,30 +44,37 @@ public abstract class DashboardTest : IAsyncLifetime
         Directory.CreateDirectory(Path.Combine(Live, "Bin64"));
         File.WriteAllBytes(Path.Combine(Live, "Bin64", "StarCitizen.exe"), []);
         SeedData();
+        await PrepareFixtureAsync();
         if (Maintenance)
-            maintenance = await TestProcess.StartAsync(Python("maintenance_fixture.py", "MANIFEST.txt"));
+            maintenance = await LoopbackFixture.RelayAsync(workspace.FullName);
         if (ReplayTelemetry)
-            game = await TestProcess.StartAsync(Python("fake_game.py", "telemetry_schema.bin"));
+            game = await LoopbackFixture.GameAsync(workspace.FullName);
         await StartHostAsync();
     }
 
-    private ProcessStartInfo Python(string script, string input)
+    private ProcessStartInfo ServerCommand()
     {
-        var info = new ProcessStartInfo(Path.Combine(Root, "runtime", "python", "python.exe"));
+        if (LegacyRoot is not { Length: > 0 } root)
+        {
+            var configuration = typeof(DashboardTest).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
+            var adapter = Environment.GetEnvironmentVariable("SPOONER_ACCEPTANCE_HOST");
+            var exe = string.IsNullOrWhiteSpace(adapter)
+                ? Path.Combine(Repository,"src","SpoonerSystems.Server","bin",configuration,"net10.0","SpoonerSystems.Server.exe")
+                : Path.GetFullPath(adapter);
+            return new ProcessStartInfo(exe) { WorkingDirectory = workspace.FullName };
+        }
+        var info = new ProcessStartInfo(Path.Combine(root, "runtime", "python", "python.exe"));
         info.ArgumentList.Add("-I");
         info.ArgumentList.Add("-B");
-        info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, script));
-        info.ArgumentList.Add(Path.Combine(Root, "server", input));
+        info.ArgumentList.Add(Path.Combine(root, "tests", "SpoonerSystems.Acceptance", "legacy_host.py"));
+        info.ArgumentList.Add(Path.Combine(root, "server", "dash_server.pyc"));
         info.WorkingDirectory = workspace.FullName;
         return info;
     }
 
     private async Task StartHostAsync()
     {
-        var adapter = Environment.GetEnvironmentVariable("SPOONER_ACCEPTANCE_HOST");
-        var info = string.IsNullOrWhiteSpace(adapter)
-            ? Python("legacy_host.py", "dash_server.pyc")
-            : new ProcessStartInfo(Path.GetFullPath(adapter)) { WorkingDirectory = workspace.FullName };
+        var info = ServerCommand();
         info.Environment["SC_GAME_ROOT"] = Path.GetDirectoryName(Live)!;
         info.Environment["SPOONER_TEST_ROOT"] = workspace.FullName;
         if (maintenance != null)

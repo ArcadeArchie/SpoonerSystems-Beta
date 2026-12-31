@@ -15,15 +15,6 @@
     <PackageReference Include="Google.Protobuf" Version="3.36.1" />
     <PackageReference Include="Grpc.Tools" Version="2.83.0" PrivateAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
-  <Target Name="GenerateTelemetry" Inputs="../../server/telemetry_schema.bin;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)Api.cs;$(IntermediateOutputPath)Types.cs;$(IntermediateOutputPath)ApiGrpc.cs">
-    <PropertyGroup>
-      <ToolsDir>$(PkgGrpc_Tools)\tools\windows_x64</ToolsDir>
-    </PropertyGroup>
-    <Exec Command="&quot;$(ToolsDir)\protoc.exe&quot; --descriptor_set_in=../../server/telemetry_schema.bin --csharp_out=$(IntermediateOutputPath) --grpc_out=no_server:$(IntermediateOutputPath) --plugin=protoc-gen-grpc=&quot;$(ToolsDir)\grpc_csharp_plugin.exe&quot; sc/game/telemetry/v1/types.proto sc/game/telemetry/v1/api.proto" />
-  </Target>
-  <Target Name="IncludeTelemetry" BeforeTargets="CoreCompile" DependsOnTargets="GenerateTelemetry">
-    <ItemGroup>
-      <Compile Include="$(IntermediateOutputPath)Api.cs;$(IntermediateOutputPath)Types.cs;$(IntermediateOutputPath)ApiGrpc.cs" />
-    </ItemGroup>
-  </Target>
+  <PropertyGroup><GrpcMode>no_server</GrpcMode></PropertyGroup>
+  <Import Project="../Telemetry.targets" />
 </Project>

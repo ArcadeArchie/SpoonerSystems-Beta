@@ -1,7 +1,7 @@
 # Spooner Systems server acceptance tests
 
-Run from the distribution root on Windows with the .NET 10 SDK or later, the
-.NET 10 runtime and the packaged Python runtime. The first run restores NuGet
+Run from the distribution root on Windows with the .NET 10 SDK or later.
+The first run restores NuGet
 dependencies. No running game or dashboard is required.
 
 ```powershell
@@ -9,16 +9,14 @@ dotnet test
 dotnet test --filter "FullyQualifiedName~TelemetryTests"
 ```
 
-By default the C# xUnit tests exercise the HTTP handlers in the bundled 0.2.11
-server. Each case starts a separate process on a dynamically assigned loopback
+By default the xUnit tests exercise the C# server built with the test project.
+Each case starts a separate process on a dynamically assigned loopback
 port. Its temporary working directory contains synthetic data and a dummy LIVE
 build with an empty executable file used only for detection. A restart inside
 one test reuses that directory. The fixture removes it after the case finishes.
 
-The legacy adapter imports a temporary copy of the bytecode and skips the
-normal startup routine. It substitutes game discovery, process status and
-memory reporting. The only background readers enabled are the ones under test.
-The telemetry case runs a local gRPC service with invented frames encoded using
+The C# fixtures use Kestrel on loopback for the simulated game, crash relay
+and release downloads. The telemetry service streams invented frames using
 the shipped schema. The log case writes only to the fixture's game directory.
 The suite does not launch the desktop app, contact the party or update services,
 or require a real player profile.
@@ -44,18 +42,22 @@ or require a real player profile.
 | Game files | Build discovery, log diagnostics, telemetry setup and backups, repeat setup, 5.0 cleanup, missing builds, stale keybind restores and recovery |
 | Keybinds | Conflict detection, automatic assignment after shutdown, atomic edits, clear and reset, profile filtering, export, install, import modes and joystick remapping |
 
-Log tests enable the Python log and contract workers against temporary
-files and copy the packaged lookup data into that same temporary directory.
-The Python contract worker refreshes every two seconds, so mission tests
+Log tests enable the log and contract workers against temporary files. Mission tests
 wait for the expected state instead of assuming an immediate update.
 
 These server checks do not cover the Avalonia UI, native
 input, overlays, OCR, full game sessions or live network services.
 Maintenance tests use a temporary loopback HTTP service and synthetic crash folders.
-To exercise a full signed release after a Release build, run
-`runtime\python\python.exe -I -B tests\verify_release.py` from the distribution
-root. This optional C# integration check needs Git revision `00d07e6` and
-about 3 GB of temporary space. It checks a modified file, the intact package,
+To exercise a full signed release, run the following from the repository root.
+
+```powershell
+$env:SPOONER_VERIFY_RELEASE = '00d07e6'
+try { dotnet test tests/SpoonerSystems.Acceptance -c Release --filter FullyQualifiedName~SignedReleaseTests }
+finally { Remove-Item Env:SPOONER_VERIFY_RELEASE }
+```
+
+This optional check needs the original signed upstream revision and
+about 5 GB of temporary space. It checks a modified file, the intact package,
 the staged file selection and the version after a server restart.
 The examples are fixed, synthetic inputs. Avoid replacing them with
 personal saves or regenerating expected results from the implementation under test.
@@ -99,9 +101,8 @@ builds the solution in Release mode and restores your previous environment on ex
 .\tests\Compare-Servers.ps1
 ```
 
-For a C#-only test run, point `SPOONER_ACCEPTANCE_HOST` at the built server.
-The tests never target a manually running server. The fake gRPC game still
-uses the packaged Python runtime and telemetry schema.
+For a normal C#-only run use `dotnet test`. To test a different compatible server
+executable, set `SPOONER_ACCEPTANCE_HOST`. The tests start it themselves.
 
 ```powershell
 dotnet build
