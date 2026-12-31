@@ -20,7 +20,8 @@ namespace SpoonerSystems.Server
             {
                 for (var dir = new DirectoryInfo(start); dir != null; dir = dir.Parent)
                     if (File.Exists(Path.Combine(dir.FullName, "server", "telemetry_schema.bin")) &&
-                        File.Exists(Path.Combine(dir.FullName, "app", "index.html")))
+                        (Directory.Exists(Path.Combine(dir.FullName,"resources")) ||
+                         File.Exists(Path.Combine(dir.FullName, "app", "index.html"))))
                         return dir.FullName;
             }
             return root;

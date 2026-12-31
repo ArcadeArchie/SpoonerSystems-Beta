@@ -1,9 +1,8 @@
 # Spooner Systems local C# server
 
 This private C# backend follows Spooner Systems Beta 0.2.11 (00d07e6).
-The original desktop launcher continues to use the bundled Python service.
-The [Avalonia desktop](../SpoonerSystems.Desktop/README.md) runs this
-server in its own process on an automatically selected loopback port.
+The [Avalonia desktop](../SpoonerSystems.Desktop/README.md) hosts this
+server in the desktop process on an automatically selected loopback port.
 This ASP.NET Core process serves the bundled web dashboard, JSON and
 server-sent events on loopback. Open http://127.0.0.1:7821/ after startup.
 
@@ -250,6 +249,7 @@ file writes are disabled.
 - Settings, blueprints, map markers and wheel usage use the 0.2.6 JSON formats.
   The port does not automatically migrate existing user data.
 
-Run `.\tests\Compare-Servers.ps1` from the distribution root to exercise the
-same acceptance tests against both processes. See [the test guide](../../tests/README.md)
+Run `dotnet test tests/SpoonerSystems.Acceptance` for the C# server.
+The optional `.\tests\Compare-Servers.ps1` script also exercises the archived
+Python baseline. See [the test guide](../../tests/README.md)
 for how the synthetic game and temporary saves work.

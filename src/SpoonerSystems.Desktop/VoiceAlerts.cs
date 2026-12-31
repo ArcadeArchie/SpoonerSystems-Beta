@@ -153,7 +153,7 @@ internal sealed class VoicePlayer : IDisposable
     private AudioFileReader? source;
     internal string? Playing => output?.PlaybackState == PlaybackState.Playing ? current : null;
     private string? current;
-    internal static string Root => Path.Combine(DashboardServer.DistributionDirectory, "app", "voice");
+    internal static string Root => Path.Combine(DashboardServer.ResourcesFor(DashboardServer.DistributionDirectory), "voice");
     internal static string[] Packs => Directory.Exists(Root) ? Directory.GetDirectories(Root)
         .Where(d => File.Exists(Path.Combine(d, "oxygen.mp3"))).Select(d => Path.GetFileName(d)).Order().ToArray() : [];
     internal static string[] Devices()

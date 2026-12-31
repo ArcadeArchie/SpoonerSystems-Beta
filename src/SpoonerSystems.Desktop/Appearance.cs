@@ -34,15 +34,17 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
     }
 
-    // Only read the literal vocabulary block. Never evaluate the dashboard scripts.
     internal static Dictionary<string,string> Words(string root,string language)
     {
         var result = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         int index = Array.IndexOf(Languages,language);
         if (index <= 0) return result;
-        string file = index < 6 ? "i18n_table.js" : $"lang_{language}.js";
-        var lines = File.ReadLines(Path.Combine(root,"app","app-js",file));
-        foreach (var line in lines.Skip(1).TakeWhile(l => !l.Contains((char)96)))
+        string file = index < 6 ? "i18n_table" : $"lang_{language}";
+        var vocabulary = Path.Combine(root,"resources","languages",file+".txt");
+        // Signed upstream bundles have only the literal vocabulary block.
+        var lines = File.Exists(vocabulary) ? File.ReadLines(vocabulary) :
+            File.ReadLines(Path.Combine(root,"app","app-js",file+".js")).Skip(1).TakeWhile(l => !l.Contains((char)96));
+        foreach (var line in lines)
         {
             if (line.StartsWith('#')) continue;
             var cells = line.Split('|',StringSplitOptions.TrimEntries);

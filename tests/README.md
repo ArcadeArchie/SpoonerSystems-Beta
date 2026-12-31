@@ -1,8 +1,7 @@
 # Spooner Systems server acceptance tests
 
 Run from the distribution root on Windows with the .NET 10 SDK or later.
-The first run restores NuGet
-dependencies. No running game or dashboard is required.
+The first run restores NuGet dependencies. No running game or dashboard is required.
 
 ```powershell
 dotnet test

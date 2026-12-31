@@ -24,9 +24,11 @@ internal static class DashboardAssets
         return $"; script-src 'self' 'wasm-unsafe-eval' {string.Join(' ', hashes)}; worker-src 'self' blob:";
     }
 
-    public static double Version(ServerOptions options)
+    public static double Version(ServerOptions options) =>
+        Math.Max(LastChange(Path.Combine(options.Distribution, "app")), LastChange(Path.Combine(options.Distribution, "resources")));
+
+    private static double LastChange(string root)
     {
-        var root = Path.Combine(options.Distribution, "app");
         try
         {
             if (!Directory.Exists(root) || File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint)) return 0;
@@ -37,6 +39,30 @@ internal static class DashboardAssets
             return files.Select(f => (f.LastWriteTimeUtc - DateTime.UnixEpoch).TotalSeconds).DefaultIfEmpty().Max();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
+    }
+
+    // Both listeners must preserve the browser's original URLs. Never expose
+    // private tables or language exports through this mapping.
+    internal static string? Resolve(ServerOptions options, string relative)
+    {
+        var root = "app";
+        if (Directory.Exists(Path.Combine(options.Distribution,"resources")))
+        {
+            if (relative.StartsWith("map-js/",StringComparison.Ordinal)) relative = "app-js/" + relative[7..];
+            if (relative.StartsWith("app-fonts/",StringComparison.Ordinal)) relative = "fonts/" + relative[10..];
+            if (relative.Split('/',2)[0] is "fonts" or "map" or "bp" or "pilot" or "voice" ||
+                relative is "css/app-icon-180.png" or "css/app-icon-192.png" or "css/app-icon-512.png")
+                root = "resources";
+        }
+        var path = Path.Combine(options.Distribution,root);
+        foreach (var segment in relative.Split('/'))
+        {
+            if (segment.Length == 0 || segment.StartsWith('.') || segment.EndsWith('.') || segment.EndsWith(' ') ||
+                segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return null;
+            path = Path.Combine(path,segment);
+        }
+        return File.Exists(path) && !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint) ? path : null;
     }
 
     public static void Map(WebApplication app, RouteGroupBuilder api, ServerOptions options, bool desktop)
@@ -75,24 +101,15 @@ internal static class DashboardAssets
                 return Results.NotFound();
             var relative = string.IsNullOrEmpty(asset) ? "index.html" : asset;
             if (!Types.TryGetValue(Path.GetExtension(relative), out var type)) return Results.NotFound();
-            var path = Path.Combine(options.Distribution, "app");
             try
             {
-                // Keep dashboard requests inside the app tree, including on Windows junctions.
                 if (relative is "pilot/guns/gun_check.json" or "pilot/guns/gun_holds.json")
                 {
                     var saved = Path.Combine(options.Data, Path.GetFileName(relative));
                     if (File.Exists(saved) && !File.GetAttributes(saved).HasFlag(FileAttributes.ReparsePoint))
                         return Results.File(saved, type);
                 }
-                foreach (var segment in relative.Split('/'))
-                {
-                    if (segment.Length == 0 || segment.StartsWith('.') || segment.EndsWith('.') || segment.EndsWith(' ') ||
-                        segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
-                        File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return Results.NotFound();
-                    path = Path.Combine(path, segment);
-                }
-                if (!File.Exists(path) || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return Results.NotFound();
+                if (Resolve(options,relative) is not string path) return Results.NotFound();
                 context.Response.Headers.CacheControl = "no-cache";
                 // Forward the bundled friends module's show/dismiss events only.
                 // Don't emulate WebView2 or enable its other host commands.

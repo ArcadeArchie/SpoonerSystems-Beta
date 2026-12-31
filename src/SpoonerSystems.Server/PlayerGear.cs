@@ -93,7 +93,7 @@ internal sealed class PlayerGear(LogCatalog catalog, ServerOptions options)
             var path = catalog.Kit.GetValueOrDefault(cls);
             string? mesh = path != null && Path.GetExtension(path).ToLowerInvariant() is ".skin" or ".cga"
                 ? Path.GetFileNameWithoutExtension(path) : null;
-            bool ready = mesh != null && File.Exists(Path.Combine(options.Distribution, "app", "pilot", "items", mesh + ".glb"));
+            bool ready = mesh != null && File.Exists(Path.Combine(DashboardServer.ResourcesFor(options.Distribution), "pilot", "items", mesh + ".glb"));
             var entry = new Dictionary<string, object?> { ["class"] = cls, ["mesh"] = mesh, ["ready"] = ready, ["job"] = null };
             if (port == "Armor_Helmet") entry["where"] = where;
             armor[port] = entry;

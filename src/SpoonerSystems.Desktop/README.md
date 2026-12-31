@@ -1,8 +1,7 @@
 # Spooner Systems desktop
 
-This is the first native Avalonia desktop client for the private C# port.
-It uses the bundled 0.2.11 distribution for lookup data and the optional web
-dashboard. The original launcher and its window preferences are independent.
+This private Avalonia desktop client uses the 0.2.11 data and the in-process
+C# server. Its window preferences are independent of the old launcher.
 
 ## Start
 
@@ -75,7 +74,7 @@ legacy launchers and personal saves. Each publish creates a fresh folder.
   under the C# port's root, normally `%LOCALAPPDATA%\SpoonerSystems.Port`.
 - **Open web dashboard** opens the bundled dashboard on this session's local
   port in the default browser. It stays available while the desktop is open.
-  Features requiring the original WebView host still need the old launcher.
+  WebView-specific host commands are unavailable in an external browser.
 
 The desktop uses an available loopback port by default. The other
 [server settings](../SpoonerSystems.Server/README.md) apply, including
@@ -366,7 +365,7 @@ own camera and model selection for the session.
   **Body** and **Skeleton** expose injured areas in red even when armor
   covers them. The Personal status panel gives the injury tiers.
 
-Models load from `models/holo` and `app/pilot` under the distribution
+Models load from `models/holo` and `resources/pilot` under the distribution
 directory. The desktop uses Alimer.Bindings.MeshOptimizer for native mesh
 decoding and simplification, then draws the 3D geometry with a CPU depth
 buffer. No game files or downloaded models are needed for preview.

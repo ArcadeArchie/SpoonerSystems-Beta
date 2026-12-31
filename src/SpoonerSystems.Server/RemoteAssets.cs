@@ -52,7 +52,7 @@ internal sealed partial class SocialRelay
     private IResult? PublicAsset(string path, bool paired)
     {
         if (path == "/pair" || !paired && path is "/" or "/remote") return new DevicePage(PairPage);
-        if (path is "/app-icon-180.png" or "/app-icon-192.png" or "/app-icon-512.png") return Asset("app/css" + path);
+        if (path is "/app-icon-180.png" or "/app-icon-192.png" or "/app-icon-512.png") return Asset("css" + path);
         if (path == "/app.webmanifest") return Results.Ok(new
         {
             name = "Spooner Systems", short_name = "Spooner", id = "/remote", start_url = "/remote", scope = "/",
@@ -64,31 +64,20 @@ internal sealed partial class SocialRelay
 
     private IResult PrivateAsset(string path)
     {
-        if (path == "/remote") return Asset("app/index.html");
+        if (path == "/remote") return Asset("index.html");
         if (Regex.IsMatch(path, @"^/models/(?:holo/)?[A-Za-z0-9_-]+\.glb\z")) return NavigationAssets.Model(options, Path.GetFileName(path));
         if (path == "/style.css" || Regex.IsMatch(path,
             @"^/(?:js|lib|fonts|pilot|bp|css|app-js|app-css|app-fonts|map-js|map|dev-css)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.[a-z0-9]+\z",
-            RegexOptions.NonBacktracking)) return Asset("app" + path);
+            RegexOptions.NonBacktracking)) return Asset(path[1..]);
         return Results.NotFound();
-    }
-
-    private string? Resolve(string relative)
-    {
-        var path = options.Distribution;
-        foreach (var segment in relative.Split('/'))
-        {
-            path = Path.Combine(path, segment);
-            if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return null;
-        }
-        return path;
     }
 
     private IResult Asset(string relative)
     {
         try
         {
-            if (Resolve(relative) is not string path || !File.Exists(path)) return Results.NotFound();
-            if (relative == "app/index.html")
+            if (DashboardAssets.Resolve(options,relative) is not string path) return Results.NotFound();
+            if (relative == "index.html")
                 return new DevicePage(File.ReadAllText(path).Replace("<title>", Head + "<title>"));
             return Results.File(path, Mime.TryGetContentType(path, out var type) ? type : "application/octet-stream");
         }

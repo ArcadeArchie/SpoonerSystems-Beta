@@ -16,14 +16,14 @@
     <PackageReference Include="QRCoder" Version="1.7.0" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
     <ProjectReference Include="../SpoonerSystems.Server/SpoonerSystems.Server.csproj" />
-    <AvaloniaResource Include="../../app/css/app-icon-180.png" Link="Icon.png" />
-    <!-- TrueType copies decompressed from the dashboard's app/fonts/*.woff2 assets. -->
+    <AvaloniaResource Include="../../resources/css/app-icon-180.png" Link="Icon.png" />
+    <!-- TrueType copies decompressed from the dashboard's resources/fonts/*.woff2 assets. -->
     <AvaloniaResource Include="Fonts/*.ttf" />
-    <Content Include="../../app/fonts/OFL-*.txt" Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="../../app/app-js/mining_data.js;../../app/app-js/break_data.js" LogicalName="%(Filename)" />
-    <EmbeddedResource Include="../../app/app-js/map_data.js" LogicalName="map_data" />
-    <EmbeddedResource Include="../../app/map/surf/*.webp" Exclude="../../app/map/surf/*_h.webp;../../app/map/surf/hills.webp" LogicalName="surface.%(Filename)" />
-    <Content Include="../../app/bp/blueprints.json" Link="LogData/blueprints.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../resources/fonts/OFL-*.txt" Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../resources/tables/mining_data.json;../../resources/tables/break_data.json" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="../../resources/tables/map_data.json" LogicalName="map_data" />
+    <EmbeddedResource Include="../../resources/map/surf/*.webp" Exclude="../../resources/map/surf/*_h.webp;../../resources/map/surf/hills.webp" LogicalName="surface.%(Filename)" />
+    <Content Include="../../resources/bp/blueprints.json" Link="LogData/blueprints.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="SpoonerSystems.Desktop.Tests" />
   </ItemGroup>
 </Project>

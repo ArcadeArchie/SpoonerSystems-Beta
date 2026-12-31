@@ -62,7 +62,8 @@ internal static class NavigationAssets
         try
         {
             var file = new[] { "app-js", "map-js", "js" }
-                .Select(dir => Path.Combine(options.Distribution, "app", dir, "map_data.js")).FirstOrDefault(File.Exists);
+                .Select(dir => Path.Combine(options.Distribution, "app", dir, "map_data.js"))
+                .Prepend(Path.Combine(options.Distribution,"resources","tables","map_data.json")).FirstOrDefault(File.Exists);
             if (file != null)
             {
                 using var reader = File.OpenText(file);

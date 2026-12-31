@@ -48,6 +48,43 @@ public sealed class RemoteTests : DashboardTest
     }
 
     [Fact]
+    public async Task Browser_and_paired_clients_resolve_shared_assets_but_not_private_tables()
+    {
+        var root = Path.GetDirectoryName(Data)!;
+        var resources = LegacyRoot == null ? "resources" : "app";
+        void Write(string file, string value)
+        {
+            var path = Path.Combine(root,file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path,value);
+        }
+        Write(resources+"/bp/blueprints.json","{}");
+        Write(resources+"/fonts/example.woff2","font");
+        Write("app/app-js/module.js","script");
+        Write("resources/tables/internal.json","private");
+        if (LegacyRoot != null)
+        {
+            Write("app/app-fonts/example.woff2","font");
+            Write("app/map-js/module.js","script");
+        }
+        await Pair(false);
+        foreach (var (url,expected) in new[] { ("/bp/blueprints.json","{}"), ("/fonts/example.woff2","font"),
+            ("/app-fonts/example.woff2","font"), ("/app-js/module.js","script"), ("/map-js/module.js","script") })
+        {
+            Assert.Equal(expected,await Client.GetStringAsync(url));
+            using var remote = await Client.SendAsync(Request(url));
+            Assert.Equal(expected,await remote.EnsureSuccessStatusCode().Content.ReadAsStringAsync());
+        }
+        foreach (var url in new[] {"/tables/internal.json","/resources/tables/internal.json"})
+        {
+            using var local = await Client.GetAsync(url);
+            using var remote = await Client.SendAsync(Request(url));
+            Assert.False(local.IsSuccessStatusCode);
+            Assert.False(remote.IsSuccessStatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Remote_dashboard_assets_require_pairing_and_follow_revocation()
     {
         static async Task<string> AssertPage(HttpResponseMessage response)

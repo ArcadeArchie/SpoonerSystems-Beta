@@ -15,7 +15,7 @@ internal sealed record ShipChoice(string Id, string Label)
 internal sealed class HologramCatalog
 {
     internal static readonly Lazy<HologramCatalog> Shared = new(() => new(DashboardServer.DistributionDirectory));
-    private readonly string root;
+    private readonly string pilotRoot;
     private readonly Dictionary<string,string> ships, armor, guns, shipNames;
     private readonly Dictionary<string,string[]> gunMap;
     private readonly Dictionary<string,float[]> packs, hooks;
@@ -28,16 +28,14 @@ internal sealed class HologramCatalog
 
     internal HologramCatalog(string distribution)
     {
-        root = distribution;
-        Dictionary<string,string> Files(string dir)
+        pilotRoot = Path.Combine(DashboardServer.ResourcesFor(distribution),"pilot");
+        Dictionary<string,string> Files(string path)
         {
-            var path = Path.Combine(root, dir);
             return Directory.Exists(path) ? Directory.EnumerateFiles(path, "*.glb")
                 .ToDictionary(f => Path.GetFileNameWithoutExtension(f), IgnoreCase) : new(IgnoreCase);
         }
-        Dictionary<string,T> Table<T>(string name)
+        Dictionary<string,T> Table<T>(string path)
         {
-            var path = Path.Combine(root, name);
             if (!File.Exists(path)) return new(IgnoreCase);
             // Some attachment tables contain both upper- and lowercase spellings.
             Dictionary<string,T> result = new(IgnoreCase);
@@ -45,14 +43,14 @@ internal sealed class HologramCatalog
                 result[nameKey] = value;
             return result;
         }
-        ships = Files("models/holo");
-        armor = Files("app/pilot/items");
-        guns = Files("app/pilot/guns");
-        shipNames = Table<string>("server/ship_names.json");
-        gunMap = Table<string[]>("app/pilot/guns/gun_map.json");
-        packs = Table<float[]>("app/pilot/backpack_at.json");
-        hooks = Table<float[]>("app/pilot/hook_at.json");
-        gear = Table<Dictionary<string,float[]>>("app/pilot/gear_at.json");
+        ships = Files(Path.Combine(distribution,"models","holo"));
+        armor = Files(Path.Combine(pilotRoot,"items"));
+        guns = Files(Path.Combine(pilotRoot,"guns"));
+        shipNames = Table<string>(Path.Combine(distribution,"server","ship_names.json"));
+        gunMap = Table<string[]>(Path.Combine(pilotRoot,"guns","gun_map.json"));
+        packs = Table<float[]>(Path.Combine(pilotRoot,"backpack_at.json"));
+        hooks = Table<float[]>(Path.Combine(pilotRoot,"hook_at.json"));
+        gear = Table<Dictionary<string,float[]>>(Path.Combine(pilotRoot,"gear_at.json"));
         Choices = ships.Keys.Order().Select(id => new ShipChoice(id, id.Replace('_',' ').ToUpperInvariant())).ToArray();
     }
 
@@ -109,7 +107,7 @@ internal sealed class HologramCatalog
         var missing = new List<string>();
         var kit = frame.Kit ?? [];
         string Item(string slot) => kit.GetValueOrDefault(slot)?.Mesh ?? "";
-        var file = Path.Combine(root, "app/pilot/pilot.glb");
+        var file = Path.Combine(pilotRoot, "pilot.glb");
         var identity = Matrix4x4.Identity;
         bool bones = choice == "Skeleton";
         bool equipped = choice == "Loadout";

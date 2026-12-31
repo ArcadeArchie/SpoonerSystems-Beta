@@ -8,6 +8,13 @@ public static class DashboardServer
 {
     public static string DistributionDirectory => ServerOptions.Load().Distribution;
 
+    // Signed upstream updates still ship resources under the original app tree.
+    public static string ResourcesFor(string distribution)
+    {
+        var resources = Path.Combine(distribution,"resources");
+        return Directory.Exists(resources) ? resources : Path.Combine(distribution,"app");
+    }
+
     public static bool IsDashboardAction(string action) => GameActions.Pressable.Contains(action);
 
     // The desktop takes a free loopback port unless an explicit port was requested.

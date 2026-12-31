@@ -10,8 +10,8 @@ $project = Join-Path $PSScriptRoot 'src\SpoonerSystems.Desktop\SpoonerSystems.De
 dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed' }
 
-# The dashboard, voices and 3D assets keep their original relative paths.
-foreach ($name in @('app','models','VERSION','LICENSE','THIRD-PARTY.txt')) {
+# Browser clients and native resources have separate roots.
+foreach ($name in @('app','resources','models','VERSION','LICENSE','THIRD-PARTY.txt')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $output -Recurse
 }
 $server = (New-Item -ItemType Directory -Path (Join-Path $output 'server')).FullName
@@ -19,7 +19,8 @@ foreach ($name in @('telemetry_schema.bin','contract_rewards.json','game_actions
                    'kit_map.json','pressable.json','ship_names.json','weapon_names.json')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "server\$name") -Destination $server
 }
-foreach ($file in @('SpoonerSystems.Desktop.exe','coreclr.dll','app\index.html','app\voice\daniel\oxygen.mp3',
+foreach ($file in @('SpoonerSystems.Desktop.exe','coreclr.dll','app\index.html','resources\voice\daniel\oxygen.mp3',
+                    'resources\pilot\pilot.glb','resources\languages\i18n_table.txt','resources\tables\map_data.json',
                     'models\holo','keybinds\LIVE.json','server\telemetry_schema.bin','LogData\blueprints.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $output $file))) { throw "Missing $file" }
 }
