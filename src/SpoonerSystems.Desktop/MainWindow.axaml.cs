@@ -13,8 +13,7 @@ public sealed partial class MainWindow : Window
     private readonly HttpClient client = new(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
         { Timeout = TimeSpan.FromSeconds(4) };
     private Snapshot latest = new();
-    private bool preview, editing, loaded;
-    internal bool IsPreview => preview;
+    private bool editing, loaded;
     private WindowState previous;
     private WindowSettings? settings;
     private string? contractsKey;
@@ -65,7 +64,6 @@ public sealed partial class MainWindow : Window
                 LoadBoard();
                 ShowSnapshot(latest);
             }
-            else if (preview) SetPreview(false);
             if (!KeysPage.IsSelected) DiscardEdit();
             if (BlueprintPage.IsSelected || MiningPage.IsSelected) Recipes.Sync(latest.BpT, true);
             if (MiningPage.IsSelected) Mining.Activate(latest);
@@ -152,16 +150,14 @@ public sealed partial class MainWindow : Window
     internal void ShowSnapshot(Snapshot snapshot)
     {
         latest = snapshot;
-        if (snapshot.Live != null) preview = false;
         UpdateKeys(snapshot);
-        var readings = new Readings(preview ? PreviewFor(ActiveDashboard) : snapshot);
+        var readings = new Readings(snapshot);
         if (FollowActivity(readings)) return;
         DataContext = readings;
         foreach (var panel in Floating) panel.DataContext = readings;
         bool live = snapshot.Live != null;
-        SignalText.Foreground = live ? DashboardTheme.Green : preview ? DashboardTheme.Cyan : DashboardTheme.Amber;
-        SignalText.Text = preview ? Appearance.Translate("PREVIEW") : live ? "LIVE" : Appearance.Translate("STANDBY");
-        Demo.IsVisible = !live;
+        SignalText.Foreground = live ? DashboardTheme.Green : DashboardTheme.Amber;
+        SignalText.Text = live ? "LIVE" : Appearance.Translate("STANDBY");
         UpdateInstrumentHeader(readings, live);
         if (client.BaseAddress != null && Environment.TickCount64 >= feedbackUntil)
             Status.Text = $"{Appearance.Translate("Local server")}   /   {client.BaseAddress.Authority}     ·     " +
@@ -187,13 +183,6 @@ public sealed partial class MainWindow : Window
         UpdateContracts(jobs);
     }
 
-    private void SetPreview(bool enabled)
-    {
-        preview = enabled;
-        ShowSnapshot(latest);
-    }
-
-    private void TogglePreview(object? sender, RoutedEventArgs e) => SetPreview(!preview);
     private void OpenConnection(object? sender, RoutedEventArgs e) => Preferences.Select("Connection");
     private void TogglePin(object? sender, RoutedEventArgs e) => Topmost = Pin.IsChecked == true;
 

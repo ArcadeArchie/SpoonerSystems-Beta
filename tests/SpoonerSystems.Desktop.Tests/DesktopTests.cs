@@ -69,7 +69,7 @@ public partial class DesktopTests
     }
 
     [Fact]
-    public async Task Flight_preview_yields_to_live_data_and_clears_stale_instruments()
+    public async Task Flight_updates_from_telemetry_and_clears_stale_instruments()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
         await session.Dispatch(() =>
@@ -79,16 +79,18 @@ public partial class DesktopTests
             try
             {
                 Render(window, "standby");
-                Click(window.Demo);
-                Render(window, "preview");
-                Assert.Equal("PREVIEW", window.SignalText.Text);
+                Assert.Equal("STANDBY", window.SignalText.Text);
+                Assert.Equal("—", window.Board.Speed.Text);
+                Assert.False(window.Board.Shortcuts.IsEnabled);
+                window.ShowSnapshot(FlightSample);
+                Render(window, "flight-sample");
+                Assert.Equal("LIVE", window.SignalText.Text);
                 Assert.Equal("186", window.Board.Speed.Text);
                 window.ShowSnapshot(JsonSerializer.Deserialize<Snapshot>("""
                     {"live":{"vehicle":{"name":"Test ship","flight":{"speed":42,"heading":92}}},
                      "helper":{"missions":[{"title":"Hauling contract","mid":"test","objectives":["Deliver cargo"]}]}}
                     """, Json)!);
                 Assert.Equal("LIVE", window.SignalText.Text);
-                Assert.False(window.Demo.IsVisible);
                 Assert.Equal(92, window.Board.HeadingDial.Heading);
                 Assert.Equal("42", window.Board.Speed.Text);
                 window.Pages.SelectedIndex = 1;

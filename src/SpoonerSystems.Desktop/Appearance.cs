@@ -134,7 +134,7 @@ internal sealed partial class DesktopSettings
         var bg = new TextBox { Text = prefs.Background, Width=110, MaxLength=7 };
         var opacity = new NumericUpDown { Minimum=45, Maximum=100, Value=prefs.Opacity, Width=100 };
         var status = Label(Appearance.Translate("Restart to apply."));
-        var sample = Label(Appearance.Translate("FLIGHT    /    782 m/s"),"section");
+        var sample = Label("Spooner Systems","section");
         var swatch = new Border {Child=sample, Padding=new(12)};
         void Preview()
         {

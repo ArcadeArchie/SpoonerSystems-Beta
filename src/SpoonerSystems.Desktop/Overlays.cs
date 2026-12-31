@@ -114,8 +114,7 @@ internal sealed class Overlays
     internal OverlayOptions Options { get; set; } = new();
     internal Guidance? Route { get; set; }
     internal FlightInputs? Inputs { get; set; }
-    internal long PreviewUntil { get; set; }
-    internal bool Active => alerts.Count > 0 || Route != null || Inputs != null || PreviewUntil > Environment.TickCount64;
+    internal bool Active => alerts.Count > 0 || Route != null || Inputs != null;
     internal void Clear(Layer layer) => alerts.Remove(layer);
     internal void Show(Layer layer, Card card, int ms, string id = "", long? at = null)
     {
@@ -171,15 +170,6 @@ internal sealed class Overlays
             result.Add(new(layer,card,box,s,bg,(byte)Math.Clamp(opacity*255,0,255)));
         }
 
-        if (now < PreviewUntil)
-        {
-            Add(Layer.Notice,new("REFINERY   /   READY","Levski","1 order ready for collection",Accent:0x72e7ae),540,102,o.Size,92,50,null);
-            Add(Layer.Scan,new("MINING SCAN   /   9,555 RS","Stileron","3 rocks   ·   Legendary",Accent:0xffbc68),370,94,o.ScanSize,o.ScanBackground,o.ScanX,o.ScanY);
-            Add(Layer.Guide,new("MARKER   /   DAYMAR","South ridge","1.8 km   ·   062°   ·   Right 25°",Angle:25),430,94,o.Size,90,50,null);
-            Add(Layer.Inputs,new("","","",Controls:new(.4,.8,-.25,.25,-.6,.15,true)),520,84,o.InputSize,o.InputBackground,o.InputX,o.InputY);
-            Add(Layer.Pin,new("","1.8 km",""),112,78,o.Size,0,0,null,pin:new(area.Left+area.Width*2/3,area.Top+area.Height*2/3));
-            return result;
-        }
         double Fade(Alert a, double tail) => Math.Min((now-a.Start)/150d,(a.End-now)/tail);
         if (o.Notices && alerts.TryGetValue(Layer.Notice,out var banner))
             Add(Layer.Notice,banner.Card,570,banner.Card.Extra == "" ? 102 : 132,o.Size,92,50,null,Fade(banner,3000));

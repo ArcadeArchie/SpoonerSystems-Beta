@@ -7,7 +7,7 @@ internal sealed partial class SocialRelay
 {
     private static readonly string[] ConfigKeys =
     [
-        "source", "scene", "demoShip", "spin", "units", "auto", "profile", "lang", "accent", "makerAccent",
+        "spin", "units", "auto", "profile", "lang", "accent", "makerAccent",
         "textSize", "layout", "tabs", "panels", "mfd", "ctrlFavs", "pinned", "lowFly", "rrrCheck", "drawerAuto", "followSeen"
     ];
     private static readonly string[] LiveKeys = ["lowFly", "rrrCheck", "voice", "voiceWas", "voiceOff", "ctrlFavs"];

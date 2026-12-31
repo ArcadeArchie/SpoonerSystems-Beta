@@ -142,7 +142,6 @@ public sealed partial class NavigationView
             nextSun=now+30;
             Select(selected);
         }
-        if(owner.IsPreview) return;
         var currentShard=snapshot.Live?.Game?.Shard ?? snapshot.Shard;
         if(shard!=currentShard)
         {

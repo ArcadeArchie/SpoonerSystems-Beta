@@ -12,6 +12,18 @@ namespace SpoonerSystems.Desktop.Tests;
 
 public partial class DesktopTests
 {
+    private static Overlays OverlayFixture()
+    {
+        var hud = new Overlays
+        {
+            Options = new() { Inputs = true },
+            Inputs = new(.4,.8,-.25,.25,-.6,.15,true),
+            Route = new(new("MARKER   /   DAYMAR","South ridge","1.8 km   ·   062°   ·   Right 25°",Angle:25), -12)
+        };
+        hud.Show(Layer.Notice,new("REFINERY   /   READY","Levski","1 order ready for collection",Accent:0x72e7ae),6000,at:0);
+        hud.Show(Layer.Scan,new("MINING SCAN   /   9,555 RS","Stileron","3 rocks   ·   Legendary",Accent:0xffbc68),6000,at:0);
+        return hud;
+    }
     private static readonly Rectangle GameArea = new(-1920,70,1920,1080);
 
     [Fact]
@@ -77,8 +89,8 @@ public partial class DesktopTests
     [Fact]
     public void Overlay_cards_stack_clip_and_expire_on_a_secondary_monitor()
     {
-        var hud = new Overlays { PreviewUntil = 6100 };
-        var cards = hud.Compose(GameArea,100);
+        var hud = OverlayFixture();
+        var cards = hud.Compose(GameArea,300);
         Assert.Equal(5,cards.Count);
         using var sample = new Bitmap(1920,1080);
         using var g = Graphics.FromImage(sample);
@@ -93,6 +105,7 @@ public partial class DesktopTests
         }
         if (Environment.GetEnvironmentVariable("SPOONER_TEST_SCREENSHOTS") is { Length: >0 } dir)
             sample.Save(Path.Combine(dir,"overlays.png"),ImageFormat.Png);
+        hud.Route = null; hud.Inputs = null;
         Assert.Empty(hud.Compose(GameArea,6100));
         hud.Options = new() { ScanX = 0, ScanY = 100, ScanSize = 2 };
         hud.Show(Layer.Scan,new("SCAN","Ore","Detail"),2500,at:7000);
@@ -196,8 +209,6 @@ public partial class DesktopTests
                     await Until(()=>Cards().Any(c=>c.Card.Title=="Pilot"));
                     window.ReceiveNotification(JsonSerializer.SerializeToElement(new { type="overlay-done",id="xx" }));
                     await Until(()=>Cards().Count==0);
-                    Click(window.OverlayTest);
-                    Assert.Equal(5,Cards().Count);
                 }
                 finally { window.Close(); }
                 return true;
@@ -216,7 +227,7 @@ public partial class DesktopTests
     public void Overlay_native_surface_is_nonactivating_transparent_and_releases_the_window()
     {
         if (!Environment.UserInteractive || Environment.GetEnvironmentVariable("SPOONER_TEST_OVERLAY_WINDOWS") != "1") return;
-        var card = new Overlays { PreviewUntil = 5000 }.Compose(new(-25000,-25000,1280,720),100)[0];
+        var card = OverlayFixture().Compose(new(-25000,-25000,1280,720),100)[0];
         var foreground = GetForegroundWindow();
         nint handle;
         using (var surface = new OverlaySurface())

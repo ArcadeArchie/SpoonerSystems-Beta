@@ -100,7 +100,7 @@ public partial class DesktopTests
     }
 
     [Fact]
-    public async Task Dashboard_pages_switch_preview_yield_to_live_and_remember_mfd_slots()
+    public async Task Dashboard_pages_switch_with_telemetry_and_remember_mfd_slots()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
         var temp = Directory.CreateTempSubdirectory("InstrumentTests-");
@@ -113,17 +113,20 @@ public partial class DesktopTests
                 window.Show();
                 try
                 {
-                    Click(window.Demo);
+                    window.ShowSnapshot(FlightSample);
                     Render(window, "flight-deck");
                     window.FootPage.IsSelected = true;
+                    window.ShowSnapshot(SampleFor("On Foot"));
                     Render(window, "foot");
                     Assert.True(window.Board.Panels["vitals"].IsVisible);
                     Assert.Equal("Demo pilot", window.VesselName.Text);
                     window.GroundPage.IsSelected = true;
+                    window.ShowSnapshot(SampleFor("Ground"));
                     Render(window, "ground");
                     Assert.Equal("RSI Ursa Rover", window.VesselName.Text);
                     Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "63 km/h");
                     window.MfdPage.IsSelected = true;
+                    window.ShowSnapshot(new());
                     Render(window, "mfd");
                     var first = (DashboardPanel)window.Board.Panels["mfd1"].Child!;
                     Assert.Equal("self", first.Screen);

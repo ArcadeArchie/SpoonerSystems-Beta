@@ -67,7 +67,7 @@ public partial class DesktopTests
     }
 
     [Fact]
-    public async Task Native_holograms_follow_previews_and_allow_inspection_in_panels_and_mfds()
+    public async Task Native_holograms_follow_telemetry_and_allow_inspection_in_panels_and_mfds()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
         await session.Dispatch(async () =>
@@ -77,7 +77,7 @@ public partial class DesktopTests
             HologramView Panel(string name) => ((DashboardPanel)window.Board.Panels[name].Child!).Hologram!;
             try
             {
-                Click(window.Demo);
+                window.ShowSnapshot(FlightSample);
                 Render(window, "loading-hull");
                 var ship = Panel("hull3d");
                 await Until(() => ship.Canvas.Ready);
@@ -97,10 +97,12 @@ public partial class DesktopTests
                 Assert.Equal("AEGS AVENGER STALKER", ship.Canvas.Model!.Label);
                 ship.Selector.SelectedIndex = 0;
                 window.GroundPage.IsSelected = true;
+                window.ShowSnapshot(SampleFor("Ground"));
                 Render(window, "rover-loading");
                 await Until(() => ship.Canvas.Ready);
                 Assert.Equal("RSI URSA ROVER", ship.Canvas.Model!.Label);
                 window.FootPage.IsSelected = true;
+                window.ShowSnapshot(SampleFor("On Foot"));
                 Render(window,"pilot-loading");
                 var pilot = Panel("pilot3d");
                 await Until(() => pilot.Canvas.Ready);

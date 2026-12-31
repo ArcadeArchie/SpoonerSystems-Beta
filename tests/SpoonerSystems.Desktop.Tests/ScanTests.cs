@@ -127,16 +127,15 @@ public partial class DesktopTests
     {
         Snapshot Frame(string activity, string station) =>
             new(Live: new(new(null, ["Stanton", station,"Lobby"], null,null,activity),null,null));
-        Assert.Null(ScanScope.For(new(), false,false));
-        Assert.Null(ScanScope.For(new(), true,true));
-        Assert.True(ScanScope.For(new(), true,false)!.Rocks);
-        Assert.Null(ScanScope.For(Frame("eva","Levski"),true,false));
-        Assert.Null(ScanScope.For(Frame("seated","ARC-L1"),false,false));
-        var active = ScanScope.For(Frame("seated","ARC-L1"),true,false)!;
+        Assert.Null(ScanScope.For(new(), false));
+        Assert.True(ScanScope.For(new(), true)!.Rocks);
+        Assert.Null(ScanScope.For(Frame("eva","Levski"),true));
+        Assert.Null(ScanScope.For(Frame("seated","ARC-L1"),false));
+        var active = ScanScope.For(Frame("seated","ARC-L1"),true)!;
         Assert.True(active.Rocks);
         Assert.False(active.Refinery);
-        Assert.Null(ScanScope.For(Frame("on_foot","Lorville"),false,false));
-        var terminal = ScanScope.For(Frame("on_foot","ARC-L1"),false,false)!;
+        Assert.Null(ScanScope.For(Frame("on_foot","Lorville"),false));
+        var terminal = ScanScope.For(Frame("on_foot","ARC-L1"),false)!;
         Assert.Equal("ARC-L1 Wide Forest Station", terminal.Station!.Name);
         Assert.True(terminal.Refinery);
         Assert.False(terminal.Rocks);

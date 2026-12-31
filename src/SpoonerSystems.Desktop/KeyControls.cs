@@ -29,7 +29,7 @@ public sealed partial class MainWindow
     private bool soloModifier;
     private List<string> favorites = ["v_lights", "v_toggle_landing_system", "v_vtol_toggle", "v_flightready"];
     private string? FavoritesPath => settingsPath == null ? null : Path.ChangeExtension(settingsPath, "favorites.json");
-    private bool CanSend => !preview && !sendingKeys && !loadingKeys && !writingKeys && !recording && !profileBusy &&
+    private bool CanSend => !sendingKeys && !loadingKeys && !writingKeys && !recording && !profileBusy &&
         (latest.Live != null || latest.Keybinds?.Game == true);
 
     private void InitializeKeys()

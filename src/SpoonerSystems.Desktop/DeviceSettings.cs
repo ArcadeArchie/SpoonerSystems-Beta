@@ -125,7 +125,7 @@ internal sealed partial class DesktopSettings
     }
 
     private void SyncVoice() => syncAt = Environment.TickCount64 / 1000d + .2;
-    private void DeviceTick(Snapshot snapshot,double now,bool preview,bool service)
+    private void DeviceTick(Snapshot snapshot,double now,bool service)
     {
         if (browserEnabled && selected == "Devices" && main.SystemsPage.IsSelected && now >= nextDevice)
         {
@@ -161,7 +161,7 @@ internal sealed partial class DesktopSettings
                         if (box == null) why = "Unknown alert";
                         else { box.IsChecked = on; SyncVoice(); }
                     }
-                    else if (preview || snapshot.Live == null) why = "Live game required";
+                    else if (snapshot.Live == null) why = "Live game required";
                     else
                     {
                         using var limit = CancellationTokenSource.CreateLinkedTokenSource(main.Stop);

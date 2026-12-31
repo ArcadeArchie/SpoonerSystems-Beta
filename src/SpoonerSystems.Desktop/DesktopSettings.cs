@@ -140,19 +140,19 @@ internal sealed partial class DesktopSettings : IDisposable
         { if (!disposed) state.Text = e.GetBaseException().Message; }
     }
 
-    internal void Tick(Snapshot snapshot, bool service, bool preview)
+    internal void Tick(Snapshot snapshot, bool service)
     {
         if (disposed) return;
         var now = Environment.TickCount64 / 1000d;
-        if (alerts.Tick(preview ? null : snapshot.Live, Voice,now,service,player.Playing) is { } sound)
+        if (alerts.Tick(snapshot.Live, Voice,now,service,player.Playing) is { } sound)
             Play(sound);
         if (connected)
         {
             if (relay.PartyCode!=null)
-                relay.SharedState = !preview && shareFleet.IsChecked==true && snapshot.Live is {} live ? new
+                relay.SharedState = shareFleet.IsChecked==true && snapshot.Live is {} live ? new
                 { ship=live.Vehicle?.Name,model=live.Vehicle?.ClassName?.ToLowerInvariant(),loc=live.Actor?.Location,
                   shard=live.Game?.Shard,sys=StarAtlas.Locate(snapshot,DateTimeOffset.UtcNow.ToUnixTimeSeconds())?.SystemId,foot=live.Vehicle==null } : new {};
-            DeviceTick(snapshot,now,preview,service);
+            DeviceTick(snapshot,now,service);
             PerformanceTick(snapshot,now);
             SupportTick(now);
         }

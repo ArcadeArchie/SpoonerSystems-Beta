@@ -244,10 +244,10 @@ public partial class DesktopTests
                     window.FloatPanel("keys", popped);
                     popped.Width = 1150;
                     popped.Topmost = true;
-                    Click(window.Demo);
+                    Assert.False(popped.Board.Shortcuts.IsEnabled);
+                    window.ShowSnapshot(FlightSample);
                     Render(popped, "popout");
                     Assert.Equal("186", popped.Board.Speed.Text);
-                    Assert.False(popped.Board.Shortcuts.IsEnabled);
                     window.ShowSnapshot(JsonSerializer.Deserialize<Snapshot>("""
                         {"live":{"vehicle":{"flight":{"speed":328,"heading":170}}}}
                         """, Json)!);
