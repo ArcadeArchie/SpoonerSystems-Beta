@@ -1,0 +1,21 @@
+en|de|fr|es|pt|it|nl|pl|cs|tr|ru|uk|ja|ko|zh-Hans|zh-Hant
+Hangar|Hangar|Hangar|Hangar|Hangar|Hangar|Hangar|Hangar|Hangár|Hangar|Ангар|Ангар|格納庫|격납고|机库|機庫
+Deck|Tasten|Commandes|Mandos|Comandos|Comandi|Knoppen|Panel|Panel|Panel|Панель|Панель|操作盤|조작판|控制台|控制台
+Systems|Systeme|Systèmes|Sistemas|Sistemas|Sistemi|Systemen|Systemy|Systémy|Sistemler|Системы|Системи|システム|시스템|系统|系統
+Trade|Handel|Commerce|Comercio|Comércio|Commercio|Handel|Handel|Obchod|Ticaret|Торговля|Торгівля|交易|거래|贸易|貿易
+Setup|Einrichtung|Configuration|Configuración|Configuração|Configurazione|Instellen|Konfiguracja|Nastavení|Kurulum|Настройка|Налаштування|設定|설정|设置|設定
+Connection|Verbindung|Connexion|Conexión|Conexão|Connessione|Verbinding|Połączenie|Připojení|Bağlantı|Подключение|З’єднання|接続|연결|连接|連線
+Display|Anzeige|Affichage|Pantalla|Tela|Schermo|Scherm|Ekran|Displej|Ekran|Экран|Екран|表示|화면|显示|顯示
+Performance|Leistung|Performances|Rendimiento|Desempenho|Prestazioni|Prestaties|Wydajność|Výkon|Performans|Производительность|Продуктивність|性能|성능|性能|效能
+Support|Hilfe|Assistance|Soporte|Suporte|Assistenza|Hulp|Pomoc|Podpora|Destek|Поддержка|Підтримка|サポート|지원|支持|支援
+Optimize|Optimieren|Optimiser|Optimizar|Otimizar|Ottimizza|Optimaliseren|Optymalizuj|Optimalizovat|En iyileştir|Оптимизировать|Оптимізувати|最適化|최적화|优化|最佳化
+Set active|Aktivieren|Activer|Activar|Ativar|Attiva|Activeren|Aktywuj|Aktivovat|Etkinleştir|Активировать|Активувати|有効化|활성화|启用|啟用
+Active fit|Aktiv|Actif|Activo|Ativo|Attivo|Actief|Aktywny|Aktivní|Etkin|Активный|Активний|使用中|사용 중|当前配置|目前配置
+Restore stock|Serie wiederherstellen|Rétablir l’origine|Restaurar de fábrica|Restaurar padrão|Ripristina originale|Standaard herstellen|Przywróć fabryczne|Obnovit výchozí|Varsayılana dön|Вернуть заводские|Відновити заводські|初期装備に戻す|기본 장비 복원|恢复默认|恢復預設
+Shopping list|Einkaufsliste|Liste d’achats|Lista de compras|Lista de compras|Lista acquisti|Boodschappenlijst|Lista zakupów|Nákupní seznam|Alışveriş listesi|Список покупок|Список покупок|購入リスト|구매 목록|购物清单|購物清單
+Find blueprints|Baupläne suchen|Chercher les plans|Buscar planos|Buscar projetos|Cerca progetti|Blauwdrukken zoeken|Znajdź schematy|Najít plány|Planları bul|Найти чертежи|Знайти креслення|設計図を探す|설계도 찾기|查找蓝图|尋找藍圖
+Compare with|Vergleichen mit|Comparer à|Comparar con|Comparar com|Confronta con|Vergelijk met|Porównaj z|Porovnat s|Karşılaştır|Сравнить с|Порівняти з|比較対象|비교 대상|对比|比較
+Favorites only|Nur Favoriten|Favoris seulement|Solo favoritos|Só favoritos|Solo preferiti|Alleen favorieten|Tylko ulubione|Jen oblíbené|Yalnız favoriler|Только избранное|Лише обране|お気に入りのみ|즐겨찾기만|仅收藏|僅收藏
+Pop out group|Gruppe auslagern|Détacher le groupe|Separar grupo|Destacar grupo|Stacca gruppo|Groep losmaken|Odłącz grupę|Oddělit skupinu|Grubu ayır|Открыть группу отдельно|Відкрити групу окремо|グループを別窓で表示|그룹 분리|弹出分组|彈出群組
+Add branch|Zweig hinzufügen|Ajouter une branche|Añadir rama|Adicionar ramo|Aggiungi ramo|Tak toevoegen|Dodaj gałąź|Přidat větev|Dal ekle|Добавить ветвь|Додати гілку|部門を追加|부서 추가|添加分支|新增分支
+Wreck|Wrack|Épave|Restos|Destroços|Relitto|Wrak|Wrak|Vrak|Enkaz|Обломки|Уламки|残骸|잔해|残骸|殘骸

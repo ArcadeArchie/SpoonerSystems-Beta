@@ -15,6 +15,7 @@ internal sealed partial class DesktopSettings
     private readonly TextBlock socialStatus = Label("Offline"), identity = Label(""), partyStatus = Label("");
     private readonly StackPanel inbox = Stack(), contacts = Stack(), partyRows = Stack(), card = Stack(), groups = Stack();
     private readonly TextBox pilot = Field("Pilot name",24), friendCode = Field("Friend code",12), teamCode = Field("Party code",8);
+    private readonly CheckBox shareFleet = new() { IsEnabled=false, Content="Share my ship, named location and shard with this party" };
     private readonly HashSet<string> online = [];
     private readonly Dictionary<string,Control> notices = [];
     private static TextBox Field(string hint,int max=64) => new() { PlaceholderText = hint,MaxLength=max,Width=200 };
@@ -80,7 +81,7 @@ internal sealed partial class DesktopSettings
         var hidden = Check("Appear offline",profile.Hidden,v => {profile.Hidden=v; SaveSocial(); if (relay.Online) Run(socialStatus,async()=>await relay.Publish());});
         var requests = Check("Receive friend requests",profile.Requests,v => {profile.Requests=v; SaveSocial(); if (relay.Online) Run(socialStatus,async()=>await relay.Publish());});
         RefreshFriends();
-        var top = Card("Social and account",Label("Connect to share your pilot name, device ID, contacts and presence with the Spooner party service. Sign-in is optional. Party state excludes flight telemetry."),
+        var top = Card("Social and account",Label("Connect to share your pilot name, device ID, contacts and presence with the Spooner party service. Sign-in is optional. Party location sharing is optional."),
             Row(pilot,Command("Connect",()=>Connect(null),true),Command("Discord",()=>Connect("discord")),Command("Twitch",()=>Connect("twitch")),
                 Command("Disconnect",Disconnect),Command("Sign out",()=>Social(async()=>{ Disconnect(); await relay.SignOut(); },"Signed out"))),
             identity,Row(hidden,requests,Command("Organizations",()=>Select("Orgs"))),socialStatus,inbox);
@@ -91,7 +92,8 @@ internal sealed partial class DesktopSettings
             await relay.Call("friends/request",new {toCode=code});
             friendCode.Text="";
         },"Request sent"))),card,contacts);
-        var party = Card("Party",partyStatus,Row(Command("Start",()=>Social(()=>relay.Party(null))),
+        shareFleet.IsCheckedChanged+=(_,_)=>{ if(shareFleet.IsChecked!=true) relay.SharedState=new {}; };
+        var party = Card("Party",partyStatus,shareFleet,Row(Command("Start",()=>Social(()=>relay.Party(null))),
             teamCode,Command("Join",()=>Social(()=>relay.Party(teamCode.Text ?? ""))),
             Command("Leave",()=>Social(()=>relay.PartyAction("leave")))),partyRows,
             Label("Send your party code and optional location to all friends."),Row(beacon,place,
@@ -164,12 +166,27 @@ internal sealed partial class DesktopSettings
     private void PartyMembers(JsonElement doc)
     {
         partyRows.Children.Clear();
+        shareFleet.IsEnabled=relay.PartyCode!=null;
+        if(!shareFleet.IsEnabled) shareFleet.IsChecked=false;
+        main.Navigation.SetParty(doc);
         partyStatus.Text = relay.PartyCode == null ? "No active party" : "Party code   "+relay.PartyCode;
         foreach(var person in doc.Rows("members"))
         {
             var id=person.Str("id");
             bool leader=id==doc.Str("leader");
             var row=Row(Label(person.Str("name")+(leader?"  ·  Leader":"")));
+            var state=person.Field("state");
+            var place=NavigationView.PartyLocation(person);
+            if(state.Str("ship")!="") row.Children.Add(Label(state.Str("ship")));
+            if(place!=null) row.Children.Add(Command(place.Name,()=>main.Navigation.OpenParty(place)));
+            if(state.Str("model") is {Length:>0} model && !main.Shell.Lite)
+            {
+                var view=new HologramView {Height=200,Width=340};
+                view.Selector.IsVisible=false;
+                var inspect=new Expander {Header="Inspect ship",Content=view};
+                inspect.Expanded+=(_,_)=>view.Inspect(model);
+                row.Children.Add(inspect);
+            }
             if (!leader && relay.IsLeader(doc))
             {
                 row.Children.Add(Command("Promote",()=>Social(()=>relay.PartyAction("promote",id))));

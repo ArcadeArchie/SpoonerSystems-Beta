@@ -20,6 +20,7 @@
     <!-- TrueType copies decompressed from the dashboard's resources/fonts/*.woff2 assets. -->
     <AvaloniaResource Include="Fonts/*.ttf" />
     <Content Include="../../resources/fonts/OFL-*.txt" Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../resources/languages/native.txt" LogicalName="native.txt" />
     <EmbeddedResource Include="../../resources/tables/mining_data.json;../../resources/tables/break_data.json" LogicalName="%(Filename)" />
     <EmbeddedResource Include="../../resources/tables/map_data.json;../../resources/tables/hangar_data.json;../../resources/tables/salvage_data.json;../../resources/tables/wreck_data.json" LogicalName="%(Filename)" />
     <EmbeddedResource Include="../../resources/map/surf/*.webp" Exclude="../../resources/map/surf/*_h.webp;../../resources/map/surf/hills.webp" LogicalName="surface.%(Filename)" />

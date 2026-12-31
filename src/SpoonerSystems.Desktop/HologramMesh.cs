@@ -98,6 +98,8 @@ internal sealed record HologramMesh(Vector3[] Points, uint[] Indices, Dictionary
                 if (n.TryGetProperty("translation", out var t)) local.Translation = Vector(t);
             }
             var world = local * parent;
+            var node=name.StartsWith("hp@") ? name[3..].Split('/')[0] : name;
+            if(node.StartsWith("hardpoint_")) mounts.TryAdd(node[10..].ToLowerInvariant(),world);
             if (n.TryGetProperty("extras", out var extras) && extras.ValueKind == JsonValueKind.Object)
             {
                 if (extras.TryGetProperty("gear", out var gear))

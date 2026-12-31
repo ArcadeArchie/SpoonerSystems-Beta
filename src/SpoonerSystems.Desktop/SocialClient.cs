@@ -29,6 +29,7 @@ internal sealed class SocialClient : IDisposable
     private CancellationTokenSource? link, party;
     private string? fid,token,partyId,partyKey;
     internal string? Code { get; private set; }
+    internal object SharedState { get; set; } = new {};
     internal string? PartyCode { get; private set; }
     internal string? Self => fid;
     internal bool Online => token != null;
@@ -143,7 +144,7 @@ internal sealed class SocialClient : IDisposable
             {
                 await Task.Delay(10000,ct);
                 await Call("friends/update",new {idle=false});
-                if (party != null) await Post($"party/{PartyCode}/state",new {id=partyId,key=partyKey,name=profile.Name,state=new {}},party.Token);
+                if (party != null) await Post($"party/{PartyCode}/state",new {id=partyId,key=partyKey,name=profile.Name,state=SharedState},party.Token);
             }
             catch (Exception) when (ct.IsCancellationRequested) { break; }
             catch (Exception) { Status?.Invoke("Presence update failed. Reconnect if this persists."); }
@@ -187,6 +188,15 @@ internal sealed class SocialClient : IDisposable
         return Post(path,doc,link.Token);
     }
 
+    internal async Task ReportPlace(Site fix,string name)
+    {
+        if (!Online || Session is not string session || link==null) throw new InvalidOperationException("Sign in to Social with beta access first.");
+        var p=fix.Position*1000;
+        var place=new {ok=1,t=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),name,sys=fix.SystemId,
+            body=fix.Local ? fix.Context:"",pos=new[]{p.X,p.Y,p.Z}};
+        await Post("beta/place",new {session,place},link.Token);
+    }
+
     internal async Task RateHelp(string id,string? rating)
     {
         if (rating == null) return;
@@ -220,7 +230,7 @@ internal sealed class SocialClient : IDisposable
         if (code != null && !Regex.IsMatch(code,@"\A[A-Z0-9]{6}\z")) throw new InvalidOperationException("Enter a six-character party code.");
         var ct = link.Token;
         var data = await Post(code == null ? "party" : $"party/{code.Insert(3,"-")}/join",
-            new {name=profile.Name,device=profile.Device,state=new {}},ct);
+            new {name=profile.Name,device=profile.Device,state=SharedState},ct);
         ct.ThrowIfCancellationRequested();
         if (!Regex.IsMatch(data.Str("code"),@"\A[A-Z0-9]{3}-?[A-Z0-9]{3}\z") || data.Str("key")=="" || data.Str("id")=="")
             throw new InvalidDataException("Incomplete party response.");
@@ -239,6 +249,7 @@ internal sealed class SocialClient : IDisposable
     {
         party?.Cancel(); party?.Dispose(); party=null;
         PartyCode=partyId=partyKey=null;
+        SharedState = new {};
         Members?.Invoke(default);
     }
 

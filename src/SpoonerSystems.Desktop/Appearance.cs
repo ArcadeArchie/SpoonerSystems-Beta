@@ -51,6 +51,14 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
             if (cells[0].Length > 0 && cells.ElementAtOrDefault(index < 6 ? index : 1) is {Length:>0} value)
                 result.TryAdd(cells[0],value);
         }
+        using var native=typeof(Appearance).Assembly.GetManifestResourceStream("native.txt")!;
+        using var reader=new StreamReader(native);
+        var column=Array.IndexOf(reader.ReadLine()!.Split('|'),language);
+        while(reader.ReadLine() is {} row)
+        {
+            var fields=row.Split('|');
+            if(column>0 && fields.Length>column) result.TryAdd(fields[0],fields[column]);
+        }
         return result;
     }
 

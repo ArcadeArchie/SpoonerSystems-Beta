@@ -165,6 +165,8 @@ internal sealed class HologramView : Grid
 internal sealed class HologramCanvas : Control
 {
     private readonly HologramRaster raster = new();
+    internal Dictionary<string,Action> Pins { get; }=new();
+    private readonly Dictionary<string,Point> projectedPins=new();
     private WriteableBitmap? bitmap;
     private Point? drag;
     private bool pan, pilot, rendering, dirty;
@@ -191,6 +193,7 @@ internal sealed class HologramCanvas : Control
     internal void SetModel(HologramModel? model)
     {
         Model = model;
+        projectedPins.Clear();
         Release();
         InvalidateVisual();
         Redraw();
@@ -239,6 +242,13 @@ internal sealed class HologramCanvas : Control
                     Release();
                     bitmap = new(size, new(96,96), PixelFormat.Bgra8888, AlphaFormat.Premul);
                 }
+                projectedPins.Clear();
+                foreach(var key in Pins.Keys)
+                    if(model.Parts[0].Mesh.Mounts.TryGetValue(key,out var mount))
+                    {
+                        var p=System.Numerics.Vector3.Transform(mount.Translation,raster.Projection);
+                        projectedPins[key]=new(p.X*Bounds.Width/size.Width,p.Y*Bounds.Height/size.Height);
+                    }
                 using (var buffer = bitmap.Lock())
                 {
                     if (buffer.RowBytes == size.Width * 4) Marshal.Copy(pixels, 0, buffer.Address, pixels.Length);
@@ -254,6 +264,9 @@ internal sealed class HologramCanvas : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        foreach(var (key,point) in projectedPins)
+            if(((Avalonia.Vector)(point-e.GetPosition(this))).Length<=10 && Pins.TryGetValue(key,out var click))
+            { e.Handled=true; click(); return; }
         if (e.ClickCount == 2) Reset(pilot);
         else
         {
@@ -324,5 +337,7 @@ internal sealed class HologramCanvas : Control
         double radius = pilot ? Math.Min(c.X*.72,c.Y*.62) : Math.Min(c.X*.86,c.Y*1.35);
         dc.DrawEllipse(null, ring, new Point(c.X, c.Y*(pilot ? 1.89 : 1.22)), radius, radius*(pilot ? .13 : .27));
         if (bitmap != null) dc.DrawImage(bitmap, rect);
+        foreach(var point in projectedPins.Values)
+            dc.DrawEllipse(DashboardTheme.Cyan,new Pen(background,2),point,6,6);
     }
 }

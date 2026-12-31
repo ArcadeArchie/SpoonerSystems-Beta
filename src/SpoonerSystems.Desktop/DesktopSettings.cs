@@ -70,7 +70,7 @@ internal sealed partial class DesktopSettings : IDisposable
         { Classes = { "panel" }, Child = Stack([Label(Appearance.Translate(title),"section"), ..content]) };
     private static CheckBox Check(string title, bool value, Action<bool> set)
     {
-        var box = new CheckBox { Content = title, IsChecked = value };
+        var box = new CheckBox { Content = Appearance.Translate(title), IsChecked = value };
         box.IsCheckedChanged += (_,_) => set(box.IsChecked == true);
         return box;
     }
@@ -148,6 +148,10 @@ internal sealed partial class DesktopSettings : IDisposable
             Play(sound);
         if (connected)
         {
+            if (relay.PartyCode!=null)
+                relay.SharedState = !preview && shareFleet.IsChecked==true && snapshot.Live is {} live ? new
+                { ship=live.Vehicle?.Name,model=live.Vehicle?.ClassName?.ToLowerInvariant(),loc=live.Actor?.Location,
+                  shard=live.Game?.Shard,sys=StarAtlas.Locate(snapshot,DateTimeOffset.UtcNow.ToUnixTimeSeconds())?.SystemId,foot=live.Vehicle==null } : new {};
             DeviceTick(snapshot,now,preview,service);
             PerformanceTick(snapshot,now);
             SupportTick(now);

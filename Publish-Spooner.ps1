@@ -29,6 +29,7 @@ foreach ($name in @('telemetry_schema.bin','contract_rewards.json','game_actions
 }
 foreach ($file in @('SpoonerSystems.Desktop.exe','coreclr.dll','resources\voice\daniel\oxygen.mp3',
                     'resources\pilot\pilot.glb','resources\languages\i18n_table.txt','resources\tables\map_data.json',
+                    'resources\languages\native.txt','SpoonerSystems.Desktop.dll','SpoonerSystems.Server.dll',
                     'resources\tables\hangar_data.json','resources\tables\salvage_data.json','resources\tables\wreck_data.json',
                     'resources\voice\daniel\boost.mp3','resources\voice\daniel\boostout.mp3',
                     'models\holo','keybinds\LIVE.json','server\telemetry_schema.bin','LogData\blueprints.json')) {

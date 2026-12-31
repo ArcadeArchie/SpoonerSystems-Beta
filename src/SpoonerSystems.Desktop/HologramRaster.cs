@@ -10,6 +10,7 @@ internal sealed class HologramRaster
     private int[] color = [];
     private Vector3[] projected = [];
     private int width, height;
+    internal Matrix4x4 Projection { get; private set; }
 
     internal int[] Draw(HologramModel model, int w, int h, float yaw, float elevation,
         float bank, float pitch, float zoom, float panX, float panY)
@@ -47,6 +48,7 @@ internal sealed class HologramRaster
         scale *= zoom;
         var view = Matrix4x4.CreateTranslation(-center) * rotation * Matrix4x4.CreateScale(scale,-scale,scale)
             * Matrix4x4.CreateTranslation(w*(.5f + panX),h*(.5f + panY),0);
+        Projection=view;
         foreach (var part in model.Parts)
         {
             var mesh = part.Mesh;

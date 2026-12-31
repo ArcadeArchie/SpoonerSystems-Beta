@@ -245,7 +245,7 @@ public sealed partial class MainWindow
 
     private void ShowShortcuts()
     {
-        if (DeckPage.IsSelected) RefreshDeck();
+        RefreshDeckProfiles();
         foreach (var board in ActiveBoards()) PopulateShortcuts(board);
         RefreshEnabled();
     }

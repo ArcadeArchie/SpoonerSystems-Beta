@@ -56,8 +56,8 @@ public sealed partial class MainWindow : Window
         {
             if (e.Source != Pages) return;
             Preferences.PageChanged();
-            if (HangarPage.IsSelected) HangarPage.Content ??= BuildHangar();
-            if (SalvagePage.IsSelected) SalvagePage.Content ??= BuildSalvage();
+            if (HangarPage.IsSelected) { if (HangarPage.Content == null) HangarPage.Content = BuildHangar(); else refreshHangar?.Invoke(); }
+            if (SalvagePage.IsSelected) { if (SalvagePage.Content == null) SalvagePage.Content = BuildSalvage(); else refreshSalvage?.Invoke(); }
             if (DeckPage.IsSelected) RefreshDeck();
             if (!CustomPage.IsSelected) ClosePageTools(this, e);
             if (FlightPage.IsSelected || CustomPage.IsSelected || FootPage.IsSelected || GroundPage.IsSelected || MfdPage.IsSelected)
@@ -170,6 +170,7 @@ public sealed partial class MainWindow : Window
         Trade.CheckReminder();
         if (BlueprintPage.IsSelected || MiningPage.IsSelected) Recipes.Sync(snapshot.BpT);
         Mining.Tick(snapshot);
+        if (SalvagePage.IsSelected) checkWreck?.Invoke();
         Navigation.Track(snapshot);
         if (MapPage.IsSelected) Navigation.Update(snapshot);
         UpdateOverlays(snapshot);

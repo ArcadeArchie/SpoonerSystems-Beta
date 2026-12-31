@@ -76,6 +76,9 @@ internal sealed class InstrumentGraphic : Control
         }
         else
         {
+            // Perspective reference grid, independent of terrain and camera orientation.
+            for(int i=-3;i<=3;i++) dc.DrawLine(Guide,new(i*9,32),new(i*23,47));
+            foreach(int level in new[]{32,34,41,46}) dc.DrawLine(Guide,new(-60,level),new(60,level));
             dc.DrawLine(new Pen(Green, 2), new(-75, 38), new(75, 38));
             for (int i = -70; i <= 70; i += 10) dc.DrawLine(Guide, new(i, 39), new(i - 6, 45));
             for (int i = 0; i <= 10; i++) dc.DrawLine(Guide, new(-61, 31 - i * 6.7), new(-52, 31 - i * 6.7));
@@ -93,6 +96,17 @@ internal sealed class InstrumentGraphic : Control
             dc.DrawLine(stroke, new(-18, y + 5), new(-9, y - 6));
             dc.DrawLine(stroke, new(-9, y - 6), new(9, y - 6));
             dc.DrawLine(stroke, new(9, y - 6), new(18, y + 5));
+            if(current.Gear is "DOWN" or "DEPLOYED")
+                foreach(var side in new[]{-1,1})
+                {
+                    dc.DrawLine(stroke,new(side*23,y),new(side*27,y+6));
+                    dc.DrawLine(stroke,new(side*23,y+6),new(side*31,y+6));
+                }
+            if(current.ClosingTime is double seconds && seconds<30)
+            {
+                var warning=current.Gear is "UP" or "RETRACTED" ? "GEAR UP" : $"{seconds:0.0}s";
+                Mark(dc,warning,0,y<0?17:-25);
+            }
             if (current.ApproachLive && current.Descent is double speed)
             {
                 double predicted = HeightAt(altitude + speed * 2);

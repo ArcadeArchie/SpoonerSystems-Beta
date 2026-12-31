@@ -23,7 +23,7 @@ public sealed partial class NavigationView : UserControl
     {
         InitializeComponent();
         Systems.ItemsSource = StarAtlas.Systems.Select(StarAtlas.Title).ToArray();
-        Mode.ItemsSource = new[] { "Locations", "Course", "Saved markers", "Save / edit", "Mission pins", "Danger" };
+        Mode.ItemsSource = new[] { "Locations", "Course", "Saved markers", "Save / edit", "Mission pins", "Danger", "Party" };
         Filter.ItemsSource = new[] { "All locations", "Planets & moons", "Stations", "Landing zones", "Outposts", "Jump gates", "Orbital markers" }
             .Concat(StarAtlas.ServiceNames).ToArray();
         Drives.ItemsSource = StarAtlas.Drives;
@@ -75,6 +75,9 @@ public sealed partial class NavigationView : UserControl
         };
         Plot.Click += (_, _) => PlotSelected(false);
         Append.Click += (_, _) => PlotSelected(true);
+        Optimize.Click+=async (_,_)=>await OptimizeStops();
+        SetupReporting();
+        CheckPosition.Click+=async (_,_)=>{ CheckPosition.IsEnabled=false; try { Status.Text=await owner.LocationCheck(); } finally { CheckPosition.IsEnabled=true; } };
         Clear.Click += (_, _) => { stops.Clear(); Recalculate(); Mode.SelectedIndex = 0; };
         Back.Click += (_, _) => { if (stops.Count > 0) stops.RemoveAt(stops.Count - 1); Recalculate(); };
         Locate.Click += (_, _) => LocatePilot();
@@ -152,7 +155,7 @@ public sealed partial class NavigationView : UserControl
             missionKey = key;
             missions = jobs.SelectMany(j => MapDestinations.ForMission(j, pilot?.SystemId))
                 .Select(p => p.Place).OfType<Site>().DistinctBy(s => s.Id).ToArray();
-            Scene.Pins = [..markers, ..missions];
+            Scene.Pins = [..markers, ..missions, ..partySites];
             changed = true;
         }
         if (!force && !changed) return;
@@ -246,6 +249,7 @@ public sealed partial class NavigationView : UserControl
             1 => Scene.Route?.Legs.Select((l,i) => new MapRow(l.To, $"{i+1:00}   {l.Title}", l.Detail)).ToArray() ?? [],
             2 => markers.Select(s => new MapRow(s, (s.Id == "mark:" + saved?.Go ? "▶  " : "") + s.Name, s.Context + "   " + s.Note)).ToArray(),
             4 => missions.Select(s => new MapRow(s, s.Name, s.Context + "   " + s.Note)).ToArray(),
+            6 => partySites.Select(s => new MapRow(s,s.Name,s.Note)).ToArray(),
             _ => []
         };
         var index = List.SelectedIndex;
@@ -258,6 +262,7 @@ public sealed partial class NavigationView : UserControl
             1 => "Choose a start and a destination to plot a route.",
             2 => "Select a point and choose Save / edit to keep a marker.",
             4 => "No mapped mission objectives.",
+            6 => "No party members sharing known locations.",
             _ => "No matches. Try another location or filter."
         };
         updating = false;
@@ -279,6 +284,7 @@ public sealed partial class NavigationView : UserControl
         Scene.Origin = start;
         var route = Scene.Route = start == null || stops.Count == 0 ? null : NavigationRoute.Plot(start, stops, Drive, Now);
         Totals.Text = route == null ? "" : $"{Km.Distance(route.Distance)}   ·   {NavigationRoute.Duration(route.Seconds)}";
+        Optimize.IsEnabled = !optimizing && start!=null && stops.Count is >=2 and <=24;
         Back.IsEnabled = Clear.IsEnabled = stops.Count > 0;
         if (start != null)
             Status.Text = $"{(trackedStart ? start.Kind == "fix" ? "Coordinate fix" : "Reported area" : "Start")}   ·   {start.Name}" +
@@ -376,7 +382,7 @@ public sealed partial class NavigationView : UserControl
             saved = doc;
             markers = doc.Marks.Select(m => m.Convert()).OfType<Site>().ToArray();
             if (SelectedMarker != null) Select(markers.FirstOrDefault(s => s.Id == selected?.Id));
-            Scene.Pins = [..markers, ..missions];
+            Scene.Pins = [..markers, ..missions, ..partySites];
             Scene.InvalidateVisual();
             if (mode == 3) PrepareMarker(keepDraft: true);
             if (mode == 2) Refresh();

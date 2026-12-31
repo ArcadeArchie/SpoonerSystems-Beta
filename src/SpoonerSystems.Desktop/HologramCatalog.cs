@@ -18,6 +18,7 @@ internal sealed class HologramCatalog
     private readonly string pilotRoot;
     private readonly Dictionary<string,string> ships, armor, guns, shipNames;
     private readonly Dictionary<string,string[]> gunMap;
+    private readonly Dictionary<string,JsonElement> holds;
     private readonly Dictionary<string,float[]> packs, hooks;
     private readonly Dictionary<string,Dictionary<string,float[]>> gear;
     internal readonly ShipChoice[] Choices;
@@ -48,6 +49,10 @@ internal sealed class HologramCatalog
         guns = Files(Path.Combine(pilotRoot,"guns"));
         shipNames = Table<string>(Path.Combine(distribution,"server","ship_names.json"));
         gunMap = Table<string[]>(Path.Combine(pilotRoot,"guns","gun_map.json"));
+        holds=Table<JsonElement>(Path.Combine(pilotRoot,"guns","gun_holds.json"));
+        var custom=Path.Combine(Path.GetDirectoryName(WindowSettings.FilePath)!,"gun_holds.json");
+        try { foreach(var (id,value) in Table<JsonElement>(custom)) holds[id]=value; }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException) { }
         packs = Table<float[]>(Path.Combine(pilotRoot,"backpack_at.json"));
         hooks = Table<float[]>(Path.Combine(pilotRoot,"hook_at.json"));
         gear = Table<Dictionary<string,float[]>>(Path.Combine(pilotRoot,"gear_at.json"));
@@ -172,8 +177,13 @@ internal sealed class HologramCatalog
                 // Logs give hand occupancy, not joint angles. Use a lowered carry pose.
                 bool left = weapon.Slot == "weapon_attach_hand_left";
                 if (!Matrix4x4.Invert(mesh.Mounts.GetValueOrDefault("grip", identity), out var grip)) grip = identity;
-                transform = grip * Matrix4x4.CreateRotationX(-.98f)
-                    * Matrix4x4.CreateTranslation(left ? -.32f : .32f, .87f, -.10f);
+                var calibration=holds.GetValueOrDefault(gun);
+                var pitch=(float)Math.Clamp(calibration.Field("pitch").Num(),-90,90)*MathF.PI/180;
+                var offset=calibration.Rows("left").Take(3).Select(v=>(float)Math.Clamp(v.Num(),-30,30)*.01f).ToArray();
+                var shift=left && offset.Length==3 ? new Vector3(offset[0],offset[1],offset[2]) : Vector3.Zero;
+                var angle=gunMap[id].ElementAtOrDefault(1)=="rifle" ? -.98f : -.72f;
+                transform=grip * Matrix4x4.CreateRotationX(angle+pitch)
+                    * Matrix4x4.CreateTranslation(new Vector3(left ? -.32f : .32f,.87f,-.10f)+shift);
             }
             else
             {

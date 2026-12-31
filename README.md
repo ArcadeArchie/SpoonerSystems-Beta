@@ -32,6 +32,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Spooner.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Spooner.ps1 -NativeOnly
 ```
 
+## Update or roll back a local build
+
+After updating your checkout, use the .NET SDK and PowerShell to publish a
+new folder and switch the launcher. Close the running dashboard before
+starting the new build. Settings and saves stay in the same data directory.
+
+```powershell
+.\Update-Spooner.ps1
+.\Update-Spooner.ps1 -NativeOnly
+```
+
+Open `Start Spooner.cmd` or `Start Spooner-Native.cmd` in
+`src/SpoonerSystems.Desktop/bin/standalone`. Each edition keeps a separate
+launcher. After two successful updates of that edition, add `-Rollback`
+to its command to switch back. Repeat to switch forward. Keep both build
+folders for rollback. Use the same `-Destination` if you chose a custom path.
+
+This script builds from the local checkout. The in-app asset updater
+does not install native executables.
+
 ## Source and resources
 
 - [Desktop guide](src/SpoonerSystems.Desktop/README.md) covers settings,

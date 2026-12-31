@@ -144,6 +144,7 @@ internal sealed partial class DesktopSettings
         if (mine)
         {
             ShowOrgProgress(org);
+            OrgTools(org,Can);
             var hidden=Yes(me,"hide");
             var actions=Row(Command(hidden?"Show in player search":"Hide in player search",()=>OrgAction("hideme",new {id,on=!hidden})));
             if(me.Str("slot")!="main") actions.Children.Add(Command("Make main organization",()=>OrgAction("main",new {id})));

@@ -17,6 +17,7 @@ public static class DashboardServer
     }
 
     public static bool IsDashboardAction(string action) => GameActions.Pressable.Contains(action);
+    public static IEnumerable<string> DeckActions => GameActions.Allowed.Order(StringComparer.Ordinal);
 
     // The desktop takes a free loopback port unless an explicit port was requested.
     public static WebApplication CreateForDesktop(Action<JsonElement>? notify = null)

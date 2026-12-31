@@ -31,7 +31,7 @@ internal sealed partial class DesktopSettings
             Row(Command("Check now",() => Release("check")),install,pause,stable,Command("Check beta access",CheckBeta)),betaActions,
             Row(Label("Download limit · Mbps, 0 for unlimited"),speed,Command("Apply",() => Run(release,async () =>
             { await Request("desktop/preferences",new {downloadMbps=speed.Value??0}); release.Text = "Download limit saved."; }))),
-            Label("Updates apply on next launch. Native app binaries require a separate build.")),
+            Label("Asset changes apply on next launch. Use Update-Spooner.ps1 in the private checkout for desktop updates.")),
             Card("Diagnostics",Row(pending,dismiss),gameCrash,
                 Row(Command("Save ZIP locally",ExportReport),Command("Refresh",RefreshSupport)),
                 Label("The local ZIP includes raw logs and settings. Review it before sharing."),note,

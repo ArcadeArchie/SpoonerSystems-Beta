@@ -118,8 +118,9 @@ Star Citizen is running.
   beacon shares the party code and entered location with all friends.
   **Orgs** supports search, applications, invitations, recruitment settings,
   member ranks, roles and moderation. Permissions depend on membership.
-- **Performance** shows a rolling history of up to 120 readings of game and
-  server frame rates, latency and loss. A shard change resets the graphs.
+- **Performance** shows a rolling history of up to 600 readings of game and
+  server frame rates, latency and loss, covering about ten minutes. Session
+  statistics include low server FPS. A shard change resets the graphs and statistics.
 - **Support** checks distribution updates and manages local crash reports.
   Native binaries require a new build. Review diagnostic ZIPs before
   sharing them. Sending a report or attached JPEGs requires a separate
@@ -311,6 +312,15 @@ Contracts, **Plot run** in Cargo, **Map pickup** and **Plot diary** in Trade,
 and **Map** on a refinery order open the same planner. Without a known start,
 the first matched stop becomes the origin. Check the status for unmatched stops.
 
+**Optimize** tries to shorten travel time for 2–24 stops. It can change
+the final destination and put deliveries before pickups. Review the order
+before flying. The planner keeps the existing order if it finds no improvement.
+
+For a local game, close chat before selecting **Location check**. Spooner
+focuses the game and types `/showlocation`. Signed-in beta testers can use
+**Report missing location** to preview a name and coordinate fix. Only
+**Submit location report** sends that report to the party service.
+
 The planner checks line of sight against spherical bodies at planning time,
 using orbital markers, climbs and paired gates where needed. Estimates include
 drive acceleration, spool and cooldown, assume 90 seconds per gate and use
@@ -497,33 +507,39 @@ The desktop tests use Avalonia Headless and Skia, synthetic readings, a
 temporary game log and an isolated in-process server. Set
 `SPOONER_TEST_SCREENSHOTS` to an existing directory to save test renders.
 
-## Changes from 0.2.12 through 0.2.14
+## Hangar, Salvage and Deck
 
-- **0.2.12** introduced Hangar, Salvage and Deck, additional vehicle geometry,
-  salvage controls and the UEES Flyssa crash site. Hangar saves a local plan
-  per ship. Choose components by slot to compare shield capacity and burst
-  damage. Restore stock clears only the selected ship’s plan.
-- **0.2.13** updated the browser Deck, beacon handling, map and danger layers.
-  The standard package includes the upstream browser changes.
-- **0.2.14** added wreck estimates, boost calls, organization charts and goals,
-  marker sharing, Lite mode and a minimize button. The overlay renderer uses
-  glyph outlines to keep small text legible.
+Hangar saves four local fits per ship. Existing plans appear in Fit 1.
+Choose components, quality, missiles and compatible modules, then compare
+with factory equipment or another ship's fit. Select a hardpoint pin on
+the model to expand its slot when the model provides a matching attachment.
+**Find blueprints** searches for the parts on the shopping list.
+**Restore stock** resets the selected fit. Native fits are independent of
+browser storage.
 
-Select your salvage ship and wreck to estimate RMC, construction material and
-depot trips. The estimates use the whole wreck and stock heads. Use **Salvage
-controls** to filter Deck. Deck sends dashboard actions through the active
-Keybinds profile. Favorite actions in Keybinds also appear first on Deck.
+**Set active** chooses the fit used by Salvage. Module changes in Salvage
+also update that fit in Hangar. **Follow salvage contract** selects a
+recognized wreck from the contract text. Check the target before relying
+on the whole-wreck estimates for RMC, construction material and depot trips.
+
+Deck supports favorites, salvage seat filters and separate windows via
+**Pop out group**. Bound actions use the active Keybinds profile. Extra
+controls such as emotes require the Game API. Press eject or jettison
+again within 3.5 seconds to confirm.
 
 Under **Systems → Display**, Lite mode replaces 3D instrument panels with ship
 status and equipment readings and hides the Hangar model. The navigation map
 is unchanged. Low boost and depletion can be muted individually in voice settings.
 
-**Org** shows reporting lines, team goals and personal rank progress when the
-service supplies them. In the map marker editor, choose an organization and
-explicitly share the marker to post it in the organization log. Configured
-Discord integrations may relay that post. The native client does not
-automatically share contract totals.
+## Organizations and party sharing
 
-The browser client in the standard package retains the more extensive loadout
-tools, emote deck, graphical organization editor, goal administration and
-Discord configuration. Native Hangar plans are separate from browser storage.
+In **Org**, members with the required permissions can edit reporting lines,
+manage goals and rank rules, review promotions and sign-offs, and configure
+Discord webhook events. Testing a webhook sends a real message. Sharing
+a map marker with an organization posts it to its log and may also relay
+it to Discord. The native client does not automatically share contract totals.
+
+Party sharing is optional for each party. Enable it to share your ship,
+named location and shard. Inspect a member's shared ship or open their
+location on the map. Party pins mark recognized locations and may differ
+from the pilot's exact position.

@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:SpoonerSystems.Desktop" x:Class="SpoonerSystems.Desktop.NavigationView">
   <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-    <Grid ColumnDefinitions="135,*,166,Auto,Auto" ColumnSpacing="8">
+    <Grid ColumnDefinitions="115,*,140,Auto,Auto,Auto" ColumnSpacing="8">
       <ComboBox Name="Systems" HorizontalAlignment="Stretch" AutomationProperties.Name="System"/>
       <TextBox Name="Query" Grid.Column="1" PlaceholderText="Search all systems, moons and locations"/>
       <ComboBox Name="Filter" Grid.Column="2" HorizontalAlignment="Stretch" AutomationProperties.Name="Location filter"/>
       <Button Name="Locate" Grid.Column="3" Content="My position"/>
       <CheckBox Name="Follow" Grid.Column="4" Content="Follow"/>
+      <Button Name="CheckPosition" Grid.Column="5" Content="Location check" ToolTip.Tip="Focus the game and type /showlocation in chat. Start with chat closed."/>
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,332" ColumnSpacing="8">
       <Grid RowDefinitions="*,Auto" RowSpacing="8">
@@ -40,10 +41,11 @@
           <ComboBox Grid.Column="1" Name="Drives" HorizontalAlignment="Stretch" AutomationProperties.Name="Quantum drive"/>
         </Grid>
         <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="5">
-          <Grid Name="CourseBar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="5" IsVisible="False">
+          <Grid Name="CourseBar" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="5" IsVisible="False">
             <TextBlock Name="Totals" Classes="cyan" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"/>
             <Button Name="Back" Grid.Column="1" Content="Undo" Padding="9,5"/>
             <Button Name="Clear" Grid.Column="2" Content="Clear" Padding="9,5"/>
+            <Button Name="Optimize" Grid.Column="3" Content="Optimize" Padding="6,5" ToolTip.Tip="Reorder up to 24 stops by travel time. Check pickup order before flying."/>
           </Grid>
           <ListBox Name="List" Grid.Row="1" Classes="operations" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
@@ -77,6 +79,15 @@
               <ComboBox Name="OrgRecipient" IsVisible="False" PlaceholderText="Organization" HorizontalAlignment="Stretch"/>
               <TextBlock Name="OrgWarning" Classes="muted" TextWrapping="Wrap" IsVisible="False" Text="The marker and note will appear in the organization log and may also be posted to its Discord."/>
               <Button Name="SendOrgPoint" IsVisible="False" Content="Share with organization"/>
+              <Expander Header="Report missing location">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="Beta testers only. Review the current coordinate fix before sending it to the party service."/>
+                  <TextBox Name="MissingName" MaxLength="80" PlaceholderText="Location name"/>
+                  <Button Name="PreviewPlace" Content="Review location"/>
+                  <TextBlock Name="PlacePreview" Classes="muted" TextWrapping="Wrap"/>
+                  <Button Name="SubmitPlace" IsVisible="False" Content="Submit location report"/>
+                </StackPanel>
+              </Expander>
             </StackPanel>
           </ScrollViewer>
           <ScrollViewer Grid.RowSpan="2" Name="Hazards" IsVisible="False">
