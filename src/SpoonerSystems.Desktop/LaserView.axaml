@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SpoonerSystems.Desktop.LaserView">
+  <Grid ColumnDefinitions="*,1.18*" ColumnSpacing="8">
+    <Border Classes="panel">
+      <ScrollViewer>
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label cyan" Text="ROCK   /   SCAN RESULTS"/>
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="MASS · KG"/>
+              <TextBox Name="Mass" PlaceholderText="Mass" MaxLength="10"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6">
+              <TextBlock Classes="label" Text="RESIST · %"/>
+              <TextBox Name="Resistance" PlaceholderText="0–100" MaxLength="6"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Classes="label" Text="INSTABILITY" LetterSpacing="0.5"/>
+              <TextBox Name="Instability" PlaceholderText="Optional" MaxLength="7"/>
+            </StackPanel>
+          </Grid>
+          <CheckBox Name="Adjusted" Content="Red or green resistance includes laser"/>
+          <TextBlock Classes="label cyan" Text="GADGET PREVIEW"/>
+          <ComboBox Name="Gadget" HorizontalAlignment="Stretch"/>
+          <TextBlock Name="GadgetStats" Classes="muted"/>
+          <TextBlock Name="Verdict" Classes="readout cyan" TextWrapping="Wrap"/>
+          <ProgressBar Name="Gauge" Maximum="100"/>
+          <TextBlock Name="Advice" TextWrapping="Wrap" LineHeight="21"/>
+          <TextBlock Name="Power" Classes="muted" LineHeight="21"/>
+          <TextBlock Classes="muted" Text="Estimates use full beam strength with fitted modules active. Watch the charge and the in-game LASER RANGE gauge."/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+    <Border Grid.Column="1" Classes="panel">
+      <ScrollViewer>
+        <StackPanel Spacing="9">
+          <TextBlock Classes="label cyan" Text="SHIP   /   SAVED FIT"/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <ComboBox Name="Ship" HorizontalAlignment="Stretch"/>
+            <Button Name="Stock" Content="Stock fit" Grid.Column="1"/>
+          </Grid>
+          <TextBlock Name="Detection" Classes="muted"/>
+          <StackPanel Name="Seats" Spacing="14"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

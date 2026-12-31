@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/SpoonerSystems.Desktop/SpoonerSystems.Desktop.csproj" />
+  <Project Path="src/SpoonerSystems.Server/SpoonerSystems.Server.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/SpoonerSystems.Acceptance/SpoonerSystems.Acceptance.csproj" />
+    <Project Path="tests/SpoonerSystems.Desktop.Tests/SpoonerSystems.Desktop.Tests.csproj" />
+  </Folder>
+</Solution>

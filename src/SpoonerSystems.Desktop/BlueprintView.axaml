@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SpoonerSystems.Desktop" x:Class="SpoonerSystems.Desktop.BlueprintView">
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+    <Grid ColumnDefinitions="165,*,200,135,Auto" ColumnSpacing="8">
+      <ComboBox Name="Mode" HorizontalAlignment="Stretch"/>
+      <TextBox Grid.Column="1" Name="Query" PlaceholderText="Search by name, maker or material"/>
+      <ComboBox Grid.Column="2" Name="Category" HorizontalAlignment="Stretch"/>
+      <ComboBox Grid.Column="3" Name="Ownership" HorizontalAlignment="Stretch"/>
+      <Button Grid.Column="4" Name="Reload" Content="Refresh"/>
+    </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+      <TextBlock Classes="cyan" Name="Summary" VerticalAlignment="Center"/>
+      <TextBlock Classes="muted" Grid.Column="1" Name="Status" VerticalAlignment="Center"/>
+      <Button Name="StandingToggle" Grid.Column="2" Content="My standing"/>
+    </Grid>
+    <Grid Grid.Row="2" ColumnDefinitions="*,1.4*" ColumnSpacing="8">
+      <Grid>
+        <ListBox Classes="operations" Name="Rows" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:RecipeRow">
+              <StackPanel Spacing="4" Margin="4">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Classes="cyan" Text="{Binding Info}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <ListBox Name="Materials" Classes="operations" IsVisible="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:Material">
+              <TextBlock Text="{Binding Label}" Margin="4" TextWrapping="Wrap"/>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Classes="muted" Name="Empty" VerticalAlignment="Center" Margin="20" HorizontalAlignment="Center"/>
+      </Grid>
+      <Border Classes="panel" Grid.Column="1">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+          <StackPanel Name="StandingPanel" Spacing="7" IsVisible="False">
+            <TextBlock Classes="label cyan" Text="FACTION   /   MY RANK"/>
+            <ComboBox Name="Scope" HorizontalAlignment="Stretch"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <ComboBox Name="Rank" HorizontalAlignment="Stretch"/>
+              <Button Grid.Column="1" Name="SetRank" Content="Save rank"/>
+            </Grid>
+          </StackPanel>
+          <ScrollViewer Grid.Row="1" Name="Scroll">
+            <StackPanel Spacing="10" Name="Detail">
+              <TextBlock Name="Title" Classes="section" TextWrapping="Wrap"/>
+              <TextBlock Name="Subtitle" Classes="cyan" TextWrapping="Wrap"/>
+              <Button Name="FindMaterial" Content="Check commodity prices" IsVisible="False"/>
+              <Button Name="FindOre" Content="Where to mine" IsVisible="False"/>
+              <WrapPanel Name="Actions">
+                <Button Name="Hunt" Classes="primary" Margin="0,0,6,6"/>
+                <Button Name="Owned" Margin="0,0,6,6"/>
+                <Button Name="Up" Content="Up" Margin="0,0,6,6"/>
+                <Button Name="Down" Content="Down" Margin="0,0,6,6"/>
+              </WrapPanel>
+              <TextBlock Name="RecipeTitle" Classes="label cyan" TextWrapping="Wrap"/>
+              <StackPanel Name="Parts" Spacing="4"/>
+              <TextBlock Name="Sources" TextWrapping="Wrap" LineHeight="21"/>
+              <TextBlock Name="Description" Classes="muted"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

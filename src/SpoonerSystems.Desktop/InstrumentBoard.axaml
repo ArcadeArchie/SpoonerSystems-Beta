@@ -1,0 +1,158 @@
+<Grid xmlns="https://github.com/avaloniaui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:SpoonerSystems.Desktop"
+      x:Class="SpoonerSystems.Desktop.InstrumentBoard" x:DataType="local:Readings"
+      ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*" ColumnSpacing="8" RowSpacing="8">
+  <Border Name="Instruments" Classes="panel">
+    <Grid RowDefinitions="Auto,*,1,*" ColumnDefinitions="*,1,*" ColumnSpacing="10">
+      <local:InstrumentTitle Grid.ColumnSpan="3" Instrument="data"/>
+      <Border Grid.Row="1" Grid.RowSpan="3" Grid.Column="1" Background="{x:Static local:DashboardTheme.Line}" Margin="0,10,0,0"/>
+      <Border Grid.Row="2" Grid.ColumnSpan="3" Height="1" Background="{x:Static local:DashboardTheme.Line}"/>
+      <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Spacing="4">
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Classes="label" Text="VELOCITY"/>
+        </Viewbox>
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Name="Speed" Classes="readout cyan velocity" Text="{Binding Speed}"/>
+            <TextBlock Classes="unit" Text="m/s"/>
+          </StackPanel>
+        </Viewbox>
+      </StackPanel>
+      <StackPanel Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Classes="label" Text="ALTITUDE"/>
+        </Viewbox>
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="readout" Text="{Binding Altitude}"/>
+            <TextBlock Classes="unit" Text="m"/>
+          </StackPanel>
+        </Viewbox>
+      </StackPanel>
+      <StackPanel Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Spacing="4">
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Classes="label" Text="RADAR ALT"/>
+        </Viewbox>
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="readout" Text="{Binding Radar}"/>
+            <TextBlock Classes="unit" Text="m"/>
+          </StackPanel>
+        </Viewbox>
+      </StackPanel>
+      <StackPanel Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Classes="label" Text="VERTICAL SPEED"/>
+        </Viewbox>
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="readout" Text="{Binding Vertical}"/>
+            <TextBlock Classes="unit" Text="m/s"/>
+          </StackPanel>
+        </Viewbox>
+      </StackPanel>
+    </Grid>
+  </Border>
+  <Border Name="Direction" Classes="panel" Padding="14,10">
+    <Border.Background>
+      <RadialGradientBrush>
+        <GradientStop Color="#102B3B" Offset="0"/>
+        <GradientStop Color="#08111A" Offset="1"/>
+      </RadialGradientBrush>
+    </Border.Background>
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
+      <Grid ColumnDefinitions="*,Auto">
+        <local:InstrumentTitle Instrument="heading"/>
+        <TextBlock Grid.Column="1" Classes="cyan" Text="{Binding Bearing}" FontWeight="SemiBold" FontSize="21"/>
+      </Grid>
+      <local:Compass Grid.Row="1" Name="HeadingDial" Heading="{Binding Heading}" Ground="{Binding Ground}"/>
+      <Grid Grid.Row="2" ColumnDefinitions="*,*">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="MODE"/>
+          <TextBlock Text="{Binding Mode}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
+          <TextBlock Classes="label" Text="{Binding SecondaryLabel}" HorizontalAlignment="Right"/>
+          <TextBlock Text="{Binding SecondaryValue}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+  <Border Name="ResourcesPanel" Classes="panel">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
+      <local:InstrumentTitle Instrument="systems"/>
+      <ItemsControl Grid.Row="1" Name="Gauges" ItemsSource="{Binding Systems}" VerticalAlignment="Center">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:Meter">
+            <StackPanel Classes="meter">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="label" Text="{Binding Name, Converter={x:Static local:DashboardTheme.Uppercase}}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding Label}" FontWeight="SemiBold"/>
+              </Grid>
+              <Grid>
+                <ProgressBar Value="{Binding Value}" AutomationProperties.Name="{Binding Name}"/>
+                <local:MeterTicks IsHitTestVisible="False"/>
+              </Grid>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Name="VitalsDivider" Grid.Row="2" Background="{x:Static local:DashboardTheme.Line}" Height="1" Margin="0,5,0,7"/>
+      <Grid Grid.Row="3" ColumnDefinitions="*,*">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="HEALTH"/>
+          <TextBlock Classes="section" Text="{Binding Health}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="4">
+          <TextBlock Classes="label" Text="OXYGEN"/>
+          <TextBlock Classes="section" Text="{Binding Oxygen}"/>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+  <Border Name="Navigation" Classes="panel" Padding="14,10">
+    <Grid ColumnDefinitions="1*,1.6*,1*" ColumnSpacing="8" VerticalAlignment="Center">
+      <StackPanel Spacing="5">
+        <TextBlock Classes="label" Text="PILOT"/>
+        <TextBlock Text="{Binding Pilot}" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="5">
+        <TextBlock Classes="label" Text="LOCATION"/>
+        <TextBlock Text="{Binding Position}" ToolTip.Tip="{Binding Position}" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Spacing="5">
+        <TextBlock Classes="label" Text="QUANTUM TARGET"/>
+        <TextBlock Text="{Binding Destination}" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+  <Border Name="Performance" Classes="panel">
+    <Grid RowDefinitions="Auto,*,*,*,*,*" ColumnDefinitions="*,Auto" RowSpacing="10">
+      <local:InstrumentTitle Grid.ColumnSpan="2" Instrument="perf"/>
+      <TextBlock Grid.Row="1" Text="Game FPS"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Fps}"/>
+      <TextBlock Grid.Row="2" Text="Server FPS"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ServerFps}"/>
+      <TextBlock Grid.Row="3" Text="Ping (ms)"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Ping}"/>
+      <TextBlock Grid.Row="4" Text="CPU"/><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Cpu}"/>
+      <TextBlock Grid.Row="5" Text="GPU"/><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Gpu}"/>
+    </Grid>
+  </Border>
+  <Border Name="QuickPanel" Classes="panel">
+    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <local:InstrumentTitle Instrument="keys"/>
+        <TextBlock Name="ShortcutStatus" Grid.Column="1" Text="Choose favorites in Keybinds." Classes="muted"
+                   TextAlignment="Right" FontSize="12" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+      </Grid>
+      <UniformGrid Name="Shortcuts" Grid.Row="1" Columns="3" Rows="2"/>
+    </Grid>
+  </Border>
+
+  <Border Name="ContractPanel" Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+      <local:InstrumentTitle Instrument="contract"/>
+      <TextBlock Grid.Row="1" Classes="section" Text="{Binding ContractTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Grid.Row="2" Classes="muted" Text="{Binding ContractStep}" TextWrapping="Wrap" ToolTip.Tip="{Binding ContractStep}" TextTrimming="CharacterEllipsis"/>
+    </Grid>
+  </Border>
+</Grid>

@@ -1,0 +1,87 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+
+namespace SpoonerSystems.Desktop;
+
+internal sealed class HistoryGraph(IBrush brush) : Control
+{
+    internal const int Limit = 120;
+    private readonly Queue<double?> values = new();
+    public void Add(double? sample)
+    {
+        if (values.Count >= Limit) values.Dequeue();
+        values.Enqueue(sample);
+        InvalidateVisual();
+    }
+    public void Clear() { values.Clear(); InvalidateVisual(); }
+    public override void Render(DrawingContext dc)
+    {
+        var line = new Pen(brush,2);
+        var guide = new Pen(DashboardTheme.Line,1);
+        var top = Math.Max(1,values.Max() ?? 1);
+        for (int i=0;i<=4;i++)
+        {
+            double y = Bounds.Height * i/4;
+            dc.DrawLine(guide,new(0,y),new(Bounds.Width,y));
+        }
+        Point? previous = null;
+        int n = Limit - values.Count;
+        foreach (var sample in values)
+        {
+            var x = n++ * Bounds.Width / (Limit - 1);
+            if (sample == null) { previous = null; continue; }
+            var p = new Point(x,Bounds.Height*(1-Math.Clamp(sample.Value/top,0,1)));
+            if (previous != null) dc.DrawLine(line,previous.Value,p);
+            previous = p;
+        }
+    }
+}
+
+internal sealed partial class DesktopSettings
+{
+    private readonly TextBlock session = Label("Waiting for telemetry"), network = Label(""), memory = Label(""), timing = Label("");
+    private readonly HistoryGraph[] graphs = [new(DashboardTheme.Cyan),new(DashboardTheme.Green),new(DashboardTheme.Amber),new(DashboardTheme.Red)];
+    private readonly TextBlock[] titles = [Label("Game FPS"),Label("Server FPS"),Label("Latency"),Label("Packet loss")];
+    private double nextSample;
+    private string? shard;
+
+    private Control PerformancePanel()
+    {
+        var grid = new Grid { RowDefinitions = new("Auto,Auto"),ColumnDefinitions = new("*,*"),ColumnSpacing=8,RowSpacing=8 };
+        for (var i=0;i<graphs.Length;i++)
+        {
+            graphs[i].Height = 82;
+            var panel = new Border { Classes = { "panel" }, Child = Stack(titles[i],graphs[i]) };
+            Grid.SetRow(panel,i/2);
+            Grid.SetColumn(panel,i%2);
+            grid.Children.Add(panel);
+        }
+        return Stack(Card("Session",session,Label("Last 120 samples · one per second · each graph scales independently")),
+            grid,Card("Network and frame times",network,timing,memory,Command("Clear history",ClearGraphs)));
+    }
+
+    private void ClearGraphs() { foreach (var graph in graphs) graph.Clear(); }
+
+    private void PerformanceTick(Snapshot snapshot,double now)
+    {
+        if (now < nextSample) return;
+        nextSample = now + .92;
+        var game = snapshot.Live?.Game;
+        if (game?.Shard != null && shard != game.Shard) { ClearGraphs(); shard = game.Shard; }
+        static string N(double? x,string unit="") => x == null ? "—" : $"{x:0.##}{unit}";
+        double?[] values = [game?.Fps ?? snapshot.Perf?.Fps,game?.ServerFps,game?.Ping,game?.Loss];
+        string[] labels = ["Game FPS","Server FPS","Latency (ms)","Packet loss (%)"];
+        for (int i=0;i<values.Length;i++)
+        {
+            graphs[i].Add(values[i]);
+            titles[i].Text = labels[i]+"    "+N(values[i]);
+        }
+        session.Text = $"{game?.Shard ?? "No shard"}   ·   {snapshot.Telemetry?.Addr ?? "Disconnected"}   ·   {snapshot.Telemetry?.Frames ?? 0:N0} frames";
+        network.Text = $"Receive {N(game?.NetIn/1000," kb/s")}    Send {N(game?.NetOut/1000," kb/s")}    Hitches {N(game?.Hitches)}    Server {N(game?.SMin)} – {N(game?.SMax," ms")}";
+        timing.Text = $"Frame {N(game?.FrameMs," ms")}    Main {N(game?.MainMs," ms")}    Render {N(game?.RenderMs," ms")}    GPU {N(game?.GpuMs," ms")}    1% low {N(snapshot.Perf?.Low," FPS")}";
+        var m = snapshot.Memory;
+        memory.Text = $"App {N(m?.OurMb," MB")}    Free RAM {N(m?.PhysFreeMb," MB")}    Commit available {N(m?.FreeMb," MB")}";
+        memory.Foreground = m?.Low == true ? DashboardTheme.Red : DashboardTheme.Secondary;
+    }
+}

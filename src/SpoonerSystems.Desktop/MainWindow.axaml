@@ -1,0 +1,395 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:SpoonerSystems.Desktop"
+        x:Class="SpoonerSystems.Desktop.MainWindow" x:DataType="local:Readings"
+        Title="Spooner Systems" Icon="/Icon.png"
+        Width="1140" Height="744" MinWidth="930" MinHeight="620" WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Height="54" Padding="14,0" BorderBrush="{x:Static local:DashboardTheme.Line}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="SPOONER" FontFamily="{x:Static local:DashboardTheme.Condensed}" FontWeight="Bold" FontSize="24" LetterSpacing="3.36"/>
+          <TextBlock Text="//" FontFamily="{x:Static local:DashboardTheme.Condensed}" FontSize="18" Foreground="{x:Static local:DashboardTheme.Cyan}" Margin="0,5,0,0"/>
+          <TextBlock Text="SYSTEMS" FontFamily="{x:Static local:DashboardTheme.Condensed}" FontSize="18" Foreground="{x:Static local:DashboardTheme.Secondary}" LetterSpacing="2.52" Margin="0,5,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="10" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border BorderBrush="{Binding #SignalText.Foreground}" BorderThickness="2,0,0,0" Padding="9,2" VerticalAlignment="Center">
+            <TextBlock Name="SignalText" Classes="label" FontWeight="Bold" Text="STARTING"/>
+          </Border>
+          <ToggleButton Name="Follow" Classes="tool" Content="AUTO PAGE" Click="ToggleFollow"
+                        ToolTip.Tip="Switch between Flight, On Foot and Ground when your activity changes."/>
+          <ToggleButton Name="Pin" Classes="tool" Content="ALWAYS ON TOP" Click="TogglePin"/>
+          <Button Name="Displays" Classes="tool" Content="DISPLAYS" Click="ChooseDisplay"/>
+          <Button Name="Expand" Width="34" Padding="0" Click="ToggleFullscreen" ToolTip.Tip="Toggle full screen (F11)" AutomationProperties.Name="Toggle full screen">
+            <PathIcon Width="16" Height="16" Data="M0,0 H7 V2 H2 V7 H0 Z M11,0 H18 V7 H16 V2 H11 Z M0,11 H2 V16 H7 V18 H0 Z M16,11 H18 V18 H11 V16 H16 Z"/>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border Grid.Row="1" Height="40" VerticalAlignment="Top" BorderBrush="{x:Static local:DashboardTheme.Line}" BorderThickness="0,0,0,1"/>
+    <TabControl Grid.Row="1" Name="Pages" Margin="8,0" Padding="0,8">
+      <TabItem Header="Flight" Name="FlightPage">
+        <Grid Name="FlightSlot">
+          <Grid Name="Workspace" RowDefinitions="Auto,*" RowSpacing="8">
+            <Grid Name="FlightHeader" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <StackPanel Margin="6,0,0,0">
+                <TextBlock Name="VesselName" Classes="section" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Name="CustomTitle" IsVisible="False" Orientation="Horizontal" Spacing="8">
+                  <ComboBox Name="PagePicker" Width="220" AutomationProperties.Name="Custom dashboard" SelectionChanged="ChoosePage"/>
+                  <Button Name="NewPage" Content="New page" Click="CreatePage"/>
+                  <Button Name="ManagePage" Content="…" ToolTip.Tip="Rename or delete page" Click="EditPage"/>
+                </StackPanel>
+                <StackPanel Name="PageTools" IsVisible="False" Orientation="Horizontal" Spacing="6">
+                  <TextBox Name="PageName" PlaceholderText="Page name" MaxLength="28" Width="148"/>
+                  <Button Name="ApplyPage" Classes="primary" Click="SavePage"/>
+                  <Button Name="CancelPage" Content="Cancel" Click="ClosePageTools"/>
+                  <Button Name="DeletePage" Classes="flat" Content="Delete" Click="ConfirmDelete"/>
+                </StackPanel>
+                <TextBlock Name="PageError" IsVisible="False" Foreground="{x:Static local:DashboardTheme.Amber}" TextWrapping="Wrap"/>
+                <TextBlock Name="FlightHint" Classes="muted" FontSize="14" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Name="Demo" Classes="tool" Content="PREVIEW FLIGHT" Click="TogglePreview"/>
+                <Button Name="EditLayout" Classes="tool" Click="BeginLayout" AutomationProperties.Name="Edit layout"
+                        ToolTip.Tip="Right-click an instrument to pop it out or group it with another window.">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="icon" Data="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 17.5h7M17.5 14v7"/>
+                    <TextBlock Text="EDIT LAYOUT" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Button Name="Setup" Classes="tool" Click="OpenConnection" AutomationProperties.Name="Telemetry settings" ToolTip.Tip="Telemetry settings">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="icon" Data="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>
+                    <TextBlock Text="TELEMETRY" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+            <Grid Name="LayoutTools" IsVisible="False" RowDefinitions="Auto,Auto" RowSpacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Name="LayoutHint" VerticalAlignment="Center" Classes="muted" MaxLines="2"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <CheckBox Name="FillGaps" Content="Auto arrange" Click="ToggleFill"/>
+                  <Button Name="ResetLayout" Classes="flat" Content="Reset" Click="ResetPanels"/>
+                  <Button Name="ResetAll" Classes="flat" Content="Reset all" Click="ResetAllPanels"/>
+                  <Button Name="CancelLayout" Content="Cancel" Click="CancelPanels"/>
+                  <Button Name="SaveLayout" Classes="primary" Content="Save layout" Click="SavePanels"/>
+                </StackPanel>
+              </Grid>
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Name="Earlier" Content="←" ToolTip.Tip="Move earlier" Click="MoveEarlier"/>
+                  <Button Name="Later" Content="→" ToolTip.Tip="Move later" Click="MoveLater"/>
+                  <Button Name="StretchPanels" Content="Fill gaps" Click="ExpandPanels" ToolTip.Tip="Stretch panels into unoccupied cells"/>
+                  <TextBlock Text="W" VerticalAlignment="Center"/>
+                  <Button Name="Narrow" Content="−" Click="ShrinkPanel" AutomationProperties.Name="Make panel narrower"/>
+                  <TextBlock Name="WidthLabel" Width="22" TextAlignment="Center" VerticalAlignment="Center" Classes="cyan"/>
+                  <Button Name="Wide" Content="+" Click="GrowPanel" AutomationProperties.Name="Make panel wider"/>
+                  <TextBlock Text="H" VerticalAlignment="Center"/>
+                  <Button Name="Shorter" Content="−" Click="ReduceHeight" AutomationProperties.Name="Make panel shorter"/>
+                  <TextBlock Name="HeightLabel" Width="22" TextAlignment="Center" VerticalAlignment="Center" Classes="cyan"/>
+                  <Button Name="Taller" Content="+" Click="IncreaseHeight" AutomationProperties.Name="Make panel taller"/>
+                  <ComboBox Name="AccentPicker" Width="112" AutomationProperties.Name="Panel color" SelectionChanged="ChangeAccent"/>
+                  <Button Name="HidePanel" Content="Hide" Click="RemovePanel"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <ComboBox Name="Available" Width="162" AutomationProperties.Name="Hidden panels"/>
+                  <Button Name="AddPanel" Content="Add panel" Click="AddToBoard"/>
+                </StackPanel>
+              </Grid>
+            </Grid>
+            <ScrollViewer Grid.Row="1" Name="BoardScroll" HorizontalScrollBarVisibility="Disabled">
+              <local:InstrumentBoard Name="Board"/>
+            </ScrollViewer>
+          </Grid>
+        </Grid>
+      </TabItem>
+      <TabItem Name="ContractsPage" Header="Contracts">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+          <Grid ColumnDefinitions="*,240,160,Auto" ColumnSpacing="10">
+            <TextBlock Name="Count" Classes="section" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" Name="ContractQuery" PlaceholderText="Find a contract or reward"/>
+            <ComboBox Grid.Column="2" Name="ContractType" HorizontalAlignment="Stretch" AutomationProperties.Name="Contract filter"/>
+            <Button Name="Restore" Grid.Column="3" Content="Restore hidden" Click="RestoreContracts"/>
+          </Grid>
+          <Border Name="Current" Grid.Row="1" Classes="panel" IsVisible="False">
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="label cyan" Text="TRACKED IN GAME"/>
+                <TextBlock Name="ProgressText" Grid.Column="1" Classes="cyan"/>
+              </Grid>
+              <TextBlock Name="TrackedTitle" Classes="section" TextWrapping="Wrap"/>
+              <TextBlock Name="Objective" Classes="muted"/>
+              <ProgressBar Name="MissionProgress"/>
+            </StackPanel>
+          </Border>
+          <ScrollViewer Grid.Row="2">
+            <StackPanel>
+              <TextBlock Name="NoJobs" Classes="muted" Margin="0,8" Text="Accepted contracts appear here when the game log is available."/>
+              <ItemsControl Name="Jobs">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:Mission">
+                    <Border Classes="panel" Margin="0,0,0,8">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="6">
+                          <TextBlock Classes="cyan" Text="{Binding Detail}" TextWrapping="Wrap"/>
+                          <TextBlock Classes="section" Text="{Binding Title}" TextWrapping="Wrap"/>
+                          <TextBlock Classes="muted" Text="{Binding Steps}"/>
+                          <TextBlock IsVisible="{Binding HasSource}" Foreground="{x:Static local:DashboardTheme.Amber}" Text="{Binding Source}"/>
+                          <Expander Header="Rewards and waypoints" IsVisible="{Binding HasDetails}" HorizontalAlignment="Stretch">
+                            <TextBlock Classes="muted" Text="{Binding Extras}" TextWrapping="Wrap"/>
+                          </Expander>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6" Width="140">
+                          <Button Content="{Binding PinLabel}" Click="PinContract" CommandParameter="{Binding}" HorizontalAlignment="Stretch"/>
+                          <Button Content="Plan cargo" Click="PlanContract" CommandParameter="{Binding}" HorizontalAlignment="Stretch"/>
+                          <Button Content="Plot course" Click="MapContract" CommandParameter="{Binding}" HorizontalAlignment="Stretch"/>
+                          <Button Content="Find blueprint" IsVisible="{Binding HasBlueprint}" Click="FindReward" CommandParameter="{Binding}" HorizontalAlignment="Stretch"/>
+                          <Button Content="Hide" Click="HideContract" Tag="{Binding Mid}" Classes="flat"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+      <TabItem Header="Systems" Name="SystemsPage">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <WrapPanel Name="SettingsMenu"/>
+        <ContentControl Grid.Row="1" Name="SettingsBody" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False"/>
+        <ScrollViewer Grid.Row="1" Name="ConnectionSettings">
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+            <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="panel">
+              <StackPanel Spacing="10">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Name="OverlayTest" Content="Test overlays"/>
+                  <TextBlock Classes="section" Text="In-game overlays" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Classes="muted" Name="OverlayStatus" TextWrapping="Wrap" Text="Use Borderless or Windowed. Test shows all samples for six seconds on this display."/>
+                <WrapPanel>
+                  <CheckBox Name="ShowNotices" Content="Notifications" Margin="0,0,18,0"/>
+                  <CheckBox Name="ShowService" Content="Service reminder" Margin="0,0,18,0"/>
+                  <CheckBox Name="ShowGuide" Content="Marker guide" Margin="0,0,18,0"/>
+                  <ComboBox Name="NoticeSize" AutomationProperties.Name="Notification and guide size" Width="120"/>
+                </WrapPanel>
+                <CheckBox Name="SpotRead" Content="Read display info with Windows OCR during guidance"/>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Pin position is approximate. Enable display info in game or copy your coordinates to refresh the guide."/>
+                <Grid ColumnDefinitions="*,120,112,112,120" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                  <TextBlock Grid.Column="1" Classes="label cyan" Text="SIZE"/>
+                  <TextBlock Grid.Column="2" Classes="label cyan" Text="ACROSS %"/>
+                  <TextBlock Grid.Column="3" Classes="label cyan" Text="DOWN %"/>
+                  <TextBlock Grid.Column="4" Classes="label cyan" Text="FILL %"/>
+                  <CheckBox Grid.Row="1" Name="ShowMining" Content="Mining alerts"/>
+                  <ComboBox Grid.Row="1" Grid.Column="1" Name="ScanSize" AutomationProperties.Name="Mining alert size"/>
+                  <NumericUpDown Grid.Row="1" Grid.Column="2" Name="ScanAcross" Minimum="0" Maximum="100" AutomationProperties.Name="Mining position across"/>
+                  <NumericUpDown Grid.Row="1" Grid.Column="3" Name="ScanDown" Minimum="0" Maximum="100" AutomationProperties.Name="Mining position down"/>
+                  <NumericUpDown Grid.Row="1" Grid.Column="4" Name="ScanFill" Minimum="30" Maximum="100" AutomationProperties.Name="Mining fill"/>
+                  <CheckBox Grid.Row="2" Name="ShowInputs" Content="Flight inputs"/>
+                  <ComboBox Grid.Row="2" Grid.Column="1" Name="InputSize" AutomationProperties.Name="Flight inputs size"/>
+                  <NumericUpDown Grid.Row="2" Grid.Column="2" Name="InputAcross" Minimum="0" Maximum="100" AutomationProperties.Name="Inputs position across"/>
+                  <NumericUpDown Grid.Row="2" Grid.Column="3" Name="InputDown" Minimum="0" Maximum="100" AutomationProperties.Name="Inputs position down"/>
+                  <NumericUpDown Grid.Row="2" Grid.Column="4" Name="InputFill" Minimum="0" Maximum="90" AutomationProperties.Name="Inputs fill"/>
+                </Grid>
+                <WrapPanel>
+                  <CheckBox Name="InputAlways" Content="Show inputs even when out of the pilot seat" Margin="0,0,20,0"/>
+                  <Button Name="CentreInputs" Content="Centre sticks" Margin="0,0,8,0"/>
+                  <Button Name="ResetInputs" Content="Reset centres"/>
+                </WrapPanel>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Mining alerts use Mining → Auto-read. The input strip is visible on recordings."/>
+                <DockPanel>
+                  <Button Name="SocialWeb" Content="Open live social  ↗" Click="OpenWeb" IsEnabled="False" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                  <TextBlock Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" Text="Connect under Social for native invites and beacons. The web dashboard uses a separate account session."/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <Border Classes="panel">
+              <StackPanel Spacing="16">
+                <TextBlock Classes="section" Text="Telemetry link"/>
+                <TextBlock Classes="muted" Text="{Binding Diagnostic}"/>
+                <TextBlock Classes="label cyan" Text="GAME HOST"/>
+                <TextBox Name="Host" PlaceholderText="localhost" AutomationProperties.Name="Game host"/>
+                <TextBlock Classes="muted" Text="Leave blank for this PC. Use a private IP only on a trusted network. Game telemetry is unencrypted."/>
+                <TextBlock Classes="label cyan" Text="PASSPHRASE"/>
+                <TextBox Name="Code" PasswordChar="●" MaxLength="200" PlaceholderText="Optional fallback" AutomationProperties.Name="Telemetry passphrase"/>
+                <TextBlock Name="Credential" Classes="muted"/>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Name="Save" Classes="primary" Content="Save and reconnect" Click="SaveLink"/>
+                  <Button Name="Clear" Content="Clear saved code" Click="ClearCode"/>
+                </StackPanel>
+                <TextBlock Name="Notice" TextWrapping="Wrap" Foreground="{x:Static local:DashboardTheme.Amber}"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="panel">
+              <StackPanel Spacing="17">
+                <TextBlock Classes="section" Text="Session"/>
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="18">
+                  <TextBlock Classes="muted" Text="Connected to"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Address}" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Row="1" Classes="muted" Text="Frames received"/>
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Frames}"/>
+                  <TextBlock Grid.Row="2" Classes="muted" Text="Shard"/>
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Shard}" TextWrapping="Wrap"/>
+                </Grid>
+                <Border Height="1" Background="{x:Static local:DashboardTheme.Line}"/>
+                <TextBlock Classes="label cyan" Text="PERFORMANCE"/>
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">
+                  <TextBlock Classes="muted" Text="Game FPS"/><TextBlock Grid.Column="1" Text="{Binding Fps}"/>
+                  <TextBlock Grid.Row="1" Classes="muted" Text="Server FPS"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ServerFps}"/>
+                  <TextBlock Grid.Row="2" Classes="muted" Text="Ping (ms)"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Ping}"/>
+                  <TextBlock Grid.Row="3" Classes="muted" Text="CPU"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Cpu}"/>
+                  <TextBlock Grid.Row="4" Classes="muted" Text="GPU"/><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Gpu}"/>
+                  <TextBlock Grid.Row="5" Classes="muted" Text="Memory"/><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Ram}"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+        </Grid>
+      </TabItem>
+      <TabItem Header="Keybinds" Name="KeysPage">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+            <ComboBox Name="Builds" Width="155" AutomationProperties.Name="Game build" SelectionChanged="SelectBuild"/>
+            <ComboBox Grid.Column="1" Name="KeyView" Width="166" AutomationProperties.Name="Keybind view"/>
+            <TextBox Grid.Column="2" Name="Search" PlaceholderText="Find an action or key" TextChanged="SearchKeys"/>
+            <CheckBox Grid.Column="3" Name="Conflicts" Content="Conflicts" Click="FilterKeys"/>
+            <Button Grid.Column="4" Name="Reload" Content="Refresh" Click="ReloadKeys"/>
+          </Grid>
+          <Grid Grid.Row="1" Name="ActionEditor" ColumnDefinitions="1.15*,*" ColumnSpacing="8">
+            <Border Classes="panel" Padding="10">
+              <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto" Margin="10,2,4,8">
+                  <TextBlock Name="ActionCount" Classes="label cyan" VerticalAlignment="Center"/>
+                  <ComboBox Grid.Column="1" Name="Section" Width="205" IsVisible="False" AutomationProperties.Name="Action category"/>
+                </Grid>
+                <ListBox Grid.Row="1" Name="ActionList" SelectionChanged="SelectAction" Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="local:ActionRow">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,4">
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Classes="cyan" Text="{Binding Chord}" VerticalAlignment="Center"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Grid>
+            </Border>
+            <ScrollViewer Grid.Column="1">
+              <Border Classes="panel">
+                <StackPanel Spacing="12">
+                  <TextBlock Name="SelectedTitle" TextWrapping="Wrap" Classes="section"/>
+                  <TextBlock Name="ActionId" Classes="muted" TextWrapping="Wrap"/>
+                  <TextBlock Name="KeyInfo" TextWrapping="Wrap" Classes="cyan"/>
+                  <TextBlock Name="ConflictInfo" Foreground="{x:Static local:DashboardTheme.Amber}" TextWrapping="Wrap"/>
+                  <WrapPanel>
+                    <Button Name="SendAction" Classes="primary" Content="Send action" Click="SendSelected" Margin="0,0,8,4"/>
+                    <Button Name="Favorite" Click="ToggleFavorite" Content="Add to quick controls" Margin="0,0,0,4"/>
+                  </WrapPanel>
+                  <Border Height="1" Background="{x:Static local:DashboardTheme.Line}" Margin="0,4"/>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <TextBlock Classes="label cyan" Text="INPUT" VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="1" Name="Device" HorizontalAlignment="Stretch" AutomationProperties.Name="Binding device"/>
+                  </Grid>
+                  <TextBlock Name="Permissions" Classes="muted"/>
+                  <StackPanel Name="InputEntry" Spacing="6" IsVisible="False">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                      <AutoCompleteBox Name="InputName" PlaceholderText="Input name" FilterMode="Contains"/>
+                      <Button Grid.Column="1" Name="UseInput" Content="Stage input" Click="StageInput"/>
+                    </Grid>
+                    <TextBlock Name="InputHelp" Classes="muted" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <WrapPanel Name="EditKeys">
+                    <Button Name="Capture" Content="Record keys" Click="StartCapture" Margin="0,0,6,6"/>
+                    <Button Name="Unbind" Content="Unbind" Click="StageClear" Margin="0,0,6,6"/>
+                    <Button Name="ResetKey" Content="Use default" Click="StageDefault" Margin="0,0,0,6"/>
+                  </WrapPanel>
+                  <Border Name="MouseZone" Background="{x:Static local:DashboardTheme.Plate}" Padding="12" IsVisible="False">
+                    <TextBlock Text="Click or scroll here to record a mouse input." TextWrapping="Wrap"/>
+                  </Border>
+                  <TextBlock Name="PendingKey" Classes="cyan" TextWrapping="Wrap"/>
+                  <StackPanel Orientation="Horizontal" Spacing="8" Name="EditButtons">
+                    <Button Name="ApplyKey" Classes="primary" Content="Apply change" Click="CommitKeys"/>
+                    <Button Name="Discard" Content="Cancel" Click="CancelKeys"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </ScrollViewer>
+          </Grid>
+          <Border Grid.Row="1" Name="ControllerView" Classes="panel" IsVisible="False">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+              <TextBlock Text="Controller monitor" Classes="section"/>
+              <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Text="Move a stick, pedal or throttle, or press a button. Select the corresponding game slot in All actions before recording an assignment."/>
+              <ScrollViewer Grid.Row="2"><StackPanel Name="ControllerRows" Spacing="12"/></ScrollViewer>
+            </Grid>
+          </Border>
+          <ScrollViewer Grid.Row="1" Name="ProfileView" IsVisible="False">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+              <Border Classes="panel">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Profiles" Classes="section"/>
+                  <ComboBox Name="SavedProfiles" HorizontalAlignment="Stretch" AutomationProperties.Name="Saved profiles"/>
+                  <WrapPanel>
+                    <Button Name="BrowseXml" Content="Open XML…" Click="BrowseProfile" Margin="0,0,8,4"/>
+                    <Button Name="OpenFolder" Content="Mappings folder" Click="ShowFolder"/>
+                  </WrapPanel>
+                  <TextBlock Text="EXPORT CURRENT BINDINGS" Classes="label cyan" Margin="0,8,0,0"/>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Name="ExportName" MaxLength="40" PlaceholderText="Profile name"/>
+                    <Button Name="ExportProfile" Grid.Column="1" Content="Export" Click="ExportCurrent"/>
+                  </Grid>
+                  <Button Name="RestoreOriginal" Content="Restore original bindings…" Click="PrepareRestore"/>
+                  <Border Height="1" Background="{x:Static local:DashboardTheme.Line}" Margin="0,6"/>
+                  <TextBlock Text="DASHBOARD SHORTCUTS" Classes="label cyan"/>
+                  <Button Name="PreviewAssignment" Content="Review auto-assign for all builds" Click="PreviewAuto"/>
+                  <TextBlock Name="WriteHint" Classes="muted" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="panel">
+                <StackPanel Spacing="10">
+                  <TextBlock Name="ReviewTitle" Classes="section" TextWrapping="Wrap"/>
+                  <TextBlock Name="ReviewBody" TextWrapping="Wrap" Classes="muted"/>
+                  <StackPanel Name="ImportOptions" Spacing="8" IsVisible="False">
+                    <ComboBox Name="ImportMode" HorizontalAlignment="Stretch" AutomationProperties.Name="Import mode"/>
+                    <TextBlock Text="Joystick slots" Classes="label cyan" IsVisible="{Binding #SwapSlots.IsVisible}"/>
+                    <WrapPanel Name="SwapSlots"/>
+                    <WrapPanel>
+                      <Button Name="ImportProfile" Content="Review import" Click="PrepareImport" Margin="0,0,6,6"/>
+                      <Button Name="InstallProfile" Content="Install copy" Click="InstallCopy"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <WrapPanel Name="ConfirmTools" IsVisible="False">
+                    <Button Name="ConfirmProfile" Classes="primary" Click="ConfirmOperation" Margin="0,0,8,4"/>
+                    <Button Name="CancelProfile" Content="Cancel" Click="CancelOperation"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </ScrollViewer>
+          <TextBlock Grid.Row="2" Name="KeyStatus" Classes="muted" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+        </Grid>
+      </TabItem>
+      <TabItem Name="CustomPage" Header="Custom"><Grid Name="CustomSlot"/></TabItem>
+      <TabItem Name="FootPage" Header="On Foot"><Grid Name="FootSlot"/></TabItem>
+      <TabItem Name="GroundPage" Header="Ground"><Grid Name="GroundSlot"/></TabItem>
+      <TabItem Name="MfdPage" Header="MFD"><Grid Name="MfdSlot"/></TabItem>
+      <TabItem Name="CargoPage" Header="Cargo"><local:CargoView Name="Cargo"/></TabItem>
+      <TabItem Name="TradePage" Header="Trade"><local:TradeView Name="Trade"/></TabItem>
+      <TabItem Name="BlueprintPage" Header="Blueprints"><local:BlueprintView Name="Recipes"/></TabItem>
+      <TabItem Name="MiningPage" Header="Mining"><local:MiningView Name="Mining"/></TabItem>
+      <TabItem Name="MapPage" Header="Map"><local:NavigationView Name="Navigation"/></TabItem>
+    </TabControl>
+    <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{x:Static local:DashboardTheme.Line}" Padding="14,3">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <Ellipse Width="8" Height="8" Fill="{Binding #SignalText.Foreground}"/>
+        <TextBlock Grid.Column="1" Name="Status" VerticalAlignment="Center" Classes="status" LetterSpacing="0.8"
+                   MaxLines="2" TextTrimming="CharacterEllipsis" Text="Starting local server…"/>
+        <Button Grid.Column="2" Name="Web" Classes="tool" Content="OPEN WEB DASHBOARD  ↗" Click="OpenWeb"
+                MinHeight="24" Padding="8,2" FontSize="12" IsEnabled="False"/>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

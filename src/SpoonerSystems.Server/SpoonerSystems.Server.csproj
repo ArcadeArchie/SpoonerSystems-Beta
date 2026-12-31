@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <Content Include="../../server/pressable.json;../../server/game_actions_extra.json" Link="LogData/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../keybinds/LIVE.json;../../keybinds/PTU.json" Link="keybinds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../server/contract_rewards.json;../../server/weapon_names.json;../../server/kit_map.json;../../server/ship_names.json;../../server/game_words.json;../../app/bp/name_keys.json" Link="LogData/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="LogTables.json" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.83.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.36.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.83.0" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <Target Name="GenerateTelemetry" Inputs="../../server/telemetry_schema.bin;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)Api.cs;$(IntermediateOutputPath)Types.cs;$(IntermediateOutputPath)ApiGrpc.cs">
+    <PropertyGroup>
+      <ToolsDir>$(PkgGrpc_Tools)\tools\windows_x64</ToolsDir>
+    </PropertyGroup>
+    <Exec Command="&quot;$(ToolsDir)\protoc.exe&quot; --descriptor_set_in=../../server/telemetry_schema.bin --csharp_out=$(IntermediateOutputPath) --grpc_out=no_server:$(IntermediateOutputPath) --plugin=protoc-gen-grpc=&quot;$(ToolsDir)\grpc_csharp_plugin.exe&quot; sc/game/telemetry/v1/types.proto sc/game/telemetry/v1/api.proto" />
+  </Target>
+  <Target Name="IncludeTelemetry" BeforeTargets="CoreCompile" DependsOnTargets="GenerateTelemetry">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)Api.cs;$(IntermediateOutputPath)Types.cs;$(IntermediateOutputPath)ApiGrpc.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,116 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using SpoonerSystems.Server;
+
+namespace SpoonerSystems.Desktop;
+
+internal sealed record Appearance(string Accent = "#5FD8F5", string Background = "#04080D",
+    string Font = "Barlow", int Opacity = 100, string Language = "en")
+{
+    public Appearance() : this("#5FD8F5") { }
+    internal static readonly string[] Fonts = ["Barlow","Segoe UI","Arial","Verdana","Consolas"];
+    internal static readonly string[] Languages = ["en","de","fr","es","pt","it","nl","pl","cs","tr","ru","uk","ja","ko","zh-Hans","zh-Hant"];
+    internal static readonly string[] Names = ["English","Deutsch","Français","Español","Português","Italiano",
+        "Nederlands","Polski","Čeština","Türkçe","Русский","Українська","日本語","한국어","简体中文","繁體中文"];
+    internal static Appearance Active { get; private set; } = new();
+    private static Dictionary<string,string> translations = new();
+    internal static string Translate(string text) => translations.GetValueOrDefault(text,text);
+
+    internal static bool Valid(string? color) => color?.Length == 7 && Regex.IsMatch(color,"^#[0-9a-fA-F]{6}$");
+    internal Appearance Normalize() => new(Valid(Accent) ? Accent : "#5FD8F5", Valid(Background) ? Background : "#04080D",
+        Fonts.Contains(Font) ? Font : Fonts[0], Math.Clamp(Opacity,45,100), Languages.Contains(Language) ? Language : "en");
+
+    internal static void Load()
+    {
+        var path = Path.ChangeExtension(WindowSettings.FilePath,"appearance.json");
+        try
+        {
+            if (File.Exists(path)) Active = JsonSerializer.Deserialize<Appearance>(File.ReadAllBytes(path))?.Normalize() ?? new();
+            if (Active.Language != "en") translations = Words(DashboardServer.DistributionDirectory,Active.Language);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+    }
+
+    // Only read the literal vocabulary block. Never evaluate the dashboard scripts.
+    internal static Dictionary<string,string> Words(string root,string language)
+    {
+        var result = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        int index = Array.IndexOf(Languages,language);
+        if (index <= 0) return result;
+        string file = index < 6 ? "i18n_table.js" : $"lang_{language}.js";
+        var lines = File.ReadLines(Path.Combine(root,"app","app-js",file));
+        foreach (var line in lines.Skip(1).TakeWhile(l => !l.Contains((char)96)))
+        {
+            if (line.StartsWith('#')) continue;
+            var cells = line.Split('|',StringSplitOptions.TrimEntries);
+            if (cells[0].Length > 0 && cells.ElementAtOrDefault(index < 6 ? index : 1) is {Length:>0} value)
+                result.TryAdd(cells[0],value);
+        }
+        return result;
+    }
+
+    internal static void Apply(Window window)
+    {
+        if (Active.Opacity < 100) window.Opacity = Active.Opacity / 100d;
+        if (translations.Count == 0) return;
+        // Only localize static chrome, never telemetry, commands or user data.
+        foreach (var item in window.GetLogicalDescendants().ToArray())
+        {
+            if (item is Button {Content:string caption} button && translations.TryGetValue(caption,out var title))
+                button.SetCurrentValue(ContentControl.ContentProperty,title);
+            if (item is TextBlock {Text:string text} label && (label.Classes.Contains("label") || label.Classes.Contains("section"))
+                && translations.TryGetValue(text,out var translated))
+                label.SetCurrentValue(TextBlock.TextProperty,translated);
+        }
+    }
+}
+
+internal sealed partial class DesktopSettings
+{
+    private static bool Readable(Appearance pair)
+    {
+        static double Brightness(Color c) => .21*c.R + .72*c.G + .07*c.B;
+        return Brightness(Color.Parse(pair.Background)) <= 100 &&
+            Brightness(Color.Parse(pair.Accent)) - Brightness(Color.Parse(pair.Background)) >= 75;
+    }
+
+    private Control AppearancePanel()
+    {
+        var prefs = main.ReadDesk<Appearance>("appearance").Normalize();
+        var accent = new TextBox { Text = prefs.Accent, Width=110, MaxLength=7 };
+        var bg = new TextBox { Text = prefs.Background, Width=110, MaxLength=7 };
+        var opacity = new NumericUpDown { Minimum=45, Maximum=100, Value=prefs.Opacity, Width=100 };
+        var status = Label("Restart to apply. Untranslated labels stay in English.");
+        var sample = Label("FLIGHT    /    782 m/s","section");
+        var swatch = new Border {Child=sample, Padding=new(12)};
+        void Preview()
+        {
+            if (Appearance.Valid(accent.Text)) sample.Foreground = Brush.Parse(accent.Text!);
+            if (Appearance.Valid(bg.Text)) swatch.Background = Brush.Parse(bg.Text!);
+        }
+        accent.TextChanged += (_,_) => Preview();
+        bg.TextChanged += (_,_) => Preview();
+        Preview();
+        Button Preset(string name, string color, string surface) =>
+            Command(name,() => { accent.Text=color; bg.Text=surface; });
+        var font = Choice("Font",Appearance.Fonts,Array.IndexOf(Appearance.Fonts,prefs.Font),_=>{});
+        var lang = Choice("Language",Appearance.Names,Array.IndexOf(Appearance.Languages,prefs.Language),_=>{});
+        return Card("Appearance",Row(Preset("Ice","#5FD8F5","#04080D"),Preset("Amber","#F7B853","#110D06"),
+            Preset("Jade","#5FE5BC","#03130F"),Preset("Violet","#BFA6FF","#100B1A")),
+            Row(Label("Accent"),accent,Label("Background"),bg,swatch),
+            Row(Label("Font"),font,Label("Opacity %"),opacity,Label("Language"),lang),
+            Row(Command("Save appearance",() =>
+            {
+                if (!Appearance.Valid(accent.Text) || !Appearance.Valid(bg.Text))
+                { status.Text="Use six hexadecimal digits after #."; return; }
+                var colors = new Appearance(accent.Text!,bg.Text!,Appearance.Fonts[font.SelectedIndex],
+                    (int)(opacity.Value ?? 100),Appearance.Languages[lang.SelectedIndex]).Normalize();
+                if (!Readable(colors))
+                { status.Text="Choose more contrast between accent and background."; return; }
+                status.Text = main.Keep("appearance",colors) ? "Saved. Restart to apply." : "Could not save appearance.";
+            },true),status));
+    }
+}

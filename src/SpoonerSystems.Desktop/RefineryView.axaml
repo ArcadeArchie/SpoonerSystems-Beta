@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SpoonerSystems.Desktop" x:Class="SpoonerSystems.Desktop.RefineryView">
+  <Grid ColumnDefinitions="*,1.12*" ColumnSpacing="8">
+    <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <ComboBox Name="Filter" HorizontalAlignment="Stretch"/>
+        <Button Grid.Column="1" Name="Add" Content="+ New order" Classes="primary"/>
+      </Grid>
+      <Grid Grid.Row="1">
+        <ListBox Name="Orders" Classes="operations" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:RefineryOrder">
+              <StackPanel Spacing="6" Margin="4">
+                <TextBlock Text="{Binding Location}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Info}" Classes="cyan" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Contents}" Classes="muted"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Name="Empty" Classes="muted" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="No orders in this view."/>
+      </Grid>
+      <TextBlock Grid.Row="2" Name="Timer" Classes="section cyan" TextWrapping="Wrap"/>
+      <WrapPanel Grid.Row="3">
+        <Button Name="Done" Content="Mark ready" Margin="0,0,6,6"/>
+        <Button Name="Remove" Margin="0,0,6,6"/>
+        <Button Name="Undo" Content="Undo" Margin="0,0,6,6"/>
+        <Button Name="MapStation" Content="Map" Margin="0,0,6,6"/>
+      </WrapPanel>
+    </Grid>
+    <Border Grid.Column="1" Classes="panel">
+      <ScrollViewer>
+        <StackPanel Spacing="9">
+          <TextBlock Name="Title" Classes="label cyan"/>
+          <ComboBox Name="Station" HorizontalAlignment="Stretch" PlaceholderText="Choose refinery station"/>
+          <TextBox Name="Custom" PlaceholderText="Other station name" MaxLength="80"/>
+          <TextBox Name="Ores" MaxLength="500" PlaceholderText="Ores and quantities" TextWrapping="Wrap"/>
+          <ComboBox Name="Method" HorizontalAlignment="Stretch"/>
+          <TextBlock Classes="muted" Name="MethodInfo"/>
+          <TextBlock Classes="label" Text="TIME LEFT"/>
+          <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="10">
+            <TextBox Name="Hours" PlaceholderText="0" MaxLength="4"/>
+            <TextBlock Grid.Column="1" Text="hours" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="2" Name="Minutes" PlaceholderText="0" MaxLength="2"/>
+            <TextBlock Grid.Column="3" Text="minutes" VerticalAlignment="Center"/>
+          </Grid>
+          <TextBox Name="Note" PlaceholderText="Note" MaxLength="400" TextWrapping="Wrap"/>
+          <Button Name="Save" Classes="primary"/>
+          <TextBlock Classes="muted" Name="Message"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

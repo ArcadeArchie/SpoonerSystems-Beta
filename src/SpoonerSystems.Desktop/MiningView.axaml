@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SpoonerSystems.Desktop" x:Class="SpoonerSystems.Desktop.MiningView">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+    <Border Name="TeachPanel" Grid.Row="2" Classes="panel" IsVisible="False">
+      <Grid ColumnDefinitions="240,*" ColumnSpacing="16">
+        <Image Name="TagPreview" MaxHeight="110" Stretch="Uniform"/>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <TextBlock Classes="section" Text="Read the highlighted radar signature"/>
+          <WrapPanel>
+            <TextBox Name="TeachValue" Width="110" MaxLength="6" PlaceholderText="Digits" Margin="0,0,8,0"/>
+            <Button Name="Teach" Content="Teach scanner" Classes="primary" Margin="0,0,8,0"/>
+            <Button Name="SkipLesson" Content="Skip 10 min" Margin="0,0,8,0"/>
+            <CheckBox Name="Unlisted" Content="Confirm unlisted value"/>
+          </WrapPanel>
+          <TextBlock Name="TeachState" Classes="muted" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Name="ScanTab" Content="Signatures"/>
+        <Button Name="LaserTab" Content="Break"/>
+        <Button Name="RockTab" Content="Rock + hold"/>
+        <Button Name="RefineTab" Content="Refinery"/>
+      </StackPanel>
+      <TextBlock Name="Location" Grid.Column="1" VerticalAlignment="Center" Classes="muted" MaxLines="1" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Name="Ready" Grid.Column="2" Classes="cyan" VerticalAlignment="Center"/>
+      <CheckBox Name="AutoRead" Grid.Column="3" Content="Auto-read"
+                ToolTip.Tip="Read the foreground Star Citizen window with Windows OCR. Updates mining data and detects refinery orders across tabs when on foot at a refinery. Images stay in memory."/>
+      <TextBlock Name="ScanState" Grid.Row="1" Grid.ColumnSpan="4" Classes="muted" Margin="0,5,0,0"
+                 TextTrimming="CharacterEllipsis" MaxLines="1" IsVisible="False"/>
+    </Grid>
+    <Grid Grid.Row="1" Name="Scanner" ColumnDefinitions="242,*,1.32*" ColumnSpacing="8">
+      <Border Classes="panel" Padding="14">
+        <ScrollViewer>
+          <StackPanel Spacing="9">
+            <TextBlock Classes="label cyan" Text="RADAR SIGNATURE"/>
+            <ComboBox Name="Zone" HorizontalAlignment="Stretch"/>
+            <TextBox Name="Rs" MaxLength="6" PlaceholderText="RS number" FontSize="21" HorizontalContentAlignment="Right"/>
+            <UniformGrid Name="Keypad" Columns="3"/>
+            <TextBlock Classes="label" Text="RECENT SCANS" Margin="0,6,0,0"/>
+            <WrapPanel Name="History"/>
+            <CheckBox Name="AskLesson" Content="Ask about unread tags" IsChecked="True"/>
+            <TextBlock Name="Lessons" Classes="muted" TextWrapping="Wrap"/>
+            <Button Name="ForgetLessons" Content="Reset training…"/>
+            <TextBlock Classes="muted" Text="Choose space or surface to narrow down shared signals."/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+        <ComboBox Name="Filter" HorizontalAlignment="Stretch"/>
+        <TextBox Name="Query" Grid.Row="1" PlaceholderText="Ore, mineral or place"/>
+        <ListBox Name="Results" Classes="operations" Grid.Row="2" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:MiningRow">
+              <StackPanel Spacing="4" Margin="2,4">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Info}" Classes="cyan" TextWrapping="Wrap"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Name="Summary" Classes="muted" Grid.Row="3"/>
+      </Grid>
+      <Border Grid.Column="2" Classes="panel">
+        <ScrollViewer Name="Scroll">
+          <StackPanel Spacing="10">
+            <TextBlock Name="Title" Classes="section" TextWrapping="Wrap"/>
+            <TextBlock Name="Description" Classes="cyan" TextWrapping="Wrap" LineHeight="21"/>
+            <StackPanel Name="Detail" Spacing="10">
+              <WrapPanel>
+                <Button Name="Star" Margin="0,0,6,6"/>
+                <Button Name="Prices" Content="Sell prices" Margin="0,0,6,6"/>
+              </WrapPanel>
+              <StackPanel Name="Needs" Spacing="5"/>
+              <ComboBox Name="EnvironmentChoice" HorizontalAlignment="Stretch"/>
+              <TextBlock Name="Composition" TextWrapping="Wrap" LineHeight="20"/>
+              <TextBlock Name="Quality" TextWrapping="Wrap" Classes="muted" LineHeight="20"/>
+              <TextBlock Name="Places" TextWrapping="Wrap" LineHeight="21"/>
+              <TextBlock Name="Multiples" Classes="cyan" TextWrapping="Wrap"/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <local:LaserView Grid.Row="1" Name="Break" IsVisible="False"/>
+    <local:RockView Grid.Row="1" Name="Rock" IsVisible="False"/>
+    <local:RefineryView Grid.Row="1" Name="Refinery" IsVisible="False"/>
+  </Grid>
+</UserControl>

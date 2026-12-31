@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SpoonerSystems.Desktop" x:Class="SpoonerSystems.Desktop.CargoView">
+  <Grid RowDefinitions="Auto,*" RowSpacing="8">
+    <Grid ColumnDefinitions="150,*,Auto,90,Auto,Auto" ColumnSpacing="8">
+      <ComboBox Name="Mode" HorizontalAlignment="Stretch"/>
+      <ComboBox Name="Ship" Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="Load prices for ship capacities"/>
+      <TextBlock Name="Hold" Grid.Column="2" Classes="cyan" VerticalAlignment="Center"/>
+      <TextBox Name="Capacity" Grid.Column="3" PlaceholderText="SCU" MaxLength="7"/>
+      <Button Name="Resize" Grid.Column="4" Content="Set SCU"/>
+      <Button Name="Prices" Grid.Column="5" Content="Load prices"/>
+    </Grid>
+    <Grid Grid.Row="1" Name="Planner" ColumnDefinitions="*,1.15*" ColumnSpacing="8">
+      <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+          <TextBlock Classes="section" Text="Manifest" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Name="Undo" Content="Undo"/>
+          <Button Grid.Column="2" Name="NewLoad" Content="+ New load" Classes="primary"/>
+        </Grid>
+        <ListBox Classes="operations" Name="Loads" Grid.Row="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:Shipment">
+              <StackPanel Spacing="4" Margin="4">
+                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Classes="cyan" Text="{Binding Route}" TextWrapping="Wrap"/>
+                <TextBlock Classes="muted" Text="{Binding State}"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBox Name="Amount" PlaceholderText="SCU or max" MaxLength="7"/>
+          <Button Name="Pick" Grid.Column="1" Content="Pick up"/>
+          <Button Name="Drop" Grid.Column="2" Content="Deliver"/>
+        </Grid>
+        <TextBlock Grid.Row="3" Classes="muted" Name="Message"/>
+      </Grid>
+      <Border Classes="panel" Grid.Column="1">
+        <ScrollViewer>
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Name="EditLabel" Classes="label cyan" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Name="Draft" Content="Next draft"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,100" ColumnSpacing="8">
+              <TextBox Name="Good" PlaceholderText="Commodity or parcel"/>
+              <TextBox Name="Volume" Grid.Column="1" PlaceholderText="Total SCU" MaxLength="7"/>
+            </Grid>
+            <TextBox Name="Origin" PlaceholderText="Pickup terminal"/>
+            <TextBox Name="Destination" PlaceholderText="Delivery terminal"/>
+            <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8">
+              <TextBlock Classes="muted" Text="Aboard" VerticalAlignment="Center"/>
+              <TextBox Grid.Column="1" Name="Aboard" MaxLength="7" PlaceholderText="SCU"/>
+              <TextBlock Grid.Column="2" Classes="muted" Text="Delivered" VerticalAlignment="Center"/>
+              <TextBox Grid.Column="3" Name="Delivered" MaxLength="7" PlaceholderText="SCU"/>
+            </Grid>
+            <WrapPanel>
+              <Button Name="Apply" Classes="primary" Margin="0,0,6,6"/>
+              <Button Name="Pause" Margin="0,0,6,6"/>
+              <Button Name="First" Content="Move to top" Margin="0,0,6,6"/>
+              <Button Name="Remove" Content="Remove" Margin="0,0,6,6"/>
+            </WrapPanel>
+            <TextBlock Name="Source" Classes="muted"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label cyan" Text="STOP ORDER   /   SCU" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Name="MapStops" Content="Plot run"/>
+            </Grid>
+            <TextBlock Name="Stops" TextWrapping="Wrap" LineHeight="22"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Grid Grid.Row="1" Name="Exchange" RowDefinitions="Auto,Auto,*" RowSpacing="10" IsVisible="False">
+      <Grid ColumnDefinitions="155,*,145,145" ColumnSpacing="8">
+        <ComboBox Name="Kind" HorizontalAlignment="Stretch"/>
+        <TextBox Name="Query" Grid.Column="1" PlaceholderText="Commodity, origin or destination"/>
+        <ComboBox Name="SystemFilter" Grid.Column="2" HorizontalAlignment="Stretch"/>
+        <TextBox Name="Budget" Grid.Column="3" PlaceholderText="Budget in aUEC"/>
+      </Grid>
+      <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
+        <CheckBox Name="Illegal" Content="Illegal goods"/>
+        <CheckBox Name="Uncertain" Content="Unknown volume"/>
+        <CheckBox Name="Stale" Content="Older than 14 days"/>
+        <TextBlock Classes="muted" Name="Status" VerticalAlignment="Center" Text="Load prices to browse UEX."/>
+      </StackPanel>
+      <Grid Grid.Row="2" ColumnDefinitions="1.25*,*" ColumnSpacing="8">
+        <ListBox Classes="operations" Name="Offers" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:Offer">
+              <StackPanel Spacing="5" Margin="4">
+                <TextBlock Text="{Binding Label}" Classes="cyan" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Route}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Border Grid.Column="1" Classes="panel">
+          <ScrollViewer>
+            <StackPanel Spacing="14">
+              <TextBlock Classes="label cyan" Name="Result"/>
+              <TextBlock Name="Details" TextWrapping="Wrap" LineHeight="22"/>
+              <Button Name="AddRoute" Content="Add to manifest" Classes="primary"/>
+              <TextBlock Classes="muted" Text="Estimates use the full hold per leg. Verify stock and prices before departure. Fuel and fees are excluded."/>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

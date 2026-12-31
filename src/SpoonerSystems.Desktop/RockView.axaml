@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SpoonerSystems.Desktop.RockView">
+  <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+    <Border Classes="panel">
+      <ScrollViewer>
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="Rock composition"/>
+          <TextBlock Classes="muted" Text="Set total rock volume, then enter each material’s share of the scan."/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Name="Volume" PlaceholderText="Rock volume in SCU"/>
+            <Button Name="Reset" Grid.Column="1" Content="New rock"/>
+          </Grid>
+          <ComboBox Name="Ore" HorizontalAlignment="Stretch"/>
+          <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+            <TextBox Name="Share" PlaceholderText="Share %"/>
+            <ComboBox Name="Quality" Grid.Column="1" HorizontalAlignment="Stretch"/>
+            <Button Name="Add" Content="Add" Grid.Column="2" Classes="primary"/>
+          </Grid>
+          <TextBlock Name="Composition" Classes="cyan" TextWrapping="Wrap"/>
+          <StackPanel Name="Rocks" Spacing="8"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+    <Border Classes="panel" Grid.Column="1">
+      <ScrollViewer>
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="Mining hold"/>
+          <TextBlock Classes="muted" Text="Record actual loads in SCU. Use the same ore and quality controls as the rock."/>
+          <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+            <TextBox Name="Capacity" PlaceholderText="Capacity SCU"/>
+            <TextBox Name="Amount" PlaceholderText="Load SCU" Grid.Column="1"/>
+            <Button Name="Load" Grid.Column="2" Content="Load"/>
+          </Grid>
+          <TextBlock Name="Status" Classes="cyan" TextWrapping="Wrap"/>
+          <ProgressBar Name="Gauge" Maximum="100"/>
+          <StackPanel Name="Hold" Spacing="8"/>
+          <Button Name="Refine" Content="Draft refinery order" Classes="primary"/>
+          <Button Name="Undo" Content="Undo last change"/>
+          <TextBlock Name="Hint" Classes="muted"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>
