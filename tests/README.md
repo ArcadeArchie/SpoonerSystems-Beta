@@ -92,10 +92,15 @@ use a fake keyboard target. Run the desktop suite independently
 with `dotnet test tests/SpoonerSystems.Desktop.Tests`. The comparison script
 below runs only the server acceptance tests.
 
-## Running against the C# port
+## Comparing against the archived Python server
 
 Run both implementations with the same assertions from PowerShell. The script
 builds the solution in Release mode and restores your previous environment on exit.
+Only this comparison requires the historical Python runtime. Git extracts the
+runtime, server and two Python adapters from checkpoint `89f1144` (local tag
+`archive/python-0.2.11`) into a temporary directory removed after the run.
+Both passes use the same C# game and HTTP fixtures. The original memory and
+frame-time hooks are only needed by the archived Python process.
 
 ```powershell
 .\tests\Compare-Servers.ps1
