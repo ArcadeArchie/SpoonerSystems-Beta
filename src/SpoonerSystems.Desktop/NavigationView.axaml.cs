@@ -103,7 +103,7 @@ public sealed partial class NavigationView : UserControl
             {
                 if (Scene.Pilot != null) { start = Scene.Pilot; trackedStart = true; }
                 if (start != null) PlotSelected(false);
-                else Status.Text = "Marker selected for guidance. Set a start or wait for a game position.";
+                else Status.Text = Appearance.Translate("Marker selected for guidance. Set a start or wait for a game position.");
             }
         };
     }
@@ -116,12 +116,12 @@ public sealed partial class NavigationView : UserControl
         var index = Array.FindIndex(StarAtlas.Drives, d => d.Name == drive);
         if (index >= 0) Drives.SelectedIndex = index;
         Select(null);
-        Status.Text = "Select a location to set your start or use My position.";
+        Status.Text = Appearance.Translate("Select a location to set your start or use My position.");
     }
 
     private void LocatePilot()
     {
-        if (Scene.Pilot is not { } pilot) { Status.Text = "Waiting for a known game location."; return; }
+        if (Scene.Pilot is not { } pilot) { Status.Text = Appearance.Translate("Waiting for a known game location."); return; }
         start = pilot;
         trackedStart = true;
         Select(pilot);
@@ -169,7 +169,7 @@ public sealed partial class NavigationView : UserControl
         if (pilot == null && trackedStart)
         {
             trackedStart = false;
-            Status.Text = "Position unavailable. Course retains the last known start.";
+            Status.Text = Appearance.Translate("Position unavailable. Course retains the last known start.");
         }
         Refresh();
         Scene.InvalidateVisual();
@@ -194,13 +194,13 @@ public sealed partial class NavigationView : UserControl
     {
         bool newSelection = selected?.Id != site?.Id;
         Scene.Selection = selected = site;
-        Title.Text = site?.Name ?? "Navigation";
-        Info.Text = site == null ? "Choose a location or search across systems." :
+        Title.Text = site?.Name ?? Appearance.Translate("Navigation");
+        Info.Text = site == null ? Appearance.Translate("Choose a location or search across systems.") :
             $"{site.Label}   ·   {site.Context}" + (site.Local ? $"   ·   {StarAtlas.Title(site.SystemId)}" : "");
         var services = site == null ? [] : StarAtlas.ServiceNames.Where((_, i) => Has(site, StarAtlas.Services[i])).ToArray();
         string distance = start != null && site != null && start.SystemId == site.SystemId && start.Id != site.Id ?
             Km.Distance(start.DistanceTo(site, Now)) + " direct" : "";
-        Details.Text = site == null ? "Double-click a body for a closer view." :
+        Details.Text = site == null ? Appearance.Translate("Double-click a body for a closer view.") :
             string.Join("   ·   ", new[] { distance, start?.CourseTo(site) ?? "", site.Coordinates,
                 MarkerCode.Sun(site,Now),site.Note, string.Join(", ", services) }.Where(s => s != ""));
         Details.IsVisible = Details.Text != "";
@@ -259,11 +259,11 @@ public sealed partial class NavigationView : UserControl
         Empty.IsVisible = rows.Length == 0 && mode is not (3 or 5);
         Empty.Text = mode switch
         {
-            1 => "Choose a start and a destination to plot a route.",
-            2 => "Select a point and choose Save / edit to keep a marker.",
-            4 => "No mapped mission objectives.",
-            6 => "No party members sharing known locations.",
-            _ => "No matches. Try another location or filter."
+            1 => Appearance.Translate("Choose a start and a destination to plot a route."),
+            2 => Appearance.Translate("Select a point and choose Save / edit to keep a marker."),
+            4 => Appearance.Translate("No mapped mission objectives."),
+            6 => Appearance.Translate("No party members sharing known locations."),
+            _ => Appearance.Translate("No matches. Try another location or filter.")
         };
         updating = false;
     }
@@ -287,9 +287,9 @@ public sealed partial class NavigationView : UserControl
         Optimize.IsEnabled = !optimizing && start!=null && stops.Count is >=2 and <=24;
         Back.IsEnabled = Clear.IsEnabled = stops.Count > 0;
         if (start != null)
-            Status.Text = $"{(trackedStart ? start.Kind == "fix" ? "Coordinate fix" : "Reported area" : "Start")}   ·   {start.Name}" +
-                (stops.Count == 0 ? "   /   Select a destination" : route == null ? "   /   No clear path found" :
-                 $"   →   {stops.Last().Name}   ·   {Totals.Text} estimated");
+            Status.Text = $"{(trackedStart ? start.Kind == "fix" ? Appearance.Translate("Coordinate fix") : Appearance.Translate("Reported area") : Appearance.Translate("Start"))}   ·   {start.Name}" +
+                (stops.Count == 0 ? Appearance.Translate("   /   Select a destination") : route == null ? Appearance.Translate("   /   No clear path found") :
+                 $"   →   {stops.Last().Name}   ·   {Totals.Text} {Appearance.Translate("estimated")}");
         Select(selected);
         Refresh();
     }
@@ -312,7 +312,7 @@ public sealed partial class NavigationView : UserControl
         if (stops.Count == 0) Center(start);
         else ShowSystem(start.SystemId);
         var missing = input.Where(w => w.Place == null).Select(w => w.Name).Distinct().ToArray();
-        if (missing.Length != 0) Status.Text += "   ·   Unmapped   " + string.Join(", ", missing);
+        if (missing.Length != 0) Status.Text += Appearance.Translate("   ·   Unmapped   ") + string.Join(", ", missing);
         ToolTip.SetTip(Status, Status.Text);
     }
 
@@ -332,9 +332,9 @@ public sealed partial class NavigationView : UserControl
         Mark.Content = Appearance.Translate(SelectedMarker == null ? "Save marker" : "Update");
         Guide.IsVisible = Delete.IsVisible = SelectedMarker != null;
         Guide.Content = Appearance.Translate(SelectedMarker == saved?.Go ? "Stop guide" : "Guide");
-        MarkStatus.Text = saved == null ? "Marker service unavailable." :
-            selected == null || selected.IsBody ? "Select a surface site, orbital marker or coordinate fix first." :
-            "Shared with the local web dashboard. Click bare ground on a globe to pick a point.";
+        MarkStatus.Text = saved == null ? Appearance.Translate("Marker service unavailable.") :
+            selected == null || selected.IsBody ? Appearance.Translate("Select a surface site, orbital marker or coordinate fix first.") :
+            Appearance.Translate("Shared with the local web dashboard. Click bare ground on a globe to pick a point.");
         EnableMarkerActions();
     }
 
@@ -346,7 +346,7 @@ public sealed partial class NavigationView : UserControl
     private async void SaveMarker()
     {
         if (selected == null || saved == null) return;
-        if (string.IsNullOrWhiteSpace(MarkerName.Text)) { MarkStatus.Text = "Enter a marker name."; return; }
+        if (string.IsNullOrWhiteSpace(MarkerName.Text)) { MarkStatus.Text = Appearance.Translate("Enter a marker name."); return; }
         var name = MarkerName.Text.Trim();
         var note = Note.Text?.Trim() ?? "";
         var id = SelectedMarker;
@@ -391,7 +391,7 @@ public sealed partial class NavigationView : UserControl
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
         {
             retryAt = Environment.TickCount64 + 5000;
-            MarkStatus.Text = "Could not sync markers. Reopen the map to retry.";
+            MarkStatus.Text = Appearance.Translate("Could not sync markers. Reopen the map to retry.");
             return false;
         }
         finally { syncing = false; EnableMarkerActions(); }

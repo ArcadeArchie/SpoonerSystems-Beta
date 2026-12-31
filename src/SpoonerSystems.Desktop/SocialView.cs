@@ -12,7 +12,7 @@ internal sealed partial class DesktopSettings
     internal void Danger(string kind,bool nearby) => alerts.Danger(Environment.TickCount64/1000d,kind,nearby);
     private SocialProfile profile = null!;
     private CancellationTokenSource? signing;
-    private readonly TextBlock socialStatus = Label("Offline"), identity = Label(""), partyStatus = Label("");
+    private readonly TextBlock socialStatus = Label(Appearance.Translate("Offline")), identity = Label(""), partyStatus = Label("");
     private readonly StackPanel inbox = Stack(), contacts = Stack(), partyRows = Stack(), card = Stack(), groups = Stack();
     private readonly TextBox pilot = Field("Pilot name",24), friendCode = Field("Friend code",12), teamCode = Field("Party code",8);
     private readonly CheckBox shareFleet = new() { IsEnabled=false, Content=Appearance.Translate("Share my ship, named location and shard with this party") };
@@ -26,7 +26,7 @@ internal sealed partial class DesktopSettings
     {
         if (socialBusy) return;
         socialBusy = true;
-        socialStatus.Text = "Working…";
+        socialStatus.Text = Appearance.Translate("Working…");
         Run(socialStatus,async () =>
         {
             try { await work(); socialStatus.Text = done; }
@@ -58,7 +58,7 @@ internal sealed partial class DesktopSettings
                     {
                         await relay.SignIn(provider,(url,code) =>
                         {
-                            socialStatus.Text = "Complete sign-in in your browser · "+code;
+                            socialStatus.Text = Appearance.Translate("Complete sign-in in your browser · ")+code;
                             main.OpenLocal(url);
                         },signing.Token);
                     }
@@ -72,7 +72,7 @@ internal sealed partial class DesktopSettings
             relay.Disconnect();
             online.Clear(); notices.Clear(); inbox.Children.Clear(); groups.Children.Clear(); card.Children.Clear();
             organizations.Children.Clear(); admin.Children.Clear(); beaconRows.Children.Clear();
-            socialStatus.Text="Offline";
+            socialStatus.Text=Appearance.Translate("Offline");
             RefreshFriends();
         }
         var kinds = SocialClient.Kinds;
@@ -81,55 +81,55 @@ internal sealed partial class DesktopSettings
         var hidden = Check("Appear offline",profile.Hidden,v => {profile.Hidden=v; SaveSocial(); if (relay.Online) Run(socialStatus,async()=>await relay.Publish());});
         var requests = Check("Receive friend requests",profile.Requests,v => {profile.Requests=v; SaveSocial(); if (relay.Online) Run(socialStatus,async()=>await relay.Publish());});
         RefreshFriends();
-        var top = Card("Social and account",Label("Connect to share your pilot name, device ID, contacts and presence with the Spooner party service. Sign-in is optional. Party location sharing is optional."),
+        var top = Card("Social and account",Label(Appearance.Translate("Connect to share your pilot name, device ID, contacts and presence with the Spooner party service. Sign-in is optional. Party location sharing is optional.")),
             Row(pilot,Command("Connect",()=>Connect(null),true),Command("Discord",()=>Connect("discord")),Command("Twitch",()=>Connect("twitch")),
-                Command("Disconnect",Disconnect),Command("Sign out",()=>Social(async()=>{ Disconnect(); await relay.SignOut(); },"Signed out"))),
+                Command("Disconnect",Disconnect),Command("Sign out",()=>Social(async()=>{ Disconnect(); await relay.SignOut(); },Appearance.Translate("Signed out")))),
             identity,Row(hidden,requests,Command("Organizations",()=>Select("Orgs"))),socialStatus,inbox);
         var friends = Card("Friends",Row(friendCode,Command("Send request",()=>Social(async()=>
         {
             var code=friendCode.Text?.Replace("-","").Trim().ToUpperInvariant() ?? "";
-            if(!Regex.IsMatch(code,@"\A[A-Z0-9]{8}\z")) throw new InvalidOperationException("Enter an eight-character friend code.");
+            if(!Regex.IsMatch(code,@"\A[A-Z0-9]{8}\z")) throw new InvalidOperationException(Appearance.Translate("Enter an eight-character friend code."));
             await relay.Call("friends/request",new {toCode=code});
             friendCode.Text="";
-        },"Request sent"))),card,contacts);
+        },Appearance.Translate("Request sent")))),card,contacts);
         shareFleet.IsCheckedChanged+=(_,_)=>{ if(shareFleet.IsChecked!=true) relay.SharedState=new {}; };
         var party = Card("Party",partyStatus,shareFleet,Row(Command("Start",()=>Social(()=>relay.Party(null))),
             teamCode,Command("Join",()=>Social(()=>relay.Party(teamCode.Text ?? ""))),
             Command("Leave",()=>Social(()=>relay.PartyAction("leave")))),partyRows,
-            Label("Send your party code and optional location to all friends."),Row(beacon,place,
+            Label(Appearance.Translate("Send your party code and optional location to all friends.")),Row(beacon,place,
             Command("Send beacon to all friends",()=>Social(async()=>
             {
-                if(relay.PartyCode==null) throw new InvalidOperationException("Start or join a party first.");
+                if(relay.PartyCode==null) throw new InvalidOperationException(Appearance.Translate("Start or join a party first."));
                 var kind=kinds[beacon.SelectedIndex];
                 var b=await relay.Call("friends/beacon",new {asks=true,kind,code=relay.PartyCode,to=profile.Friends.Keys,place=place.Text??""});
                 var bid=b.Str("bid");
                 if(bid=="") return;
                 Control? row=null;
-                row=Row(Label($"{kind} · {b.Str("sent")} notified"),Command("Close beacon",()=>Social(async()=>
+                row=Row(Label($"{kind} · {b.Str("sent")} {Appearance.Translate("notified")}"),Command("Close beacon",()=>Social(async()=>
                 {
                     await relay.Call("friends/beaconend",new {bid});
                     beaconRows.Children.Remove(row!);
                 })));
                 beaconRows.Children.Add(row);
-            },"Beacon sent"))),beaconRows);
+            },Appearance.Translate("Beacon sent")))),beaconRows);
         return Stack(top,party,friends,LfgPanel());
     }
 
     private void RefreshFriends()
     {
-        identity.Text = $"{profile.Account ?? "Guest"}   ·   {(relay.Online ? "Friend code   "+relay.Code : "Disconnected")}";
-        partyStatus.Text = relay.PartyCode == null ? "No active party" : "Party code   "+relay.PartyCode;
+        identity.Text = $"{profile.Account ?? Appearance.Translate("Guest")}   ·   {(relay.Online ? Appearance.Translate("Friend code   ")+relay.Code : Appearance.Translate("Disconnected"))}";
+        partyStatus.Text = relay.PartyCode == null ? Appearance.Translate("No active party") : Appearance.Translate("Party code   ")+relay.PartyCode;
         contacts.Children.Clear();
         foreach(var (id,name) in profile.Friends.OrderByDescending(p=>online.Contains(p.Key)).ThenBy(p=>p.Value))
         {
             contacts.Children.Add(Row(Label((online.Contains(id)?"●  ":"○  ")+name),Command("Pilot card",()=>ShowCard(id,name)),
                 Command("Invite",()=>Social(async()=>
                 {
-                    if (relay.PartyCode==null) throw new InvalidOperationException("Start or join a party first.");
+                    if (relay.PartyCode==null) throw new InvalidOperationException(Appearance.Translate("Start or join a party first."));
                     await relay.Call("friends/invite",new {to=id,code=relay.PartyCode});
-                },"Invitation sent")), Command("Ask to join",()=>Social(async()=>
+                },Appearance.Translate("Invitation sent"))), Command("Ask to join",()=>Social(async()=>
                 {
-                    if (relay.PartyCode != null) throw new InvalidOperationException("Leave the current party first.");
+                    if (relay.PartyCode != null) throw new InvalidOperationException(Appearance.Translate("Leave the current party first."));
                     var reply = await relay.Call("friends/joinask",new {to=id});
                     if (reply.Str("code") is {Length:>0} code) await relay.Party(code);
                 }))));
@@ -169,12 +169,12 @@ internal sealed partial class DesktopSettings
         shareFleet.IsEnabled=relay.PartyCode!=null;
         if(!shareFleet.IsEnabled) shareFleet.IsChecked=false;
         main.Navigation.SetParty(doc);
-        partyStatus.Text = relay.PartyCode == null ? "No active party" : "Party code   "+relay.PartyCode;
+        partyStatus.Text = relay.PartyCode == null ? Appearance.Translate("No active party") : Appearance.Translate("Party code   ")+relay.PartyCode;
         foreach(var person in doc.Rows("members"))
         {
             var id=person.Str("id");
             bool leader=id==doc.Str("leader");
-            var row=Row(Label(person.Str("name")+(leader?"  ·  Leader":"")));
+            var row=Row(Label(person.Str("name")+(leader?Appearance.Translate("  ·  Leader"):"")));
             var state=person.Field("state");
             var place=NavigationView.PartyLocation(person);
             if(state.Str("ship")!="") row.Children.Add(Label(state.Str("ship")));
@@ -219,11 +219,11 @@ internal sealed partial class DesktopSettings
             case "reqdone": ClearNotice("request"+from);return;
             case "beaconend": ClearNotice("beacon"+bid);return;
             case "beacon" when !profile.Friends.ContainsKey(from) && !Yes(m,"inParty") && m.Str("org")=="": return;
-            case "offerno": socialStatus.Text = name + " declined or closed the beacon."; return;
-            case "joinno": socialStatus.Text = name + " declined the join request."; return;
-            case "answer": socialStatus.Text = name + (Yes(m,"yes") ? " is joining." : " declined."); return;
+            case "offerno": socialStatus.Text = name + Appearance.Translate(" declined or closed the beacon."); return;
+            case "joinno": socialStatus.Text = name + Appearance.Translate(" declined the join request."); return;
+            case "answer": socialStatus.Text = name + (Yes(m,"yes") ? Appearance.Translate(" is joining.") : Appearance.Translate(" declined.")); return;
             case "marker" when profile.Friends.ContainsKey(from) || Yes(m,"inParty"):
-                if(MarkerCode.Decode(code)!=null) inbox.Children.Add(Row(Label("Marker from "+name),
+                if(MarkerCode.Decode(code)!=null) inbox.Children.Add(Row(Label(Appearance.Translate("Marker from ")+name),
                     Command("Review marker",()=>main.Navigation.Review(code))));
                 return;
             case "request" when !profile.Requests: return;
@@ -271,7 +271,7 @@ internal sealed partial class DesktopSettings
         var row=Row(Label($"{title} · {name}  {m.Str("place")}"));
         if (type=="helped")
         {
-            row.Children.Add(Label("Your rating appears on their profile."));
+            row.Children.Add(Label(Appearance.Translate("Your rating appears on their profile.")));
             row.Children.Add(Command("Good",()=>Rate("up")));
             row.Children.Add(Command("Poor",()=>Rate("down")));
             row.Children.Add(Command("Never arrived",()=>Rate("none")));

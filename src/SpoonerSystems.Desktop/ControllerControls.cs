@@ -109,7 +109,7 @@ public sealed partial class MainWindow
             readings.Clear();
             ControllerRows.Children.Clear();
             ControllerRows.Children.Add(new TextBlock { Classes = { "cyan" }, Text = reader?.Listening == true ?
-                "Waiting for a controller report…" : "Raw Input unavailable. Checking XInput gamepads…" });
+                Appearance.Translate("Waiting for a controller report…") : Appearance.Translate("Raw Input unavailable. Checking XInput gamepads…") });
             return;
         }
         if (readings.Count != samples.Count || samples.Any(s => !readings.TryGetValue(s.Device, out var m) || !m.Matches(s)))
@@ -132,10 +132,10 @@ public sealed partial class MainWindow
         MouseZone.IsVisible = Slot == "mo1";
         PendingKey.Text = Slot switch
         {
-            "kb1" => "Press a key combination. Escape cancels.",
-            "mo1" => "Use the highlighted area. Escape cancels.",
-            _ => (Slot == "gp1" ? "Use an XInput gamepad. " : $"Recording for {Slot}. ") +
-                (Selected?.Axis == true ? "Move an axis." : "Press a button or move a control.") + " Escape cancels."
+            "kb1" => Appearance.Translate("Press a key combination. Escape cancels."),
+            "mo1" => Appearance.Translate("Use the highlighted area. Escape cancels."),
+            _ => (Slot == "gp1" ? Appearance.Translate("Use an XInput gamepad. ") : $"{Appearance.Translate("Recording for")} {Slot}. ") +
+                (Selected?.Axis == true ? Appearance.Translate("Move an axis.") : Appearance.Translate("Press a button or move a control.")) + Appearance.Translate(" Escape cancels.")
         };
         MonitorControllers();
         if (MouseZone.IsVisible) Dispatcher.UIThread.Post(() => MouseZone.BringIntoView());
@@ -161,7 +161,7 @@ public sealed partial class MainWindow
         if (!Regex.IsMatch(value, @"^[a-z0-9_]{1,24}(?:\+[a-z0-9_]{1,24}){0,3}\z"))
         {
             DiscardEdit();
-            PendingKey.Text = "Enter an input name such as button2, x or shoulderl+a.";
+            PendingKey.Text = Appearance.Translate("Enter an input name such as button2, x or shoulderl+a.");
             return;
         }
         Stage(value);

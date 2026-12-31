@@ -132,7 +132,7 @@ public sealed partial class MainWindow : Window
                 catch (Exception e) when (IsRequestError(e) && !token.IsCancellationRequested)
                 {
                     ShowSnapshot(new());
-                    Status.Text = "Local dashboard unavailable. Retrying…";
+                    Status.Text = Appearance.Translate("Local dashboard unavailable. Retrying…");
                 }
                 await Task.Delay(interval, token);
             }
@@ -142,8 +142,8 @@ public sealed partial class MainWindow : Window
         {
             if (token.IsCancellationRequested) return;
             SignalText.Foreground = DashboardTheme.Red;
-            SignalText.Text = "OFFLINE";
-            Status.Text = "Could not start the dashboard. " + e.GetBaseException().Message;
+            SignalText.Text = Appearance.Translate("OFFLINE");
+            Status.Text = Appearance.Translate("Could not start the dashboard. ") + e.GetBaseException().Message;
         }
     }
 
@@ -160,12 +160,12 @@ public sealed partial class MainWindow : Window
         foreach (var panel in Floating) panel.DataContext = readings;
         bool live = snapshot.Live != null;
         SignalText.Foreground = live ? DashboardTheme.Green : preview ? DashboardTheme.Cyan : DashboardTheme.Amber;
-        SignalText.Text = preview ? "PREVIEW" : live ? "LIVE" : "STANDBY";
+        SignalText.Text = preview ? Appearance.Translate("PREVIEW") : live ? "LIVE" : Appearance.Translate("STANDBY");
         Demo.IsVisible = !live;
         UpdateInstrumentHeader(readings, live);
         if (client.BaseAddress != null && Environment.TickCount64 >= feedbackUntil)
-            Status.Text = $"Local server   /   {client.BaseAddress.Authority}     ·     " +
-                (live ? $"{readings.Fps} FPS     ·     {readings.Ping} ms" : "Waiting for game telemetry");
+            Status.Text = $"{Appearance.Translate("Local server")}   /   {client.BaseAddress.Authority}     ·     " +
+                (live ? $"{readings.Fps} FPS     ·     {readings.Ping} ms" : Appearance.Translate("Waiting for game telemetry"));
 
         Trade.CheckReminder();
         if (BlueprintPage.IsSelected || MiningPage.IsSelected) Recipes.Sync(snapshot.BpT);
@@ -235,7 +235,7 @@ public sealed partial class MainWindow : Window
         if (sender == SocialWeb) url = new Uri(url,"?relay");
         try { Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true }); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        { Status.Text = $"Open {url} in a browser."; }
+        { Status.Text = $"{Appearance.Translate("Open")} {url} {Appearance.Translate("in a browser.")}"; }
     }
 
     private void EnableSettings()
@@ -254,14 +254,14 @@ public sealed partial class MainWindow : Window
             hasSavedCode = link.Typed;
             Credential.Text = link.Using switch
             {
-                "game" => "Using the passphrase from game settings.",
-                "typed" => "Using the saved passphrase. Leave blank to keep it for this host.",
-                _ => "For a local game, the server checks your game settings first."
+                "game" => Appearance.Translate("Using the passphrase from game settings."),
+                "typed" => Appearance.Translate("Using the saved passphrase. Leave blank to keep it for this host."),
+                _ => Appearance.Translate("For a local game, the server checks your game settings first.")
             };
             loaded = true;
             Notice.Text = "";
         }
-        catch (Exception e) when (IsRequestError(e)) { Notice.Text = "Could not read the telemetry settings."; }
+        catch (Exception e) when (IsRequestError(e)) { Notice.Text = Appearance.Translate("Could not read the telemetry settings."); }
         EnableSettings();
     }
 
@@ -279,9 +279,9 @@ public sealed partial class MainWindow : Window
             var link = await response.Content.ReadFromJsonAsync<Link>(lifetime.Token) ?? throw new JsonException();
             if (link.Error != null) { Notice.Text = link.Error; return; }
             await RefreshLinkAsync();
-            if (string.IsNullOrEmpty(Notice.Text)) Notice.Text = clear ? "Saved code removed." : "Settings saved. Reconnecting…";
+            if (string.IsNullOrEmpty(Notice.Text)) Notice.Text = clear ? Appearance.Translate("Saved code removed.") : Appearance.Translate("Settings saved. Reconnecting…");
         }
-        catch (Exception e) when (IsRequestError(e)) { Notice.Text = "Unable to update telemetry settings."; }
+        catch (Exception e) when (IsRequestError(e)) { Notice.Text = Appearance.Translate("Unable to update telemetry settings."); }
         finally { editing = false; EnableSettings(); }
     }
 
@@ -295,7 +295,7 @@ public sealed partial class MainWindow : Window
             using var response = await client.PostAsJsonAsync("api/contracts/remove", body, lifetime.Token);
             response.EnsureSuccessStatusCode();
         }
-        catch (Exception e) when (IsRequestError(e)) { Status.Text = "Could not change contract visibility."; }
+        catch (Exception e) when (IsRequestError(e)) { Status.Text = Appearance.Translate("Could not change contract visibility."); }
     }
 
     private async void HideContract(object? sender, RoutedEventArgs e)

@@ -40,9 +40,9 @@ internal sealed class HistoryGraph(IBrush brush) : Control
 
 internal sealed partial class DesktopSettings
 {
-    private readonly TextBlock session = Label("Waiting for telemetry"), network = Label(""), memory = Label(""), timing = Label("");
+    private readonly TextBlock session = Label(Appearance.Translate("Waiting for telemetry")), network = Label(""), memory = Label(""), timing = Label("");
     private readonly HistoryGraph[] graphs = [new(DashboardTheme.Cyan), new(DashboardTheme.Green), new(DashboardTheme.Amber), new(DashboardTheme.Red)];
-    private readonly TextBlock[] titles = [Label("Game FPS"), Label("Server FPS"), Label("Latency"), Label("Packet loss")];
+    private readonly TextBlock[] titles = [Label(Appearance.Translate("Game FPS")), Label(Appearance.Translate("Server FPS")), Label(Appearance.Translate("Latency")), Label(Appearance.Translate("Packet loss"))];
     private double nextSample;
     private readonly TextBlock sessionStats = Label("");
     private SessionHistory history = new();
@@ -59,7 +59,7 @@ internal sealed partial class DesktopSettings
             Grid.SetColumn(panel, i % 2);
             grid.Children.Add(panel);
         }
-        return Stack(Card("Session", session, sessionStats, Label("Last ten minutes · one per second · each graph scales independently")),
+        return Stack(Card("Session", session, sessionStats, Label(Appearance.Translate("Last ten minutes · one per second · each graph scales independently"))),
             grid, Card("Network and frame times", network, timing, memory, Command("Clear history", ClearGraphs)));
     }
 
@@ -80,16 +80,16 @@ internal sealed partial class DesktopSettings
             graphs[i].Add(values[i]);
             titles[i].Text = labels[i] + "    " + N(values[i]);
         }
-        session.Text = $"{game?.Shard ?? "No shard"}   ·   {snapshot.Telemetry?.Addr ?? "Disconnected"}   ·   {snapshot.Telemetry?.Frames ?? 0:N0} frames";
+        session.Text = $"{game?.Shard ?? Appearance.Translate("No shard")}   ·   {snapshot.Telemetry?.Addr ?? Appearance.Translate("Disconnected")}   ·   {snapshot.Telemetry?.Frames ?? 0:N0} {Appearance.Translate("frames")}";
         if (game?.Shard != null)
         {
             history.Sample(game.ServerFps, now);
-            sessionStats.Text = $"On shard {TimeSpan.FromSeconds(now - history.Start):g}   ·   {Appearance.Translate("Average")} {N(history.Average)} FPS   ·   {Appearance.Translate("Lowest")} {N(history.Minimum)} FPS   ·   < 10 FPS {history.Slow:0}s";
+            sessionStats.Text = $"{Appearance.Translate("On shard")} {TimeSpan.FromSeconds(now - history.Start):g}   ·   {Appearance.Translate("Average")} {N(history.Average)} FPS   ·   {Appearance.Translate("Lowest")} {N(history.Minimum)} FPS   ·   < 10 FPS {history.Slow:0}s";
         }
-        network.Text = $"Receive {N(game?.NetIn / 1000, " kb/s")}    Send {N(game?.NetOut / 1000, " kb/s")}    Hitches {N(game?.Hitches)}    Server {N(game?.SMin)} – {N(game?.SMax, " ms")}";
-        timing.Text = $"Frame {N(game?.FrameMs, " ms")}    Main {N(game?.MainMs, " ms")}    Render {N(game?.RenderMs, " ms")}    GPU {N(game?.GpuMs, " ms")}    1% low {N(snapshot.Perf?.Low, " FPS")}";
+        network.Text = $"{Appearance.Translate("Receive")} {N(game?.NetIn / 1000, " kb/s")}    {Appearance.Translate("Send")} {N(game?.NetOut / 1000, " kb/s")}    {Appearance.Translate("Hitches")} {N(game?.Hitches)}    {Appearance.Translate("Server")} {N(game?.SMin)} – {N(game?.SMax, " ms")}";
+        timing.Text = $"{Appearance.Translate("Frame")} {N(game?.FrameMs, " ms")}    {Appearance.Translate("Main")} {N(game?.MainMs, " ms")}    {Appearance.Translate("Render")} {N(game?.RenderMs, " ms")}    GPU {N(game?.GpuMs, " ms")}    1% {Appearance.Translate("low")} {N(snapshot.Perf?.Low, " FPS")}";
         var m = snapshot.Memory;
-        memory.Text = $"App {N(m?.OurMb, " MB")}    Free RAM {N(m?.PhysFreeMb, " MB")}    Commit available {N(m?.FreeMb, " MB")}";
+        memory.Text = $"{Appearance.Translate("App")} {N(m?.OurMb, " MB")}    {Appearance.Translate("Free RAM")} {N(m?.PhysFreeMb, " MB")}    {Appearance.Translate("Commit available")} {N(m?.FreeMb, " MB")}";
         memory.Foreground = m?.Low == true ? DashboardTheme.Red : DashboardTheme.Secondary;
     }
 }

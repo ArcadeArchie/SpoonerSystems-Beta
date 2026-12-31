@@ -88,9 +88,9 @@ public sealed partial class MainWindow
     private void UpdateInstrumentHeader(Readings data, bool live)
     {
         bool foot = FootPage.IsSelected;
-        VesselName.Text = foot ? data.Pilot == "—" ? "On Foot" : data.Pilot : data.Ship;
-        Demo.Content = preview ? "EXIT PREVIEW" : foot ? "PREVIEW SUIT" : GroundPage.IsSelected ? "PREVIEW ROVER" :
-            MfdPage.IsSelected ? "PREVIEW MFD" : "PREVIEW FLIGHT";
+        VesselName.Text = foot ? data.Pilot == "—" ? Appearance.Translate("On Foot") : data.Pilot : data.Ship;
+        Demo.Content = preview ? Appearance.Translate("EXIT PREVIEW") : foot ? Appearance.Translate("PREVIEW SUIT") : GroundPage.IsSelected ? Appearance.Translate("PREVIEW ROVER") :
+            MfdPage.IsSelected ? Appearance.Translate("PREVIEW MFD") : Appearance.Translate("PREVIEW FLIGHT");
         var (hint, tone) = foot ? data.SuitStatus :
             data.Warning ?? (!data.HasVehicle ? ("Board a vehicle to receive instrument data.", Tone.Normal) :
             GroundPage.IsSelected && !data.Ground ? ("Showing the current vehicle. No ground vehicle detected.", Tone.Normal) :
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
             ($"{data.Mode}   ·   {data.Pilot}   ·   {data.Position}", Tone.Normal));
         if (!preview && !live) { hint = data.Diagnostic; tone = Tone.Normal; }
         FlightHint.Foreground = tone == Tone.Normal ? DashboardTheme.Dim : DashboardPanel.ColorFor(tone);
-        FlightHint.Text = preview ? "Preview  ·  " + hint : hint;
+        FlightHint.Text = preview ? Appearance.Translate("Preview  ·  ") + hint : hint;
         Avalonia.Controls.ToolTip.SetTip(FlightHint, FlightHint.Text);
     }
 

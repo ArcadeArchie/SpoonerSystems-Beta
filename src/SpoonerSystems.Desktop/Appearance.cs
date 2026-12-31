@@ -18,6 +18,9 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
     internal static Appearance Active { get; private set; } = new();
     private static Dictionary<string,string> translations = new();
     internal static string Translate(string text) => translations.GetValueOrDefault(text,text);
+    // Translate the display template only. SelectedItem remains the original command or filter value.
+    internal static readonly Avalonia.Controls.Templates.FuncDataTemplate<string> LocalizedChoice =
+        new((key, _) => new TextBlock { Text = Translate(key ?? "") });
 
     internal static bool Valid(string? color) => color?.Length == 7 && Regex.IsMatch(color,"^#[0-9a-fA-F]{6}$");
     internal Appearance Normalize() => new(Valid(Accent) ? Accent : "#5FD8F5", Valid(Background) ? Background : "#04080D",
@@ -82,6 +85,12 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
         }
         if (result.TryGetValue("Loadout",out var fit))
             for (int n=1;n<=4;n++) result.TryAdd($"Fit {n}",$"{fit} {n}");
+        // Add desktop-only messages last so shared translations and aliases take priority.
+        using var messages = typeof(Appearance).Assembly.GetManifestResourceStream("desktop.json")!;
+        using var catalog = JsonDocument.Parse(messages);
+        var locale = catalog.RootElement.GetProperty(language);
+        foreach (var entry in locale.EnumerateObject())
+            result.TryAdd(entry.Name, entry.Value.GetString()!);
         return result;
     }
 
@@ -100,7 +109,9 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
                 box.SetCurrentValue(TextBox.PlaceholderTextProperty,placeholder);
             if (item is Button {Content:string caption} button && translations.TryGetValue(caption,out var title))
                 button.SetCurrentValue(ContentControl.ContentProperty,title);
-            if (item is TextBlock {Text:string text} label && (label.Classes.Contains("label") || label.Classes.Contains("section"))
+            if (item is Control control && ToolTip.GetTip(control) is string tip && translations.TryGetValue(tip, out var help))
+                ToolTip.SetTip(control, help);
+            if (item is TextBlock {Text:string text} label && (window is MainWindow || label.Classes.Contains("label") || label.Classes.Contains("section"))
                 && translations.TryGetValue(text,out var translated))
                 label.SetCurrentValue(TextBlock.TextProperty,translated);
         }
@@ -122,8 +133,8 @@ internal sealed partial class DesktopSettings
         var accent = new TextBox { Text = prefs.Accent, Width=110, MaxLength=7 };
         var bg = new TextBox { Text = prefs.Background, Width=110, MaxLength=7 };
         var opacity = new NumericUpDown { Minimum=45, Maximum=100, Value=prefs.Opacity, Width=100 };
-        var status = Label("Restart to apply. Untranslated labels stay in English.");
-        var sample = Label("FLIGHT    /    782 m/s","section");
+        var status = Label(Appearance.Translate("Restart to apply."));
+        var sample = Label(Appearance.Translate("FLIGHT    /    782 m/s"),"section");
         var swatch = new Border {Child=sample, Padding=new(12)};
         void Preview()
         {
@@ -139,17 +150,17 @@ internal sealed partial class DesktopSettings
         var lang = Choice("Language",Appearance.Names,Array.IndexOf(Appearance.Languages,prefs.Language),_=>{});
         return Card("Appearance",Row(Preset("Ice","#5FD8F5","#04080D"),Preset("Amber","#F7B853","#110D06"),
             Preset("Jade","#5FE5BC","#03130F"),Preset("Violet","#BFA6FF","#100B1A")),
-            Row(Label("Accent"),accent,Label("Background"),bg,swatch),
-            Row(Label("Font"),font,Label("Opacity %"),opacity,Label("Language"),lang),
+            Row(Label(Appearance.Translate("Accent")),accent,Label(Appearance.Translate("Background")),bg,swatch),
+            Row(Label(Appearance.Translate("Font")),font,Label(Appearance.Translate("Opacity %")),opacity,Label(Appearance.Translate("Language")),lang),
             Row(Command("Save appearance",() =>
             {
                 if (!Appearance.Valid(accent.Text) || !Appearance.Valid(bg.Text))
-                { status.Text="Use six hexadecimal digits after #."; return; }
+                { status.Text=Appearance.Translate("Use six hexadecimal digits after #."); return; }
                 var colors = new Appearance(accent.Text!,bg.Text!,Appearance.Fonts[font.SelectedIndex],
                     (int)(opacity.Value ?? 100),Appearance.Languages[lang.SelectedIndex]).Normalize();
                 if (!Readable(colors))
-                { status.Text="Choose more contrast between accent and background."; return; }
-                status.Text = main.Keep("appearance",colors) ? "Saved. Restart to apply." : "Could not save appearance.";
+                { status.Text=Appearance.Translate("Choose more contrast between accent and background."); return; }
+                status.Text = main.Keep("appearance",colors) ? Appearance.Translate("Saved. Restart to apply.") : Appearance.Translate("Could not save appearance.");
             },true),status));
     }
 }

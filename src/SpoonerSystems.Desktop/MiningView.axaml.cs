@@ -28,8 +28,11 @@ public sealed partial class MiningView : UserControl
     public MiningView()
     {
         InitializeComponent();
+        Filter.ItemTemplate = Appearance.LocalizedChoice;
         Filter.ItemsSource = new[] { "All signatures", "Targets + hunt list", "Ship ores", "Hand + ROC minerals", "Other signals" };
+        Zone.ItemTemplate = Appearance.LocalizedChoice;
         Zone.ItemsSource = new[] { "Space + surface", "Space", "Surface" };
+        EnvironmentChoice.ItemTemplate = Appearance.LocalizedChoice;
         EnvironmentChoice.ItemsSource = new[] { "Asteroid composition", "Surface composition" };
         Filter.SelectedIndex = Zone.SelectedIndex = EnvironmentChoice.SelectedIndex = 0;
         foreach (var tab in new[] { ScanTab, LaserTab, RockTab, RefineTab }) tab.Click += (_, _) => Select(tab);
@@ -209,13 +212,13 @@ public sealed partial class MiningView : UserControl
         Results.SelectedItem = rows.FirstOrDefault(r => r.Entry.Name.Equals(Query.Text?.Trim(), StringComparison.OrdinalIgnoreCase))
             ?? rows.FirstOrDefault(r => r.Entry == old) ?? rows.FirstOrDefault();
         updating = false;
-        Summary.Text = scan ? (rows.Length == 1 ? "1 exact match" : $"{rows.Length} exact matches") :
-            $"{rows.Length} {(rows.Length == 1 ? "entry" : "entries")}   ·   Hunt list {needs.Count}";
+        Summary.Text = scan ? (rows.Length == 1 ? Appearance.Translate("1 exact match") : $"{rows.Length} {Appearance.Translate("exact matches")}") :
+            $"{rows.Length} {(rows.Length == 1 ? Appearance.Translate("entry") : Appearance.Translate("entries"))}   ·   {Appearance.Translate("Hunt list")} {needs.Count}";
         Show();
         if (rows.Length == 0)
         {
-            Title.Text = invalid ? "Enter a positive RS number" : scan ? "No exact fit" : "No matching resources";
-            Description.Text = scan && !invalid ? MiningCatalog.Alternatives(signature, zone) : "Try another number or filter.";
+            Title.Text = invalid ? Appearance.Translate("Enter a positive RS number") : scan ? Appearance.Translate("No exact fit") : Appearance.Translate("No matching resources");
+            Description.Text = scan && !invalid ? MiningCatalog.Alternatives(signature, zone) : Appearance.Translate("Try another number or filter.");
         }
     }
 
@@ -232,14 +235,14 @@ public sealed partial class MiningView : UserControl
         Title.Text = d.Name;
         Description.Text = Current.Info;
         Star.IsVisible = Prices.IsVisible = d.Mineable;
-        Star.Content = prefs.Targets.Contains(d.Key) ? "Unstar" : "Star target";
+        Star.Content = prefs.Targets.Contains(d.Key) ? Appearance.Translate("Unstar") : Appearance.Translate("Star target");
         EnvironmentChoice.IsVisible = d.Ship;
         ShowComposition();
         Quality.Text = MiningCatalog.Quality(d);
         Quality.IsVisible = Quality.Text != "";
-        Places.Text = d.Places.Length > 0 ? "Top locations per system\n" + string.Join("\n", d.Places) :
-            d.Mineable ? "No known spawn locations." : "";
-        Multiples.Text = "RS   /   " + string.Join("    ", Enumerable.Range(1, 6).Select(i => $"{i}× {i * d.Rs}"));
+        Places.Text = d.Places.Length > 0 ? Appearance.Translate("Top locations per system") + "\n" + string.Join("\n", d.Places) :
+            d.Mineable ? Appearance.Translate("No known spawn locations.") : "";
+        Multiples.Text = Appearance.Translate("RS   /   ") + string.Join("    ", Enumerable.Range(1, 6).Select(i => $"{i}× {i * d.Rs}"));
         Needs.Children.Clear();
         foreach (var (recipe, index, material) in needs.GetValueOrDefault(d.Key) ?? [])
         {

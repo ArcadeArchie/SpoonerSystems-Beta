@@ -135,7 +135,7 @@ public sealed partial class MiningView
     {
         if (!ScanState.IsVisible) return;
         var status = scanner?.Why ?? "paused until seated or at a refinery";
-        ScanState.Text = "Windows OCR   ·   " + status +
+        ScanState.Text = Appearance.Translate("Windows OCR   ·   ") + status +
             (scanNote != null && Environment.TickCount64 < noteUntil ? "   ·   " + scanNote : "");
     }
 }

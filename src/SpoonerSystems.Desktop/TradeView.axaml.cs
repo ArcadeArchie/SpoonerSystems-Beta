@@ -47,8 +47,11 @@ public sealed partial class TradeView : UserControl
     public TradeView()
     {
         InitializeComponent();
+        Mode.ItemTemplate = Appearance.LocalizedChoice;
         Mode.ItemsSource = new[] { "Marketplace", "Pickup diary" };
+        Sort.ItemTemplate = Appearance.LocalizedChoice;
         Sort.ItemsSource = new[] { "Newest", "Lowest price" };
+        Operation.ItemTemplate = Appearance.LocalizedChoice;
         Operation.ItemsSource = new[] { "All offers", "Sell", "Buy", "Trade", "Rent" };
         Mode.SelectedIndex = Sort.SelectedIndex = Operation.SelectedIndex = 0;
         LoadListings.Click += async (_, _) => await owner.LoadFeed("market", LoadListings, Status, data =>
@@ -81,7 +84,7 @@ public sealed partial class TradeView : UserControl
             {
                 if (!DateTime.TryParseExact(When.Text.Trim(), Format, CultureInfo.InvariantCulture, DateTimeStyles.None,
                     out var local) || TimeZoneInfo.Local.IsInvalidTime(local))
-                { Reminder.Text = "Enter local time as yyyy-MM-dd HH:mm or leave it empty."; return; }
+                { Reminder.Text = Appearance.Translate("Enter local time as yyyy-MM-dd HH:mm or leave it empty."); return; }
                 time = new DateTimeOffset(local);
             }
             Change(p => p with { When = time, Note = Note.Text?.Trim() ?? "", Alert = p.When == time ? p.Alert : 0 });
@@ -105,7 +108,7 @@ public sealed partial class TradeView : UserControl
 
     private void Systems()
     {
-        SystemFilter.ItemsSource = new[] { "All systems" }.Concat(market.Concat(diary.Values.Select(p => p.Item))
+        SystemFilter.ItemsSource = new[] { Appearance.Translate("All systems") }.Concat(market.Concat(diary.Values.Select(p => p.Item))
             .Select(i => i.SystemName).Where(s => s != "").Distinct().Order()).ToArray();
         SystemFilter.SelectedIndex = 0;
         Refresh();
@@ -125,8 +128,8 @@ public sealed partial class TradeView : UserControl
             (SystemFilter.SelectedIndex <= 0 || i.SystemName == SystemFilter.SelectedItem?.ToString()) &&
             (Operation.SelectedIndex <= 0 || i.Op.Equals(Operation.SelectedItem?.ToString(), StringComparison.OrdinalIgnoreCase)) &&
             $"{i.Title} {i.Place} {i.Category} {i.Type} {i.Description}".Matches(Query.Text)).ToArray();
-        Summary.Text = $"{results.Length} shown   ·   {diary.Count} saved";
-        Hint.Text = InDiary && diary.Count == 0 ? "Save a listing to plan a pickup." : !InDiary && market.Length == 0 ? "Load listings to search UEX." : "No results for these filters.";
+        Summary.Text = $"{results.Length} {Appearance.Translate("shown")}   ·   {diary.Count} {Appearance.Translate("saved")}";
+        Hint.Text = InDiary && diary.Count == 0 ? Appearance.Translate("Save a listing to plan a pickup.") : !InDiary && market.Length == 0 ? Appearance.Translate("Load listings to search UEX.") : Appearance.Translate("No results for these filters.");
         Hint.IsVisible = results.Length == 0;
         Rows.ItemsSource = results;
         Rows.SelectedItem = results.FirstOrDefault(x => x.Id == selected) ?? results.FirstOrDefault();
@@ -139,30 +142,30 @@ public sealed partial class TradeView : UserControl
         Detail.IsVisible = Rows.SelectedItem != null;
         if (Rows.SelectedItem is not Listing item)
         {
-            Category.Text = "PICKUP DIARY   /   THIS PC";
-            Title.Text = "Save a listing, track contact and set a pickup reminder.";
+            Category.Text = Appearance.Translate("PICKUP DIARY   /   THIS PC");
+            Title.Text = Appearance.Translate("Save a listing, track contact and set a pickup reminder.");
             return;
         }
         var p = diary.GetValueOrDefault(item.Id);
         Title.Text = item.Title;
         Category.Text = $"{item.Category}   {item.Type}".ToUpperInvariant();
-        Info.Text = item.Terms + (item.Stock > 0 ? $"   ·   Stock {item.Stock}" : "") +
-            (item.Quality > 0 ? $"   ·   Quality {item.Quality}" : "") +
+        Info.Text = item.Terms + (item.Stock > 0 ? $"   ·   {Appearance.Translate("Stock")} {item.Stock}" : "") +
+            (item.Quality > 0 ? $"   ·   {Appearance.Translate("Quality")} {item.Quality}" : "") +
             (item.Ended ? "\nEnded" : item.Ends > 0 ? "\nEnds " + OperationData.Stamp(item.Ends) :
                 item.Added > 0 ? "\nListed " + OperationData.Stamp(item.Added) : "");
         Seller.Text = item.Place;
         Description.Text = item.Description;
-        Save.Content = p == null ? "Save to diary" : "Remove";
-        Contact.Content = p?.Messaged == true ? "✓ Messaged" : "Mark messaged";
+        Save.Content = p == null ? Appearance.Translate("Save to diary") : Appearance.Translate("Remove");
+        Contact.Content = p?.Messaged == true ? Appearance.Translate("✓ Messaged") : Appearance.Translate("Mark messaged");
         Open.IsEnabled = item.CanOpen;
         MapPickup.IsVisible = item.Location != "";
         MapAll.IsVisible = InDiary && diary.Count > 1;
-        Mute.Content = p?.Muted == true ? "Enable alerts" : "Mute alerts";
+        Mute.Content = p?.Muted == true ? Appearance.Translate("Enable alerts") : Appearance.Translate("Mute alerts");
         Mute.IsVisible = Collected.IsVisible = p != null;
         When.Text = p?.When?.ToLocalTime().ToString(Format, CultureInfo.InvariantCulture);
         Note.Text = p?.Note;
-        Reminder.Text = p?.Muted == true ? "Alerts muted" : p?.When == null ? "Only saved on this PC. Message the seller on UEX." :
-            "Alerts in this window 15 minutes before pickup and when due.";
+        Reminder.Text = p?.Muted == true ? Appearance.Translate("Alerts muted") : p?.When == null ? Appearance.Translate("Only saved on this PC. Message the seller on UEX.") :
+            Appearance.Translate("Alerts in this window 15 minutes before pickup and when due.");
     }
 
     private void Change(Func<Pickup, Pickup?> change)

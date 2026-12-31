@@ -49,7 +49,7 @@ internal sealed class HologramView : Grid
     {
         RowDefinitions = new("*,Auto,Auto");
         RowSpacing = 3;
-        var reset = new Button { Content = "Reset", FontSize = 12, MinHeight = 28, Padding = new(8,3) };
+        var reset = new Button { Content = Appearance.Translate("Reset"), FontSize = 12, MinHeight = 28, Padding = new(8,3) };
         reset.Click += (_, _) => Canvas.Reset(pilot);
         var tools = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 5, Children = { Selector, reset } };
         SetColumn(reset, 1);
@@ -125,7 +125,7 @@ internal sealed class HologramView : Grid
 
     private async void Load(Snapshot frame, string choice, CancellationTokenSource request)
     {
-        status.Text = "Loading model…";
+        status.Text = Appearance.Translate("Loading model…");
         ToolTip.SetTip(status, null);
         try
         {
@@ -142,7 +142,7 @@ internal sealed class HologramView : Grid
             if (request.IsCancellationRequested) return;
             string injury = pilot && frame.Injuries is { Count: > 0 } wounds ?
                 wounds.Count == 1 ? "   ·   1 injury" : $"   ·   {wounds.Count} injuries" : "";
-            status.Text = model.Label + injury + (model.Missing.Length == 0 ? "" : $"   ·   {model.Missing.Length} unavailable");
+            status.Text = model.Label + injury + (model.Missing.Length == 0 ? "" : $"   ·   {model.Missing.Length} {Appearance.Translate("unavailable")}");
             ToolTip.SetTip(status, string.Join(Environment.NewLine, new[] { model.Label }.Concat(model.Missing)));
             Canvas.SetModel(model.Parts.Length > 0 ? model : null);
         }
@@ -151,7 +151,7 @@ internal sealed class HologramView : Grid
             InvalidOperationException or ArgumentException or KeyNotFoundException or DllNotFoundException or TypeInitializationException or OverflowException)
         {
             if (request.IsCancellationRequested) return;
-            status.Text = "Model unavailable";
+            status.Text = Appearance.Translate("Model unavailable");
             ToolTip.SetTip(status, ex.Message);
         }
         finally

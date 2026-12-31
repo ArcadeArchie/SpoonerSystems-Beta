@@ -27,7 +27,9 @@ public sealed partial class BlueprintView : UserControl
     public BlueprintView()
     {
         InitializeComponent();
+        Mode.ItemTemplate = Appearance.LocalizedChoice;
         Mode.ItemsSource = new[] { "Blueprints", "Wikelo", "Hunt list", "Shopping list", "Contract rewards" };
+        Ownership.ItemTemplate = Appearance.LocalizedChoice;
         Ownership.ItemsSource = new[] { "Any status", "Owned", "Missing" };
         Mode.SelectedIndex = Ownership.SelectedIndex = 0;
         Mode.SelectionChanged += (_, _) => { Query.Text = ""; Ownership.SelectedIndex = 0; Categories(); };
@@ -91,7 +93,7 @@ public sealed partial class BlueprintView : UserControl
     private void LoadRank()
     {
         if (Scope.SelectedItem is not Standing scope) return;
-        Rank.ItemsSource = new[] { "Unknown" }.Concat(scope.Ranks).ToArray();
+        Rank.ItemsSource = new[] { Appearance.Translate("Unknown") }.Concat(scope.Ranks).ToArray();
         Rank.SelectedIndex = state.Ranks.GetValueOrDefault(scope.Key, -1) + 1;
     }
 
@@ -121,14 +123,14 @@ public sealed partial class BlueprintView : UserControl
         {
             if (catalog == null)
             {
-                Status.Text = "Opening catalogue…";
+                Status.Text = Appearance.Translate("Opening catalogue…");
                 catalog = await Task.Run(() => new BlueprintCatalog());
                 owner.Stop.ThrowIfCancellationRequested();
                 Scope.ItemsSource = catalog.Scopes.OrderBy(s => s.Name).ToArray();
                 Scope.SelectedIndex = 0;
                 Categories();
             }
-            if (owner.Feeds.BaseAddress == null) { Status.Text = "Offline catalogue"; return; }
+            if (owner.Feeds.BaseAddress == null) { Status.Text = Appearance.Translate("Offline catalogue"); return; }
             var data = await owner.Feeds.GetFromJsonAsync<JsonElement>("api/bpkeep", owner.Stop);
             owner.Stop.ThrowIfCancellationRequested();
             ReadState(data);
@@ -143,7 +145,7 @@ public sealed partial class BlueprintView : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or HttpRequestException or OperationCanceledException)
         {
             retryAt = Environment.TickCount64 + 5000;
-            Status.Text = catalog == null ? "Catalogue unavailable." : "Could not sync progress. Refresh to retry.";
+            Status.Text = catalog == null ? Appearance.Translate("Catalogue unavailable.") : Appearance.Translate("Could not sync progress. Refresh to retry.");
         }
         finally { Busy(false); }
     }
@@ -160,7 +162,7 @@ public sealed partial class BlueprintView : UserControl
         }
         catch (Exception ex) when (ex is JsonException or HttpRequestException or OperationCanceledException)
         {
-            Status.Text = "Save unconfirmed. Refresh to retry.";
+            Status.Text = Appearance.Translate("Save unconfirmed. Refresh to retry.");
             Show();
         }
         finally { Busy(false); }
@@ -176,7 +178,7 @@ public sealed partial class BlueprintView : UserControl
     private void Categories()
     {
         if (catalog == null) return;
-        Category.ItemsSource = new[] { "All categories" }.Concat(Items().Select(x => x.Category).Distinct().Order()).ToArray();
+        Category.ItemsSource = new[] { Appearance.Translate("All categories") }.Concat(Items().Select(x => x.Category).Distinct().Order()).ToArray();
         Category.SelectedIndex = 0;
         Ownership.IsEnabled = Category.IsEnabled = !Shopping;
         Refresh();
@@ -187,16 +189,16 @@ public sealed partial class BlueprintView : UserControl
         if (catalog == null) return;
         Rows.IsVisible = !Shopping;
         Materials.IsVisible = Shopping;
-        Query.PlaceholderText = Shopping ? "Find a material" : "Search by name, maker or material";
+        Query.PlaceholderText = Shopping ? Appearance.Translate("Find a material") : Appearance.Translate("Search by name, maker or material");
         if (Shopping)
         {
             var old = Materials.SelectedItem as Material;
             var list = catalog.Shopping(state).Where(x => x.Name.Matches(Query.Text)).ToArray();
             Materials.ItemsSource = list;
             Materials.SelectedItem = list.FirstOrDefault(x => x.Name == old?.Name && x.Scu == old.Scu) ?? list.FirstOrDefault();
-            Summary.Text = $"{list.Length} {(list.Length == 1 ? "material" : "materials")}   ·   {state.Hunt.Length} on hunt list";
+            Summary.Text = $"{list.Length} {(list.Length == 1 ? Appearance.Translate("material") : Appearance.Translate("materials"))}   ·   {state.Hunt.Length} {Appearance.Translate("on hunt list")}";
             Empty.IsVisible = list.Length == 0;
-            Empty.Text = state.Hunt.Length == 0 ? "Add blueprints or Wikelo trades to your hunt list." : "No outstanding materials match.";
+            Empty.Text = state.Hunt.Length == 0 ? Appearance.Translate("Add blueprints or Wikelo trades to your hunt list.") : Appearance.Translate("No outstanding materials match.");
             Show();
             return;
         }
@@ -211,14 +213,14 @@ public sealed partial class BlueprintView : UserControl
             string hunt = state.Hunt.Contains(x.Key) ? $"   ·   Hunt {x.Parts.Where((_, i) => state.Done(x.Key, i)).Count()}/{x.Parts.Length}" : "";
             return new RecipeRow(x, $"{x.Category}   ·   {label}{hunt}");
         }).ToArray();
-        Summary.Text = $"{results.Length} shown   ·   {state.Hunt.Length} on hunt list";
+        Summary.Text = $"{results.Length} {Appearance.Translate("shown")}   ·   {state.Hunt.Length} {Appearance.Translate("on hunt list")}";
         Rows.ItemsSource = results;
         Rows.SelectedItem = results.FirstOrDefault(x => x.Item.Key == key) ?? results.FirstOrDefault();
         Empty.Text = Mode.SelectedIndex switch
         {
-            2 or 3 => "Add blueprints or Wikelo trades to your hunt list.",
-            4 => "Open a blueprint reward from Contracts.",
-            _ => "No matches for these filters."
+            2 or 3 => Appearance.Translate("Add blueprints or Wikelo trades to your hunt list."),
+            4 => Appearance.Translate("Open a blueprint reward from Contracts."),
+            _ => Appearance.Translate("No matches for these filters.")
         };
         Empty.IsVisible = results.Length == 0;
         Show();
@@ -235,11 +237,11 @@ public sealed partial class BlueprintView : UserControl
         if (Shopping && catalog != null)
         {
             var material = Materials.SelectedItem as Material;
-            Title.Text = material?.Label ?? "Shopping list";
-            Subtitle.Text = "Combined across the hunt list. Slots with alternatives use the first listed options.";
-            RecipeTitle.Text = material == null ? "" : "REQUIRED BY";
+            Title.Text = material?.Label ?? Appearance.Translate("Shopping list");
+            Subtitle.Text = Appearance.Translate("Combined across the hunt list. Slots with alternatives use the first listed options.");
+            RecipeTitle.Text = material == null ? "" : Appearance.Translate("REQUIRED BY");
             Sources.Text = "";
-            Description.Text = "Check a box to complete the whole slot. You can undo that in the hunt list.";
+            Description.Text = Appearance.Translate("Check a box to complete the whole slot. You can undo that in the hunt list.");
             foreach (var (recipe, part, choice) in catalog.Outstanding(state))
             {
                 if (choice.Name != material?.Name || choice.Scu != material.Scu) continue;
@@ -253,11 +255,11 @@ public sealed partial class BlueprintView : UserControl
         var index = Array.IndexOf(state.Hunt, item.Key);
         Title.Text = item.Name;
         Subtitle.Text = item.Subtitle;
-        Hunt.Content = index < 0 ? "Add to hunt" : "Remove from hunt";
-        Owned.Content = state.Owned(item, receipts) ? "Mark missing" : item.Trade ? "Mark traded" : "Mark owned";
+        Hunt.Content = index < 0 ? Appearance.Translate("Add to hunt") : Appearance.Translate("Remove from hunt");
+        Owned.Content = state.Owned(item, receipts) ? Appearance.Translate("Mark missing") : item.Trade ? Appearance.Translate("Mark traded") : Appearance.Translate("Mark owned");
         Up.IsVisible = index > 0;
         Down.IsVisible = index >= 0 && index < state.Hunt.Length - 1;
-        RecipeTitle.Text = item.Trade ? "WIKELO WANTS" : $"RECIPE   /   {item.Data.Str("t")} SECONDS";
+        RecipeTitle.Text = item.Trade ? Appearance.Translate("WIKELO WANTS") : $"{Appearance.Translate("RECIPE")}   /   {item.Data.Str("t")} {Appearance.Translate("SECONDS")}";
         for (int i = 0; i < item.Parts.Length; i++)
         {
             int part = i;
@@ -274,7 +276,7 @@ public sealed partial class BlueprintView : UserControl
                 { Text = ingredient.Effects, Classes = { "muted" }, FontSize = 12 });
         }
         var sources = string.Join("\n\n", catalog.Sources(item, state));
-        Sources.Text = sources == "" && !item.Trade ? "No recorded mission source." : sources;
-        Description.Text = item.Description.Replace("~mission(destination|ListAll)", "the mission destination");
+        Sources.Text = sources == "" && !item.Trade ? Appearance.Translate("No recorded mission source.") : sources;
+        Description.Text = item.Description.Replace("~mission(destination|ListAll)", Appearance.Translate("The mission destination"));
     }
 }

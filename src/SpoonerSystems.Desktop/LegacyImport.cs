@@ -26,7 +26,7 @@ internal sealed partial class DesktopSettings
         var actions = Stack();
         var pick = Command("Choose old data folder",() => Run(status,async () =>
         {
-            var folders = await main.StorageProvider.OpenFolderPickerAsync(new() {Title="Choose the original Spooner data folder"});
+            var folders = await main.StorageProvider.OpenFolderPickerAsync(new() {Title=Appearance.Translate("Choose the original Spooner data folder")});
             if (folders.FirstOrDefault()?.TryGetLocalPath() is not string root) return;
             actions.Children.Clear();
             status.Text = root;
@@ -37,7 +37,7 @@ internal sealed partial class DesktopSettings
                 bool voice = name == "config";
                 string target = voice ? "desktop.voice.json" : file.Name;
                 if (File.Exists(main.DataFile(target))) continue;
-                var button = new Button { Content = voice ? "Import voice preferences" : "Import "+file.Name };
+                var button = new Button { Content = voice ? Appearance.Translate("Import voice preferences") : Appearance.Translate("Import ")+file.Name };
                 button.Click += (_,_) => Run(status,async () =>
                 {
                     if (!button.IsEnabled) return;
@@ -45,13 +45,13 @@ internal sealed partial class DesktopSettings
                     try
                     {
                         using var stream = file.OpenRead();
-                        if (stream.Length > 3_900_000) throw new InvalidDataException("File too large.");
+                        if (stream.Length > 3_900_000) throw new InvalidDataException(Appearance.Translate("File too large."));
                         var data = await JsonSerializer.DeserializeAsync<JsonElement>(stream,cancellationToken:main.Stop);
                         if (voice)
                         {
                             var options = LegacyVoice(data,VoicePlayer.Packs);
-                            if (options == null) { status.Text="No compatible voice settings."; return; }
-                            if (File.Exists(main.DataFile(target))) { status.Text="Existing preferences kept."; return; }
+                            if (options == null) { status.Text=Appearance.Translate("No compatible voice settings."); return; }
+                            if (File.Exists(main.DataFile(target))) { status.Text=Appearance.Translate("Existing preferences kept."); return; }
                             int index = Array.IndexOf(packChoice.Items.Cast<string>().ToArray(),options.Pack);
                             if (index >= 0) packChoice.SelectedIndex = index;
                             low.IsChecked = options.LowFly;
@@ -59,17 +59,17 @@ internal sealed partial class DesktopSettings
                             if (!main.Keep("voice",Voice)) { button.IsEnabled=true; return; }
                         }
                         else if ((await Request("desktop/import",new {name,data})).Field("imported").ValueKind != JsonValueKind.True)
-                        { status.Text="Existing data kept."; return; }
-                        status.Text = "Imported "+target+". Restart for all views to refresh.";
+                        { status.Text=Appearance.Translate("Existing data kept."); return; }
+                        status.Text = Appearance.Translate("Imported ")+target+Appearance.Translate(". Restart for all views to refresh.");
                     }
                     catch { button.IsEnabled=true; throw; }
                 });
                 actions.Children.Add(button);
             }
-            if (actions.Children.Count == 0) status.Text="No new compatible files in that folder.";
+            if (actions.Children.Count == 0) status.Text=Appearance.Translate("No new compatible files in that folder.");
         }));
         return Card("Import from an earlier installation",
-            Label("Choose what to copy. Existing files are skipped. Accounts, connections, custom paths and credentials stay behind. Voice alerts remain off."),
+            Label(Appearance.Translate("Choose what to copy. Existing files are skipped. Accounts, connections, custom paths and credentials stay behind. Voice alerts remain off.")),
             pick,actions,status);
     }
 }

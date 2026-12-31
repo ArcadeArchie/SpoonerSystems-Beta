@@ -6,7 +6,7 @@ namespace SpoonerSystems.Desktop;
 internal sealed partial class DesktopSettings
 {
     private readonly StackPanel organizations = Stack(), admin = Stack();
-    private readonly TextBlock orgState = Label("Connect from Social to browse organizations.");
+    private readonly TextBlock orgState = Label(Appearance.Translate("Connect from Social to browse organizations."));
     private static readonly string[] Policies = ["apply","open","invite"];
     private static readonly string[] Activities = ["mining","salvage","hauling","bounty","piracy","dungeon","raid","missions"];
 
@@ -19,7 +19,7 @@ internal sealed partial class DesktopSettings
         var system = Choice("System",systems,0,_=>{});
         var msg = Field("Group description",140);
         var count = new NumericUpDown { Minimum=2, Maximum=24, Width=95, Value=4 };
-        var mic = new CheckBox { Content = "Mic" };
+        var mic = new CheckBox { Content = Appearance.Translate("Mic") };
         async Task Load()
         {
             var data=await relay.Call("lfg/list",new {build=build.Text});
@@ -50,7 +50,7 @@ internal sealed partial class DesktopSettings
                     groups.Children.Add(line);
                 }
             }
-            if (groups.Children.Count==0) groups.Children.Add(Label("No listings for this build."));
+            if (groups.Children.Count==0) groups.Children.Add(Label(Appearance.Translate("No listings for this build.")));
         }
         return Card("Looking for group",Row(build,Command("Browse groups",()=>Social(Load))),
             Row(act,system,count,mic,msg,Command("Post public group",()=>Social(async()=>
@@ -79,21 +79,21 @@ internal sealed partial class DesktopSettings
 
     private void OrgAction(string action,object body) => Run(orgState,async()=>
     {
-        orgState.Text="Updating organization…";
+        orgState.Text=Appearance.Translate("Updating organization…");
         await relay.Call("org/"+action,body);
         LoadOrgs(true);
     });
 
     private void LoadOrgs(bool mine,string? query=null) => Run(orgState,async()=>
     {
-        orgState.Text="Loading…";
+        orgState.Text=Appearance.Translate("Loading…");
         var data=mine ? await relay.Call("org/me",new {}) : await relay.Call("org/find",new {q=query??"",take=30,skip=0,own=true,sort="online"});
         organizations.Children.Clear();
         admin.Children.Clear();
         foreach(var invite in data.Rows("invites"))
         {
             var id=invite.Str("id");
-            organizations.Children.Add(Row(Label("Invitation · "+invite.Str("name")),
+            organizations.Children.Add(Row(Label(Appearance.Translate("Invitation · ")+invite.Str("name")),
                 Command("Accept",()=>OrgAction("reply",new {id,yes=true})),Command("Decline",()=>OrgAction("reply",new {id,yes=false}))));
         }
         foreach(var org in data.Rows("orgs"))
@@ -105,7 +105,7 @@ internal sealed partial class DesktopSettings
                 ShowOrganization(details,mine);
             })),Label($"{org.Str("line")}   ·   {org.Str("join")}")));
         }
-        orgState.Text=organizations.Children.Count==0 ? "No organizations found." : "Select an organization to see its roster.";
+        orgState.Text=organizations.Children.Count==0 ? Appearance.Translate("No organizations found.") : Appearance.Translate("Select an organization to see its roster.");
     });
 
     private void ShowOrganization(JsonElement org,bool mine)
@@ -185,7 +185,7 @@ internal sealed partial class DesktopSettings
         {
             var to=member.Str("fid");
             int rank=Array.FindIndex(ranks,r=>r.Str("id")==member.Str("rank"));
-            var row=Row(Label(member.Str("name")+"   ·   "+(rank<0?"Member":ranks[rank].Str("name"))+"  "+member.Str("role")));
+            var row=Row(Label(member.Str("name")+"   ·   "+(rank<0?Appearance.Translate("Member"):ranks[rank].Str("name"))+"  "+member.Str("role")));
             bool self=Yes(member,"me") || to==relay.Self;
             bool junior=mine && !self && myRank>=0 && rank>myRank;
             if(junior && Can("promote"))
@@ -205,14 +205,14 @@ internal sealed partial class DesktopSettings
                     else OrgAction("role",new {id,to,role=value});
                 }));
             }
-            if(junior && Can("kick")) row.Children.Add(Confirm("Remove member","kick",new {id,to},member.Str("name")));
-            if(junior && Can("ban")) row.Children.Add(Confirm("Ban member","ban",new {id,to,why=""},member.Str("name")));
-            if(junior && leader) row.Children.Add(Confirm("Transfer leadership","lead",new {id,to},member.Str("name")));
+            if(junior && Can("kick")) row.Children.Add(Confirm(Appearance.Translate("Remove member"),"kick",new {id,to},member.Str("name")));
+            if(junior && Can("ban")) row.Children.Add(Confirm(Appearance.Translate("Ban member"),"ban",new {id,to,why=""},member.Str("name")));
+            if(junior && leader) row.Children.Add(Confirm(Appearance.Translate("Transfer leadership"),"lead",new {id,to},member.Str("name")));
             admin.Children.Add(row);
         }
         if(Can("ban")) foreach(var ban in org.Rows("bans"))
             admin.Children.Add(Row(Label(ban.Str("name")+" · "+ban.Str("why")),
-                Confirm("Lift ban","unban",new {id,to=ban.Str("key")},ban.Str("name"))));
-        if (mine && !leader) admin.Children.Add(Confirm("Leave organization","leave",new {id},org.Str("name")));
+                Confirm(Appearance.Translate("Lift ban"),"unban",new {id,to=ban.Str("key")},ban.Str("name"))));
+        if (mine && !leader) admin.Children.Add(Confirm(Appearance.Translate("Leave organization"),"leave",new {id},org.Str("name")));
     }
 }

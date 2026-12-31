@@ -102,7 +102,8 @@ Star Citizen is running.
 - **Appearance** in Display provides four presets, editable accent and
   background colors, body font, window opacity and 16 language choices.
   Restart after saving. Native controls use matching entries in the bundled
-  dictionaries. Missing labels and some dynamic messages remain in English.
+  dictionaries. Desktop messages include machine-assisted translations.
+  Player names, identifiers and external service responses retain their original text.
 - **Devices** offers private IPv4 listener selection. Save and restart,
   then enable pairing, scan the address QR and enter the one-time code.
   Use a trusted network because traffic is plain HTTP. Devices start

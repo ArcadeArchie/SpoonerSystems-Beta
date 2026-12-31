@@ -34,16 +34,17 @@ public sealed partial class MainWindow
 
     private void InitializeKeys()
     {
+        KeyView.ItemTemplate = Appearance.LocalizedChoice;
         KeyView.ItemsSource = new[] { "Dashboard", "All actions", "Controllers", "Profiles" };
         KeyView.SelectedIndex = 0;
         KeyView.SelectionChanged += (_, _) =>
         {
             KeyStatus.Text = KeyView.SelectedIndex switch
             {
-                1 => "Conflicts compare the selected input within the same action map and activation mode.",
-                2 => "Raw Input and XInput monitoring stops when you leave this view.",
-                3 => "Review profiles and automatic assignments before applying changes.",
-                _ => "Send uses the game API first. Keyboard fallback returns focus to the selected game."
+                1 => Appearance.Translate("Conflicts compare the selected input within the same action map and activation mode."),
+                2 => Appearance.Translate("Raw Input and XInput monitoring stops when you leave this view."),
+                3 => Appearance.Translate("Review profiles and automatic assignments before applying changes."),
+                _ => Appearance.Translate("Send uses the game API first. Keyboard fallback returns focus to the selected game.")
             };
             ShowProfile(null);
         };
@@ -60,7 +61,7 @@ public sealed partial class MainWindow
                 if (ids != null) favorites = ids.Where(DashboardServer.IsDashboardAction).Distinct().Take(6).ToList();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-            { KeyStatus.Text = "Could not read quick controls. Using defaults."; }
+            { KeyStatus.Text = Appearance.Translate("Could not read quick controls. Using defaults."); }
         }
         AddHandler(KeyDownEvent, RecordKey, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, ReleaseModifier, RoutingStrategies.Tunnel);
@@ -103,13 +104,13 @@ public sealed partial class MainWindow
             int found = Array.FindIndex(profiles, p => p.Build == build);
             if (found < 0) found = Array.FindIndex(profiles, p => p.Build == "LIVE");
             Builds.SelectedIndex = profiles.Length == 0 ? -1 : Math.Max(0, found);
-            KeyStatus.Text = message ?? "Send uses the game API first. Keyboard fallback returns focus to the selected game.";
+            KeyStatus.Text = message ?? Appearance.Translate("Send uses the game API first. Keyboard fallback returns focus to the selected game.");
         }
         catch (Exception ex) when (IsRequestError(ex))
         {
             profiles = [];
             Builds.ItemsSource = null;
-            KeyStatus.Text = "Could not read keybinds. Refresh to try again.";
+            KeyStatus.Text = Appearance.Translate("Could not read keybinds. Refresh to try again.");
         }
         finally
         {
@@ -135,7 +136,7 @@ public sealed partial class MainWindow
         settingFilters = true;
         var section = Section.SelectedItem as string;
         int device = Device.SelectedIndex;
-        var sections = new[] { "All categories" }.Concat((Profile?.Catalog ?? []).Select(x => x.Section).Distinct()).ToArray();
+        var sections = new[] { Appearance.Translate("All categories") }.Concat((Profile?.Catalog ?? []).Select(x => x.Section).Distinct()).ToArray();
         Section.ItemsSource = sections;
         Section.SelectedIndex = Math.Max(0, Array.IndexOf(sections, section));
         Section.IsVisible = FullCatalog;
@@ -171,7 +172,7 @@ public sealed partial class MainWindow
             .Where(a => Conflicts.IsChecked != true || a.Clash.Length != 0)
             .Where(a => $"{a.Label} {a.Id} {a.Group} {a.Map} {a.Keys} {string.Join(' ', a.Pads)}".Contains(query, StringComparison.OrdinalIgnoreCase))
             .Select(a => new ActionRow(a, !FullCatalog && favorites.Contains(a.Id))).OrderByDescending(a => a.Favorite).ToArray();
-        ActionCount.Text = rows.Length == 1 ? "1 ACTION" : $"{rows.Length} ACTIONS";
+        ActionCount.Text = rows.Length == 1 ? Appearance.Translate("1 ACTION") : $"{rows.Length} {Appearance.Translate("ACTIONS")}";
         ActionList.ItemsSource = rows;
         ActionList.SelectedIndex = rows.Length == 0 ? -1 : Math.Max(0, Array.FindIndex(rows, r => r.Binding.Id == id && (map == null || r.Binding.Map == map)));
         if (Selected != null) ActionList.ScrollIntoView(ActionList.SelectedIndex);
@@ -183,32 +184,32 @@ public sealed partial class MainWindow
     private void ShowSelection()
     {
         var key = Selected;
-        SelectedTitle.Text = key?.Label ?? "No action selected";
+        SelectedTitle.Text = key?.Label ?? Appearance.Translate("No action selected");
         ActionId.Text = FullCatalog && key != null ? $"{key.Group}  /  {key.Map}  /  {key.Id}" : key?.Id;
         InputEntry.IsVisible = FullCatalog && Slot != "kb1";
-        Capture.Content = Slot switch { "kb1" => "Record keys", "mo1" => "Record mouse", _ => "Record input" };
+        Capture.Content = Slot switch { "kb1" => Appearance.Translate("Record keys"), "mo1" => Appearance.Translate("Record mouse"), _ => Appearance.Translate("Record input") };
         InputName.Text = "";
         InputName.ItemsSource = InputOptions(Slot);
-        InputHelp.Text = Slot == "mo1" ? "Choose an axis or record a click or scroll." :
-            "Record a movement or enter an input name. The selected game slot determines where it is saved.";
+        InputHelp.Text = Slot == "mo1" ? Appearance.Translate("Choose an axis or record a click or scroll.") :
+            Appearance.Translate("Record a movement or enter an input name. The selected game slot determines where it is saved.");
         SendAction.IsVisible = Favorite.IsVisible = !FullCatalog;
-        KeyInfo.Text = key == null ? "" : ActionRow.Format(key.Keys) + (key.Yours ? "  ·  Custom" : "  ·  Default") +
+        KeyInfo.Text = key == null ? "" : ActionRow.Format(key.Keys) + (key.Yours ? Appearance.Translate("  ·  Custom") : Appearance.Translate("  ·  Default")) +
             (key.Mode.Length > 0 ? "  ·  " + key.Mode : "") +
             (key.Pads.Length > 0 ? Environment.NewLine + string.Join(", ", key.Pads) : "");
-        ConflictInfo.Text = key?.Clash.Length > 0 ? "Also bound to " + string.Join(", ", key.Clash) : "";
+        ConflictInfo.Text = key?.Clash.Length > 0 ? Appearance.Translate("Also bound to ") + string.Join(", ", key.Clash) : "";
         ConflictInfo.IsVisible = key?.Clash.Length > 0;
-        Favorite.Content = key != null && favorites.Contains(key.Id) ? "Remove from quick controls" : "Add to quick controls";
+        Favorite.Content = key != null && favorites.Contains(key.Id) ? Appearance.Translate("Remove from quick controls") : Appearance.Translate("Add to quick controls");
         Permissions.Text = Profile switch
         {
-            null => "Waiting for keybinds.",
+            null => Appearance.Translate("Waiting for keybinds."),
             { Error: not null } p => p.Error,
-            { Executable: null } => "No game build found. Showing packaged defaults.",
-            { Saved: null } => "Start the game once to create actionmaps.xml.",
-            { CanEdit: false } when latest.Keybinds?.Game == true => "Close the game before editing bindings.",
-            { CanEdit: false } => "Enable SPOONER_ALLOW_GAME_WRITES=1 before launching to edit bindings.",
-            _ when key?.Map == null => "No unique action map for this selection.",
-            _ when Slot != "kb1" => "Apply saves this device only and creates a backup.",
-            _ => "Record a key with up to two modifiers. Applying creates a backup."
+            { Executable: null } => Appearance.Translate("No game build found. Showing packaged defaults."),
+            { Saved: null } => Appearance.Translate("Start the game once to create actionmaps.xml."),
+            { CanEdit: false } when latest.Keybinds?.Game == true => Appearance.Translate("Close the game before editing bindings."),
+            { CanEdit: false } => Appearance.Translate("Enable SPOONER_ALLOW_GAME_WRITES=1 before launching to edit bindings."),
+            _ when key?.Map == null => Appearance.Translate("No unique action map for this selection."),
+            _ when Slot != "kb1" => Appearance.Translate("Apply saves this device only and creates a backup."),
+            _ => Appearance.Translate("Record a key with up to two modifiers. Applying creates a backup.")
         };
         DiscardEdit();
     }
@@ -234,12 +235,12 @@ public sealed partial class MainWindow
         if (!CanTrigger || Selected is not { } key) return;
         var next = new List<string>(favorites);
         if (!next.Remove(key.Id)) next.Add(key.Id);
-        if (next.Count > 6) { KeyStatus.Text = "Remove a favorite first. Quick controls holds six actions."; return; }
+        if (next.Count > 6) { KeyStatus.Text = Appearance.Translate("Remove a favorite first. Quick controls holds six actions."); return; }
         try { if (FavoritesPath is string path) WindowSettings.SaveJson(path, next); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { KeyStatus.Text = "Unable to save quick controls."; return; }
+        { KeyStatus.Text = Appearance.Translate("Unable to save quick controls."); return; }
         favorites = next;
-        KeyStatus.Text = "Favorites saved. Add Quick controls from Flight → Edit layout.";
+        KeyStatus.Text = Appearance.Translate("Favorites saved. Add Quick controls from Flight → Edit layout.");
         ShowProfile(key.Id);
     }
 
@@ -272,8 +273,8 @@ public sealed partial class MainWindow
             board.Shortcuts.Children.Add(button);
         }
         board.SizeShortcuts();
-        board.ShortcutStatus.Text = board.Shortcuts.Children.Count == 0 ? "Choose favorites in Keybinds." :
-            Profile?.Executable == null ? "Game API only" : "Keyboard profile · " + Profile.Build;
+        board.ShortcutStatus.Text = board.Shortcuts.Children.Count == 0 ? Appearance.Translate("Choose favorites in Keybinds.") :
+            Profile?.Executable == null ? Appearance.Translate("Game API only") : Appearance.Translate("Keyboard profile · ") + Profile.Build;
     }
 
     private async void SendSelected(object? sender, RoutedEventArgs e)
@@ -287,7 +288,7 @@ public sealed partial class MainWindow
         sendingKeys = true;
         RefreshEnabled();
         try { KeyStatus.Text = await input.Trigger(profile, action, lifetime.Token); }
-        catch (Exception e) when (IsRequestError(e)) { KeyStatus.Text = "Action could not be confirmed."; }
+        catch (Exception e) when (IsRequestError(e)) { KeyStatus.Text = Appearance.Translate("Action could not be confirmed."); }
         finally
         {
             foreach (var board in ActiveBoards()) board.ShortcutStatus.Text = KeyStatus.Text;
@@ -323,7 +324,7 @@ public sealed partial class MainWindow
         if (name == null || !GameKeyboard.IsModifier(name) || modifiers.Any(m => m != name)) soloModifier = false;
         if (name == null || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
         {
-            PendingKey.Text = "Unsupported key. Try another combination.";
+            PendingKey.Text = Appearance.Translate("Unsupported key. Try another combination.");
             return;
         }
         if (GameKeyboard.IsModifier(name))
@@ -335,13 +336,13 @@ public sealed partial class MainWindow
             e.KeyModifiers.HasFlag(KeyModifiers.Shift) != modifiers.Any(m => m.EndsWith("shift")) ||
             e.KeyModifiers.HasFlag(KeyModifiers.Alt) != modifiers.Any(m => m.EndsWith("alt")))
         {
-            PendingKey.Text = "Release all modifiers, then press the full combination.";
+            PendingKey.Text = Appearance.Translate("Release all modifiers, then press the full combination.");
             return;
         }
         string chord = string.Join('+', modifiers.Append(name));
         if (GameKeyboard.Parse(chord) == null)
         {
-            PendingKey.Text = "Use up to two modifiers and one key.";
+            PendingKey.Text = Appearance.Translate("Use up to two modifiers and one key.");
             return;
         }
         Stage(chord);
@@ -371,9 +372,9 @@ public sealed partial class MainWindow
         MonitorControllers();
         staged = true;
         candidate = keys;
-        PendingKey.Text = keys switch { null => "Restore the game default", "" => "Remove " + Slot + " binding", _ => ActionRow.Format(keys) };
+        PendingKey.Text = keys switch { null => Appearance.Translate("Restore the game default"), "" => Appearance.Translate("Remove ") + Slot + Appearance.Translate(" binding"), _ => ActionRow.Format(keys) };
         if (keys?.Length > 0 && VisibleActions.FirstOrDefault(a => a.Id != Selected.Id && (!FullCatalog || a.Map == Selected.Map) && InputOf(a) == keys &&
-            a.Mode == Selected.Mode) is { } conflict) PendingKey.Text += " · Also bound to " + conflict.Label;
+            a.Mode == Selected.Mode) is { } conflict) PendingKey.Text += Appearance.Translate(" · Also bound to ") + conflict.Label;
         EditButtons.IsVisible = ApplyKey.IsEnabled = true;
         RefreshEnabled();
     }
@@ -391,9 +392,9 @@ public sealed partial class MainWindow
             if (response.IsSuccessStatusCode) await LoadKeysAsync("Binding saved. A backup was created.");
             else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
                 await LoadKeysAsync("The profile changed or is locked. Review the refreshed bindings.");
-            else KeyStatus.Text = "Could not save this binding. Check game write permissions.";
+            else KeyStatus.Text = Appearance.Translate("Could not save this binding. Check game write permissions.");
         }
-        catch (Exception ex) when (IsRequestError(ex)) { KeyStatus.Text = "Save could not be confirmed. Refresh the bindings."; }
+        catch (Exception ex) when (IsRequestError(ex)) { KeyStatus.Text = Appearance.Translate("Save could not be confirmed. Refresh the bindings."); }
         finally { writingKeys = false; RefreshEnabled(); }
     }
 }

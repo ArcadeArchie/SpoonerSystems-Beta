@@ -26,6 +26,7 @@ public sealed partial class MainWindow
 
     private void InitializeProfileTools()
     {
+        ImportMode.ItemTemplate = Appearance.LocalizedChoice;
         ImportMode.ItemsSource = new[] { "Merge matching actions", "Replace all action maps" };
         ImportMode.SelectedIndex = 0;
         SavedProfiles.SelectionChanged += (_, _) =>
@@ -72,14 +73,14 @@ public sealed partial class MainWindow
         SavedProfiles.ItemsSource = null;
         ImportOptions.IsVisible = ConfirmTools.IsVisible = false;
         if (!ProfileView.IsVisible || lifetime.IsCancellationRequested) return;
-        ReviewTitle.Text = "Profile preview";
-        ReviewBody.Text = "Select a saved profile or open an XML file to inspect its assignments.";
+        ReviewTitle.Text = Appearance.Translate("Profile preview");
+        ReviewBody.Text = Appearance.Translate("Select a saved profile or open an XML file to inspect its assignments.");
         WriteHint.Text = Profile switch
         {
-            { Executable: null } => "A game installation is required for profile management.",
-            { CanWrite: false } => "Read only. Launch with SPOONER_ALLOW_GAME_WRITES=1 to enable game file writes.",
-            { CanEdit: false } => "Close the game and check that actionmaps.xml exists before editing.",
-            _ => "Changes to active bindings create an XML backup. Export creates a new file in Mappings."
+            { Executable: null } => Appearance.Translate("A game installation is required for profile management."),
+            { CanWrite: false } => Appearance.Translate("Read only. Launch with SPOONER_ALLOW_GAME_WRITES=1 to enable game file writes."),
+            { CanEdit: false } => Appearance.Translate("Close the game and check that actionmaps.xml exists before editing."),
+            _ => Appearance.Translate("Changes to active bindings create an XML backup. Export creates a new file in Mappings.")
         };
         if (Profile is not { Executable: not null } build) return;
         try
@@ -88,18 +89,18 @@ public sealed partial class MainWindow
             if (generation != profileGeneration) return;
             files = list?.Profiles ?? [];
             SavedProfiles.ItemsSource = files.Select(f => f.File).ToArray();
-            SavedProfiles.PlaceholderText = files.Length == 0 ? "No saved profiles" : "Choose a profile";
+            SavedProfiles.PlaceholderText = files.Length == 0 ? Appearance.Translate("No saved profiles") : Appearance.Translate("Choose a profile");
         }
         catch (Exception ex) when (IsRequestError(ex))
-        { if (generation == profileGeneration) KeyStatus.Text = "Could not read the mappings folder."; }
+        { if (generation == profileGeneration) KeyStatus.Text = Appearance.Translate("Could not read the mappings folder."); }
     }
 
     private void PreviewProfile(ProfileInfo info, string? xml)
     {
         source = info;
         inlineXml = xml;
-        ReviewTitle.Text = info.Name.Length == 0 ? "Shared profile" : info.Name;
-        ReviewBody.Text = $"{info.Actions} recognized actions  ·  {info.Binds} assignments  ·  {info.Unknown} unknown\n" +
+        ReviewTitle.Text = info.Name.Length == 0 ? Appearance.Translate("Shared profile") : info.Name;
+        ReviewBody.Text = $"{info.Actions} {Appearance.Translate("recognized actions")}  ·  {info.Binds} {Appearance.Translate("assignments")}  ·  {info.Unknown} unknown\n" +
             string.Join("    ", info.Kinds.Select(p => $"{p.Key.ToUpperInvariant()}  {p.Value}")) +
             string.Concat(info.Devices.Select(d => $"\nJS {d.Inst}  ·  {d.Product}"));
         ImportMode.SelectedIndex = 0;
@@ -117,7 +118,7 @@ public sealed partial class MainWindow
         RefreshEnabled();
         try { await work(); }
         catch (Exception ex) when (IsRequestError(ex) || ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { KeyStatus.Text = "Could not complete the profile operation. Refresh and check the XML and game permissions."; }
+        { KeyStatus.Text = Appearance.Translate("Could not complete the profile operation. Refresh and check the XML and game permissions."); }
         finally { profileBusy = false; RefreshEnabled(); }
     }
 
@@ -125,13 +126,13 @@ public sealed partial class MainWindow
     {
         var picked = await StorageProvider.OpenFilePickerAsync(new()
         {
-            Title = "Open a Star Citizen control profile",
+            Title = Appearance.Translate("Open a Star Citizen control profile"),
             FileTypeFilter = [new FilePickerFileType("XML profiles") { Patterns = ["*.xml"] }]
         });
         if (picked.Count == 0) return;
         using var file = picked[0];
         await using var stream = await file.OpenReadAsync();
-        if (stream.Length > 4194304) { KeyStatus.Text = "Choose an XML profile under 4 MiB."; return; }
+        if (stream.Length > 4194304) { KeyStatus.Text = Appearance.Translate("Choose an XML profile under 4 MiB."); return; }
         using var text = new StreamReader(stream);
         await PreviewXml(await text.ReadToEndAsync(lifetime.Token));
     });
@@ -142,13 +143,13 @@ public sealed partial class MainWindow
         if (!response.IsSuccessStatusCode)
         {
             ResetProfileTools();
-            KeyStatus.Text = "This file is not a valid Star Citizen profile.";
+            KeyStatus.Text = Appearance.Translate("This file is not a valid Star Citizen profile.");
             return;
         }
         var summary = await response.Content.ReadFromJsonAsync<ProfileInfo>(lifetime.Token);
         SavedProfiles.SelectedIndex = -1;
         PreviewProfile(summary!, xml);
-        KeyStatus.Text = "Review the assignments before importing or installing.";
+        KeyStatus.Text = Appearance.Translate("Review the assignments before importing or installing.");
     }
 
     private void Review(Operation next, string title, string body, string label)
@@ -169,8 +170,8 @@ public sealed partial class MainWindow
         if (source != null) PreviewProfile(source, inlineXml);
         else
         {
-            ReviewTitle.Text = "Profile preview";
-            ReviewBody.Text = "Select a profile or open an XML file.";
+            ReviewTitle.Text = Appearance.Translate("Profile preview");
+            ReviewBody.Text = Appearance.Translate("Select a profile or open an XML file.");
             RefreshProfileTools();
         }
     }
@@ -211,7 +212,7 @@ public sealed partial class MainWindow
             changes |= add.Count > 0;
             lines.AddRange(add.Select(k => $"{k.Key}   →   {k.Value?.ToString() ?? "Default"}"));
         }
-        if (!changes) { KeyStatus.Text = "No automatic changes available. " + string.Join("   ", lines); return; }
+        if (!changes) { KeyStatus.Text = Appearance.Translate("No automatic changes available. ") + string.Join("   ", lines); return; }
         Review(new("binds/assign", new { }, "Automatic assignment complete."), "All installed builds",
             "The server recalculates assignments before writing. If the game is running, changes queue until it closes.\n\n" +
             string.Join("\n", lines), plan["gameRunning"]?.GetValue<bool>() == true ? "Queue for all" : "Apply to all");
@@ -237,12 +238,12 @@ public sealed partial class MainWindow
         {
             KeyStatus.Text = result?["why"]?.ToString() switch
             {
-                "changed" => "Profile changed. Refresh and review it again.",
-                "game" => "Close the game before editing bindings.",
-                "exists" => "That export already exists. Choose a new name.",
-                "bad name" => "Use letters, numbers, underscores or hyphens in the profile name.",
-                "nothing kept" => "There is no original backup for this build.",
-                var why => "Could not apply the change. " + why
+                "changed" => Appearance.Translate("Profile changed. Refresh and review it again."),
+                "game" => Appearance.Translate("Close the game before editing bindings."),
+                "exists" => Appearance.Translate("That export already exists. Choose a new name."),
+                "bad name" => Appearance.Translate("Use letters, numbers, underscores or hyphens in the profile name."),
+                "nothing kept" => Appearance.Translate("There is no original backup for this build."),
+                var why => Appearance.Translate("Could not apply the change. ") + why
             };
             return;
         }

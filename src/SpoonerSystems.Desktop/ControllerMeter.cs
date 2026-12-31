@@ -47,6 +47,6 @@ internal sealed class ControllerMeter : StackPanel
             meter.Bar.Value = value;
             meter.Value.Text = value.ToString("+0%;-0%;0%");
         }
-        buttons.Text = sample.Buttons.Count > 0 ? "Held   ·   " + string.Join("   ", sample.Buttons) : "No buttons held";
+        buttons.Text = sample.Buttons.Count > 0 ? Appearance.Translate("Held   ·   ") + string.Join("   ", sample.Buttons) : Appearance.Translate("No buttons held");
     }
 }

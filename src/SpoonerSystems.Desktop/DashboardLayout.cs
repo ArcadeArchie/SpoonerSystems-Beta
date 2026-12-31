@@ -138,7 +138,7 @@ public sealed partial class MainWindow
             handles[i].BorderBrush = i == index ? DashboardTheme.Cyan : DashboardTheme.Outline;
         LayoutHint.Text = PageLabel(DashboardLayout.Page(layoutKey)) + " · " + DashboardLayout.ShapeOf(layoutKey) +
             "   /   " + DashboardLayout.Names[tile.Id] +
-            (resetAll ? "  ·  All layouts will reset on save" : fill ? "  ·  Drag to reorder" : "  ·  Drag to position");
+            (resetAll ? Appearance.Translate("  ·  All layouts will reset on save") : fill ? Appearance.Translate("  ·  Drag to reorder") : Appearance.Translate("  ·  Drag to position"));
         WidthLabel.Text = tile.Width.ToString();
         HeightLabel.Text = tile.Rows.ToString();
         AccentPicker.SelectedItem = tile.Accent;
@@ -221,7 +221,7 @@ public sealed partial class MainWindow
             CancelPanels(sender, e);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { LayoutHint.Text = "Unable to save. Check the data folder permissions."; }
+        { LayoutHint.Text = Appearance.Translate("Unable to save. Check the data folder permissions."); }
     }
 
     private void MoveTo(int target)

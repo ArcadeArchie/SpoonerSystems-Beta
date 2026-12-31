@@ -69,7 +69,7 @@ internal sealed partial class DesktopSettings
         var edit = Stack(Row(source, Label(Appearance.Translate("reports to")), target, Command("Move under…", Move), picking),
             tree, Row(name, Command("Add branch", () =>
         {
-            if (string.IsNullOrWhiteSpace(name.Text) || target.SelectedItem is not Contact boss) { status.Text = "Enter a name and choose who leads this branch."; return; }
+            if (string.IsNullOrWhiteSpace(name.Text) || target.SelectedItem is not Contact boss) { status.Text = Appearance.Translate("Enter a name and choose who leads this branch."); return; }
             var key = "bn" + Guid.NewGuid().ToString("N")[..6];
             branches.Add((key, name.Text.Trim(), "#5fd8f5", false)); parents[key] = boss.Id; Draw();
         }), Command("Rename", () =>
@@ -119,7 +119,7 @@ internal sealed partial class DesktopSettings
         {
             var tid = goal.Str("id");
             admin.Children.Add(Row(Label(goal.Str("name")), Command(Yes(goal, "done") ? "Reopen" : "Complete", () => OrgAction("team", new { id, act = "tick", tid })),
-                Confirm("Remove " + goal.Str("name"), () => OrgAction("team", new { id, act = "del", tid }))));
+                Confirm(Appearance.Translate("Remove ") + goal.Str("name"), () => OrgAction("team", new { id, act = "del", tid }))));
         }
         foreach (var request in goals.Rows("signs").Concat(goals.Rows("reqs").Where(r => Yes(r, "can"))))
         {
@@ -137,7 +137,7 @@ internal sealed partial class DesktopSettings
             admin.Children.Add(RankGoals(org));
         var feed = org.Field("feed");
         if (!can("feed") || feed.ValueKind != JsonValueKind.Object) return;
-        var panel = Stack(Label("The party service stores the webhook. A test sends a real Discord message."));
+        var panel = Stack(Label(Appearance.Translate("The party service stores the webhook. A test sends a real Discord message.")));
         foreach (var ch in new[] { "lead", "org" })
         {
             var url = Field("Discord webhook URL", 200);
@@ -147,13 +147,13 @@ internal sealed partial class DesktopSettings
             {
                 var value = url.Text?.Trim() ?? "";
                 if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.Host != "discord.com" || !uri.AbsolutePath.StartsWith("/api/webhooks/"))
-                { orgState.Text = "Enter a Discord webhook URL."; return; }
+                { orgState.Text = Appearance.Translate("Enter a Discord webhook URL."); return; }
                 url.Text = "";
                 OrgAction("feedset", new { id, ch, url = value });
             })));
-            if (Yes(feed.Field(ch), "on")) panel.Children.Add(Row(Label("Connected · " + feed.Field(ch).Str("tail")),
-                Confirm("Send test to " + label, () => OrgAction("feedtest", new { id, ch })),
-                Confirm("Disconnect " + label, () => OrgAction("feedset", new { id, ch, off = true }))));
+            if (Yes(feed.Field(ch), "on")) panel.Children.Add(Row(Label(Appearance.Translate("Connected · ") + feed.Field(ch).Str("tail")),
+                Confirm(Appearance.Translate("Send test to ") + label, () => OrgAction("feedtest", new { id, ch })),
+                Confirm(Appearance.Translate("Disconnect ") + label, () => OrgAction("feedset", new { id, ch, off = true }))));
         }
         if (feed.Field("ev").ValueKind == JsonValueKind.Object)
         {
@@ -204,7 +204,7 @@ internal sealed partial class DesktopSettings
             var editor = Stack(list, Row(kind, title, count, Command("Add", () =>
             {
                 var type = kinds[kind.SelectedIndex];
-                if (type == "own" && string.IsNullOrWhiteSpace(title.Text)) { pending.Text = "Name the requirement."; return; }
+                if (type == "own" && string.IsNullOrWhiteSpace(title.Text)) { pending.Text = Appearance.Translate("Name the requirement."); return; }
                 var goal = new JsonObject { ["kind"] = type, ["n"] = (int)(count.Value ?? 1) };
                 if (type == "own")
                 {
@@ -212,11 +212,11 @@ internal sealed partial class DesktopSettings
                     goal["n"] = 0;
                 }
                 goals.Add(goal); title.Text = ""; Refresh();
-            })), Row(mode, Label("Required count · 0 means all"), need), pending, review);
+            })), Row(mode, Label(Appearance.Translate("Required count · 0 means all")), need), pending, review);
             editor.Children.Add(Command("Review rank changes", () =>
             {
                 review.Children.Clear();
-                if (need.Value > goals.Count) { pending.Text = "Required count exceeds the list."; return; }
+                if (need.Value > goals.Count) { pending.Text = Appearance.Translate("Required count exceeds the list."); return; }
                 var data = new
                 {
                     id = org.Str("id"),
@@ -227,7 +227,7 @@ internal sealed partial class DesktopSettings
                     levels = rules.Field("levels").ValueKind == JsonValueKind.Array ?
                     rules.Field("levels") : JsonSerializer.SerializeToElement(new[] { new { n = 1, rank = ranks[1].Field("id") } })
                 };
-                review.Children.Add(Row(Label(goals.Count == 0 ? "Remove all requirements?" : $"Save {goals.Count} requirements · {mode.SelectedItem}?"),
+                review.Children.Add(Row(Label(goals.Count == 0 ? Appearance.Translate("Remove all requirements?") : $"{Appearance.Translate("Save")} {goals.Count} {Appearance.Translate("requirements")} · {mode.SelectedItem}?"),
                     Command("Confirm", () => { review.Children.Clear(); OrgAction("goalset", data); }), Command("Cancel", review.Children.Clear)));
             }));
             body.Children.Add(new Expander { Header = ranks[i].Str("name") + " → " + ranks[i - 1].Str("name"), Content = editor });

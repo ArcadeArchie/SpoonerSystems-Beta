@@ -40,16 +40,16 @@ internal sealed partial class Readings
 
     internal (string Text, Tone Tone) SuitStatus => (vitals, air) switch
     {
-        ({ Intox: >= 2 }, _) => ("OVERDOSE", Tone.Danger),
-        (_, { Breathable: false }) when Helmet is "off" or "hook" or "hand" => ("HELMET OFF · NO BREATHABLE AIR", Tone.Danger),
-        ({ Oxygen.Percent: < 25 }, _) => ("LOW OXYGEN", Tone.Danger),
-        (_, { Radiation: >= 5 }) => ("HIGH RADIATION", Tone.Danger),
-        ({ Health.Percent: < 50 }, _) => ("INJURED", Tone.Caution),
-        (_, { Breathable: false }) when Helmet != "on" => ("CHECK HELMET · NO BREATHABLE AIR", Tone.Caution),
-        ({ Thirst.Percent: <= 25 }, _) => ("DEHYDRATED", Tone.Caution),
-        ({ Hunger.Percent: <= 25 }, _) => ("LOW NUTRITION", Tone.Caution),
-        ({ Health.Percent: not null, Oxygen.Percent: not null }, _) => ("SUIT NOMINAL", Tone.Good),
-        _ => ("Awaiting suit vitals", Tone.Normal)
+        ({ Intox: >= 2 }, _) => (Appearance.Translate("OVERDOSE"), Tone.Danger),
+        (_, { Breathable: false }) when Helmet is "off" or "hook" or "hand" => (Appearance.Translate("HELMET OFF · NO BREATHABLE AIR"), Tone.Danger),
+        ({ Oxygen.Percent: < 25 }, _) => (Appearance.Translate("LOW OXYGEN"), Tone.Danger),
+        (_, { Radiation: >= 5 }) => (Appearance.Translate("HIGH RADIATION"), Tone.Danger),
+        ({ Health.Percent: < 50 }, _) => (Appearance.Translate("INJURED"), Tone.Caution),
+        (_, { Breathable: false }) when Helmet != "on" => (Appearance.Translate("CHECK HELMET · NO BREATHABLE AIR"), Tone.Caution),
+        ({ Thirst.Percent: <= 25 }, _) => (Appearance.Translate("DEHYDRATED"), Tone.Caution),
+        ({ Hunger.Percent: <= 25 }, _) => (Appearance.Translate("LOW NUTRITION"), Tone.Caution),
+        ({ Health.Percent: not null, Oxygen.Percent: not null }, _) => (Appearance.Translate("SUIT NOMINAL"), Tone.Good),
+        _ => (Appearance.Translate("Awaiting suit vitals"), Tone.Normal)
     };
 
     private static readonly (string Key, string Label)[] Indicators =
@@ -75,7 +75,7 @@ internal sealed partial class Readings
         {
             var active = Alerts.Where(a => a.Tone >= Tone.Caution).OrderByDescending(a => a.Tone).ToList();
             if (active.Count > 0) return (string.Join("  ·  ", active.Select(a => a.Label + " " + a.Value)), active[0].Tone);
-            if (flight?.Boost?.Critical == true) return ("BOOST CRITICAL", Tone.Danger);
+            if (flight?.Boost?.Critical == true) return (Appearance.Translate("BOOST CRITICAL"), Tone.Danger);
             return null;
         }
     }
@@ -106,7 +106,7 @@ internal sealed partial class Readings
                 new("Body temp", Unit(body, " °C", "0.0"), body is < 35 or > 38.5 ? Tone.Caution : Tone.Normal),
                 new("Pulse", Unit(vitals?.HeartRate, " bpm")), new("Intoxication", Number(vitals?.Intox))
             ], SuitStatus.Tone),
-            "environment" => new(air?.Breathable switch { true => "Breathable", false => "Not breathable", _ => "Atmosphere unknown" },
+            "environment" => new(Appearance.Translate(air?.Breathable switch { true => "Breathable", false => "Not breathable", _ => "Atmosphere unknown" }),
             [
                 new("Helmet", Word(Helmet)), new("Outside", Unit(air?.Temp, " °C", "0.0")),
                 new("Pressure", Unit(pressure, " atm", "0.00")), new("Gravity", Unit(vitals?.Gravity, " G", "0.00")),
@@ -215,7 +215,7 @@ internal sealed partial class Readings
                     (g.InPreset == true ? "● " : "") + g.Name, g.Powered == false ? "OFF" : g.Ready == true ? "READY" : "WAIT",
                     g.Ready == true ? Tone.Good : Tone.Normal))
             ]),
-            "threat" => new(Warning?.Text ?? (ship?.Ann == null ? "Awaiting sensors" : "No active warnings"),
+            "threat" => new(Warning?.Text ?? Appearance.Translate(ship?.Ann == null ? "Awaiting sensors" : "No active warnings"),
                 [Counter("decoy"), Counter("noise"), .. Alerts.Reverse()], Warning?.Tone ?? Tone.Normal),
             "ifcs" => new(Mode,
             [

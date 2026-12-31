@@ -7,24 +7,24 @@ public sealed partial class MainWindow
 {
     internal async Task<string> LocationCheck()
     {
-        if (!CanSend || Profile?.Executable is not string exe || !OperatingSystem.IsWindows()) return "A local game is required.";
+        if (!CanSend || Profile?.Executable is not string exe || !OperatingSystem.IsWindows()) return Appearance.Translate("A local game is required.");
         sendingKeys = true;
         bool first = true;
         try
         {
             var link = await client.GetFromJsonAsync<Link>("api/telemetry/link", Stop);
-            if (link?.Host is not ("" or "127.0.0.1" or "localhost" or "::1")) return "Location check requires local telemetry.";
+            if (link?.Host is not ("" or "127.0.0.1" or "localhost" or "::1")) return Appearance.Translate("Location check requires local telemetry.");
             foreach (var key in new[] { "enter", "slash" }.Concat("showlocation".Select(c => c.ToString())).Append("enter"))
             {
-                if (Stop.IsCancellationRequested) return "Cancelled";
+                if (Stop.IsCancellationRequested) return Appearance.Translate("Cancelled");
                 var error = await Task.Run(() => GameKeyboard.Send(exe, GameKeyboard.Parse(key)!, 30, first));
                 if (error != null) return error;
                 await Task.Delay(first ? 220 : 20);
                 first = false;
             }
-            return "Waiting for coordinates from the game.";
+            return Appearance.Translate("Waiting for coordinates from the game.");
         }
-        catch (Exception ex) when (IsRequestError(ex)) { return "Could not verify local telemetry."; }
+        catch (Exception ex) when (IsRequestError(ex)) { return Appearance.Translate("Could not verify local telemetry."); }
         finally { sendingKeys = false; }
     }
 }
@@ -40,13 +40,13 @@ public sealed partial class NavigationView
         {
             reviewed = Scene.Pilot;
             SubmitPlace.IsVisible = reviewed?.Kind == "fix" && !string.IsNullOrWhiteSpace(MissingName.Text);
-            PlacePreview.Text = SubmitPlace.IsVisible ? $"{MissingName.Text} · {reviewed!.Context} · {reviewed.Position.X:N3}, {reviewed.Position.Y:N3}, {reviewed.Position.Z:N3} km" : "Enter a name and use Location check for a fresh fix.";
+            PlacePreview.Text = SubmitPlace.IsVisible ? $"{MissingName.Text} · {reviewed!.Context} · {reviewed.Position.X:N3}, {reviewed.Position.Y:N3}, {reviewed.Position.Z:N3} km" : Appearance.Translate("Enter a name and use Location check for a fresh fix.");
         };
         SubmitPlace.Click += async (_, _) =>
         {
             SubmitPlace.IsVisible = false;
-            if (reviewed == null || reviewed != Scene.Pilot) { PlacePreview.Text = "Location changed. Review again."; return; }
-            try { await owner.Preferences.relay.ReportPlace(reviewed, MissingName.Text!.Trim()); PlacePreview.Text = "Report submitted."; }
+            if (reviewed == null || reviewed != Scene.Pilot) { PlacePreview.Text = Appearance.Translate("Location changed. Review again."); return; }
+            try { await owner.Preferences.relay.ReportPlace(reviewed, MissingName.Text!.Trim()); PlacePreview.Text = Appearance.Translate("Report submitted."); }
             catch (Exception e) when (NetworkError(e)) { PlacePreview.Text = e.Message; }
         };
     }
@@ -125,9 +125,9 @@ public sealed partial class NavigationView
         {
             stops.Clear(); stops.AddRange(result);
             Recalculate();
-            Status.Text = "Reordered by travel time. Verify pickup and delivery order.";
+            Status.Text = Appearance.Translate("Reordered by travel time. Verify pickup and delivery order.");
         }
-        else Status.Text = "No faster route found for the current stops.";
+        else Status.Text = Appearance.Translate("No faster route found for the current stops.");
         Optimize.IsEnabled = stops.Count is >= 2 and <= 24;
     }
 }

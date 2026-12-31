@@ -6,9 +6,9 @@ namespace SpoonerSystems.Desktop;
 
 internal sealed partial class DesktopSettings
 {
-    private readonly TextBlock setupState = Label("Waiting for game discovery");
+    private readonly TextBlock setupState = Label(Appearance.Translate("Waiting for game discovery"));
     private readonly StackPanel paths = Stack();
-    private readonly TextBox folder = new() { PlaceholderText = "StarCitizen folder containing LIVE or PTU", Width = 480 };
+    private readonly TextBox folder = new() { PlaceholderText = Appearance.Translate("StarCitizen folder containing LIVE or PTU"), Width = 480 };
     private readonly StackPanel confirm = Stack();
     private StackPanel wizard = null!;
     private readonly TextBlock step = Label("");
@@ -28,11 +28,11 @@ internal sealed partial class DesktopSettings
     {
         step.Text = stage switch
         {
-            0 => "1 / 3    Find your game folders below. You can also use the dashboard without a local installation.",
-            1 => "2 / 3    Enter a host or passphrase in Connection if needed. The local game is the default.",
-            _ => "3 / 3    Choose sound and display preferences. Voice alerts and device access start off."
+            0 => Appearance.Translate("1 / 3    Find your game folders below. You can also use the dashboard without a local installation."),
+            1 => Appearance.Translate("2 / 3    Enter a host or passphrase in Connection if needed. The local game is the default."),
+            _ => Appearance.Translate("3 / 3    Choose sound and display preferences. Voice alerts and device access start off.")
         };
-        advance.Content = stage == 2 ? "Finish" : "Next";
+        advance.Content = stage == 2 ? Appearance.Translate("Finish") : Appearance.Translate("Next");
     }
 
     private void Finish()
@@ -53,11 +53,11 @@ internal sealed partial class DesktopSettings
             Command("Show setup guide",StartWizard)),paths,
             Row(folder, Command("Browse",() => Run(setupState,async () =>
             {
-                var picks = await main.StorageProvider.OpenFolderPickerAsync(new() { Title = "Choose StarCitizen or a build folder" });
+                var picks = await main.StorageProvider.OpenFolderPickerAsync(new() { Title = Appearance.Translate("Choose StarCitizen or a build folder") });
                 if (picks.FirstOrDefault()?.TryGetLocalPath() is string path) folder.Text = path;
             })),Command("Check and add",() => ChangeRoot(folder.Text,true),true)),setupState),
             Card("Telemetry configuration",
-                Label("For 5.0 or later, enable telemetry in the game settings. Legacy builds use USER.cfg. File edits require SPOONER_ALLOW_GAME_WRITES=1."),
+                Label(Appearance.Translate("For 5.0 or later, enable telemetry in the game settings. Legacy builds use USER.cfg. File edits require SPOONER_ALLOW_GAME_WRITES=1.")),
                 Row(Command("Enable legacy telemetry",() => AskEdit(false)),Command("Clean obsolete 5.0 lines",() => AskEdit(true))),confirm),
             ImportPanel());
     }
@@ -65,7 +65,7 @@ internal sealed partial class DesktopSettings
     private void RefreshPaths(bool find = false)
     {
         var serial = ++generation;
-        setupState.Text = find ? "Searching common installation folders…" : "Checking folders…";
+        setupState.Text = find ? Appearance.Translate("Searching common installation folders…") : Appearance.Translate("Checking folders…");
         Run(setupState,async () =>
         {
             var data = await Request(find ? "paths?find=1" : "paths");
@@ -81,22 +81,22 @@ internal sealed partial class DesktopSettings
                         var b = entry.Value;
                         paths.Children.Add(Label($"  {entry.Name}   ·   {b.Str("version")}   {b.Str("says")}"));
                     }
-                if (item.Field("ok").ValueKind != JsonValueKind.True) paths.Children.Add(Label("Game executable not found."));
+                if (item.Field("ok").ValueKind != JsonValueKind.True) paths.Children.Add(Label(Appearance.Translate("Game executable not found.")));
             }
-            setupState.Text = paths.Children.Count == 0 ? "No builds found. Browse to your game folder." :
-                find ? "Select Add to save a discovered folder." : "Default and running builds are detected automatically. Forget removes saved paths only.";
+            setupState.Text = paths.Children.Count == 0 ? Appearance.Translate("No builds found. Browse to your game folder.") :
+                find ? Appearance.Translate("Select Add to save a discovered folder.") : Appearance.Translate("Default and running builds are detected automatically. Forget removes saved paths only.");
         });
     }
 
     private void ChangeRoot(string? path,bool add)
     {
-        if (string.IsNullOrWhiteSpace(path)) { setupState.Text = "Choose a folder first."; return; }
+        if (string.IsNullOrWhiteSpace(path)) { setupState.Text = Appearance.Translate("Choose a folder first."); return; }
         Run(setupState,async () =>
         {
             if (add)
             {
                 var result = await Request("paths?check="+Uri.EscapeDataString(path.Trim()));
-                if (result.Field("ok").ValueKind != JsonValueKind.True) { setupState.Text = "No Star Citizen executable found."; return; }
+                if (result.Field("ok").ValueKind != JsonValueKind.True) { setupState.Text = Appearance.Translate("No Star Citizen executable found."); return; }
                 path = result.Str("path");
             }
             var config = await Request("config");
@@ -113,15 +113,15 @@ internal sealed partial class DesktopSettings
     private void AskEdit(bool clean)
     {
         confirm.Children.Clear();
-        var message = Label(clean ? "Remove legacy gRPC settings from all detected 5.0 builds?" :
-            "Write telemetry settings to all detected legacy builds? The server creates backups of existing files.");
+        var message = Label(clean ? Appearance.Translate("Remove legacy gRPC settings from all detected 5.0 builds?") :
+            Appearance.Translate("Write telemetry settings to all detected legacy builds? The server creates backups of existing files."));
         confirm.Children.Add(message);
         confirm.Children.Add(Row(Command("Confirm",() => Run(message,async () =>
         {
             confirm.Children.RemoveAt(1);
             var result = await Request("telemetry/"+(clean ? "old-lines" : "enable"),new {});
             var done = string.Join(", ",result.Rows("done"));
-            message.Text = (done == "" ? "No changes." : $"Changed {done}. Restart the game to apply.") +
+            message.Text = (done == "" ? Appearance.Translate("No changes.") : $"{Appearance.Translate("Changed")} {done}. {Appearance.Translate("Restart the game to apply.")}") +
                 " "+string.Join(", ",result.Rows("failed"));
             RefreshPaths();
         }),true),Command("Cancel",confirm.Children.Clear)));

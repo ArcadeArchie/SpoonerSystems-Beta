@@ -32,16 +32,16 @@ public sealed partial class MainWindow
         {
             calibrating = true;
             CentreInputs.IsEnabled = ResetInputs.IsEnabled = false;
-            OverlayStatus.Text = "Move the sticks briefly, then release them. Reading centres in 3 seconds…";
+            OverlayStatus.Text = Appearance.Translate("Move the sticks briefly, then release them. Reading centres in 3 seconds…");
             MonitorControllers();
             try { await Task.Delay(3000,Stop); }
             catch (OperationCanceledException) { return; }
             var values = InputBindings.Centres(reader?.Read() ?? []);
-            if (values.Count == 0) OverlayStatus.Text = "No centred axes detected. Check the Controllers view in Keybinds.";
+            if (values.Count == 0) OverlayStatus.Text = Appearance.Translate("No centred axes detected. Check the Controllers view in Keybinds.");
             else if (Keep("centres",values))
             {
                 centres = values;
-                OverlayStatus.Text = $"Calibrated {centres.Count} axes for the flight input overlay.";
+                OverlayStatus.Text = $"{Appearance.Translate("Calibrated")} {centres.Count} {Appearance.Translate("axes for the flight input overlay.")}";
             }
             calibrating = false;
             CentreInputs.IsEnabled = ResetInputs.IsEnabled = true;
@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         {
             if (!Keep("centres",new Dictionary<string,double>())) return;
             centres.Clear();
-            OverlayStatus.Text = "Restored default stick centres.";
+            OverlayStatus.Text = Appearance.Translate("Restored default stick centres.");
         };
         ShowNotices.IsChecked = o.Notices;
         ShowGuide.IsChecked = o.Guide;
@@ -243,7 +243,7 @@ public sealed partial class MainWindow
             }
             catch (System.Runtime.InteropServices.ExternalException ex) { System.Diagnostics.Trace.WriteLine(ex.Message); }
             window.Hide();
-            OverlayStatus.Text = "Windows could not show the overlay. Check desktop composition and capture protection.";
+            OverlayStatus.Text = Appearance.Translate("Windows could not show the overlay. Check desktop composition and capture protection.");
         }
         var interval = TimeSpan.FromMilliseconds(cards.Count == 0 ? 150 : 33);
         if (overlayTimer.Interval != interval) overlayTimer.Interval = interval;
