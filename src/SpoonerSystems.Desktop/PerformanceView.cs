@@ -73,7 +73,8 @@ internal sealed partial class DesktopSettings
         if (game?.Shard != null && shard != game.Shard) { ClearGraphs(); shard = game.Shard; }
         static string N(double? x, string unit = "") => x == null ? "—" : $"{x:0.##}{unit}";
         double?[] values = [game?.Fps ?? snapshot.Perf?.Fps, game?.ServerFps, game?.Ping, game?.Loss];
-        string[] labels = ["Game FPS", "Server FPS", "Latency (ms)", "Packet loss (%)"];
+        string[] labels = [Appearance.Translate("Game") + " FPS", Appearance.Translate("Server") + " FPS",
+            Appearance.Translate("Latency") + " (ms)", Appearance.Translate("Packet loss") + " (%)"];
         for (int i = 0; i < values.Length; i++)
         {
             graphs[i].Add(values[i]);
@@ -83,7 +84,7 @@ internal sealed partial class DesktopSettings
         if (game?.Shard != null)
         {
             history.Sample(game.ServerFps, now);
-            sessionStats.Text = $"On shard {TimeSpan.FromSeconds(now - history.Start):g}   ·   Average {N(history.Average)} FPS   ·   Lowest {N(history.Minimum)} FPS   ·   Below 10 FPS {history.Slow:0}s";
+            sessionStats.Text = $"On shard {TimeSpan.FromSeconds(now - history.Start):g}   ·   {Appearance.Translate("Average")} {N(history.Average)} FPS   ·   {Appearance.Translate("Lowest")} {N(history.Minimum)} FPS   ·   < 10 FPS {history.Slow:0}s";
         }
         network.Text = $"Receive {N(game?.NetIn / 1000, " kb/s")}    Send {N(game?.NetOut / 1000, " kb/s")}    Hitches {N(game?.Hitches)}    Server {N(game?.SMin)} – {N(game?.SMax, " ms")}";
         timing.Text = $"Frame {N(game?.FrameMs, " ms")}    Main {N(game?.MainMs, " ms")}    Render {N(game?.RenderMs, " ms")}    GPU {N(game?.GpuMs, " ms")}    1% low {N(snapshot.Perf?.Low, " FPS")}";

@@ -136,6 +136,11 @@ internal sealed class SocialClient : IDisposable
         _ = Heartbeat(ct);
     }
 
+    internal async Task PublishPartyState()
+    {
+        if (party != null) await Post($"party/{PartyCode}/state",new {id=partyId,key=partyKey,name=profile.Name,state=SharedState},party.Token);
+    }
+
     private async Task Heartbeat(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -144,7 +149,7 @@ internal sealed class SocialClient : IDisposable
             {
                 await Task.Delay(10000,ct);
                 await Call("friends/update",new {idle=false});
-                if (party != null) await Post($"party/{PartyCode}/state",new {id=partyId,key=partyKey,name=profile.Name,state=SharedState},party.Token);
+                await PublishPartyState();
             }
             catch (Exception) when (ct.IsCancellationRequested) { break; }
             catch (Exception) { Status?.Invoke("Presence update failed. Reconnect if this persists."); }

@@ -23,9 +23,9 @@ public sealed partial class NavigationView : UserControl
     {
         InitializeComponent();
         Systems.ItemsSource = StarAtlas.Systems.Select(StarAtlas.Title).ToArray();
-        Mode.ItemsSource = new[] { "Locations", "Course", "Saved markers", "Save / edit", "Mission pins", "Danger", "Party" };
+        Mode.ItemsSource = new[] { "Locations", "Course", "Saved markers", "Save / edit", "Mission pins", "Danger", "Party" }.Select(Appearance.Translate).ToArray();
         Filter.ItemsSource = new[] { "All locations", "Planets & moons", "Stations", "Landing zones", "Outposts", "Jump gates", "Orbital markers" }
-            .Concat(StarAtlas.ServiceNames).ToArray();
+            .Concat(StarAtlas.ServiceNames).Select(Appearance.Translate).ToArray();
         Drives.ItemsSource = StarAtlas.Drives;
         Systems.SelectedIndex = Mode.SelectedIndex = Filter.SelectedIndex = Drives.SelectedIndex = 0;
         Systems.SelectionChanged += (_, _) =>
@@ -329,9 +329,9 @@ public sealed partial class NavigationView : UserControl
             MarkerName.Text = selected?.Name;
             Note.Text = selected?.Kind == "marker" ? selected.Note : "";
         }
-        Mark.Content = SelectedMarker == null ? "Save marker" : "Update";
+        Mark.Content = Appearance.Translate(SelectedMarker == null ? "Save marker" : "Update");
         Guide.IsVisible = Delete.IsVisible = SelectedMarker != null;
-        Guide.Content = SelectedMarker == saved?.Go ? "Stop guide" : "Guide";
+        Guide.Content = Appearance.Translate(SelectedMarker == saved?.Go ? "Stop guide" : "Guide");
         MarkStatus.Text = saved == null ? "Marker service unavailable." :
             selected == null || selected.IsBody ? "Select a surface site, orbital marker or coordinate fix first." :
             "Shared with the local web dashboard. Click bare ground on a globe to pick a point.";

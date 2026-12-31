@@ -533,6 +533,13 @@ is unchanged. Low boost and depletion can be muted individually in voice setting
 
 ## Organizations and party sharing
 
+Open **Edit reporting structure** to view the chart. Scroll or zoom to
+find a member or branch. Select its card, enable **Pick new leader**, then
+select the new leader's card. Alternatively, use the two lists and **Move
+under…**. Changes stay local until you select **Save chart**. A move under
+one of the selected member's own reports is blocked. Faded cards represent
+members outside the chart.
+
 In **Org**, members with the required permissions can edit reporting lines,
 manage goals and rank rules, review promotions and sign-offs, and configure
 Discord webhook events. Testing a webhook sends a real message. Sharing

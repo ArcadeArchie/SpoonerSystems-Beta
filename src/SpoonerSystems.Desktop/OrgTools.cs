@@ -17,7 +17,7 @@ internal sealed partial class DesktopSettings
         return true;
     }
 
-    private Control ChartEditor(JsonElement org)
+    internal Expander ChartEditor(JsonElement org)
     {
         var chart = org.Field("chart");
         var parents = chart.Field("par").ValueKind == JsonValueKind.Object ?
@@ -25,36 +25,49 @@ internal sealed partial class DesktopSettings
         var off = chart.Rows("off").Select(x => x.ToString()).ToHashSet();
         var branches = chart.Rows("br").Select(x => (id: x.Str("id"), name: x.Str("name"), color: x.Str("color"), want: Yes(x, "want"))).ToList();
         var people = org.Rows("members").Select(m => new Contact(m.Str("fid"), m.Str("name"))).ToList();
-        var tree = Stack();
+        var tree = new OrgDiagram();
         var source = new ComboBox { Width = 180 };
         var target = new ComboBox { Width = 180 };
         var name = Field("Branch name", 30);
-        var status = Label("Edit locally, then save the chart.");
-        void Draw()
-        {
-            tree.Children.Clear();
-            var nodes = branches.Select(b => new Contact(b.id, "◆ " + b.name)).Concat(people).ToArray();
-            source.ItemsSource = nodes;
-            target.ItemsSource = nodes;
-            var seen = new HashSet<string>();
-            void DrawNode(Contact node, int depth)
-            {
-                if (!seen.Add(node.Id)) return;
-                var button = Command((depth > 0 ? "└  " : "") + node.Name, () => source.SelectedItem = node);
-                button.Margin = new(Math.Min(12, depth) * 18, 0, 0, 0);
-                tree.Children.Add(button);
-                foreach (var child in nodes.Where(c => parents.GetValueOrDefault(c.Id) == node.Id)) DrawNode(child, depth + 1);
-            }
-            foreach (var root in nodes.Where(c => !parents.ContainsKey(c.Id))) DrawNode(root, 0);
-            foreach (var node in nodes) DrawNode(node, 0);
-        }
-        Draw();
-        var edit = Stack(tree, Row(source, Label("reports to"), target, Command("Move", () =>
+        var status = Label(Appearance.Translate("Edit locally, then save the chart."));
+        var picking = new CheckBox { Content = Appearance.Translate("Pick new leader") };
+        source.SelectionChanged += (_, _) => tree.Select((source.SelectedItem as Contact)?.Id);
+        void Move()
         {
             if (source.SelectedItem is not Contact a || target.SelectedItem is not Contact b) return;
-            if (!ValidParent(parents, a.Id, b.Id)) { status.Text = "Choose a parent outside this branch."; return; }
-            parents[a.Id] = b.Id; off.Remove(a.Id); Draw();
-        })), Row(name, Command("Add branch", () =>
+            if (!ValidParent(parents, a.Id, b.Id) || off.Contains(b.Id))
+            { status.Text = Appearance.Translate("Choose a parent outside this branch."); return; }
+            parents[a.Id] = b.Id;
+            off.Remove(a.Id);
+            picking.IsChecked = false;
+            status.Text = $"{a.Name} → {b.Name}";
+            Draw();
+        }
+        void Draw()
+        {
+            var selected = (source.SelectedItem as Contact)?.Id;
+            var boss = (target.SelectedItem as Contact)?.Id;
+            var nodes = branches.Select(b => new Contact(b.id, "◆ " + b.name)).Concat(people)
+                .Where(n => n.Id.Length > 0).DistinctBy(n => n.Id).ToArray();
+            source.ItemsSource = nodes;
+            target.ItemsSource = nodes.Where(n => !off.Contains(n.Id)).ToArray();
+            tree.Draw(nodes, parents, off, node =>
+            {
+                if (picking.IsChecked == true && source.SelectedItem != null)
+                {
+                    if (off.Contains(node.Id)) { status.Text = Appearance.Translate("Not on the chart"); return; }
+                    target.SelectedItem = node;
+                    Move();
+                }
+                else source.SelectedItem = node;
+            });
+            source.SelectedItem = nodes.FirstOrDefault(n => n.Id == selected);
+            target.SelectedItem = nodes.FirstOrDefault(n => n.Id == boss);
+            tree.Select(selected);
+        }
+        Draw();
+        var edit = Stack(Row(source, Label(Appearance.Translate("reports to")), target, Command("Move under…", Move), picking),
+            tree, Row(name, Command("Add branch", () =>
         {
             if (string.IsNullOrWhiteSpace(name.Text) || target.SelectedItem is not Contact boss) { status.Text = "Enter a name and choose who leads this branch."; return; }
             var key = "bn" + Guid.NewGuid().ToString("N")[..6];
@@ -78,7 +91,7 @@ internal sealed partial class DesktopSettings
             loose = Yes(chart, "loose"),
             br = branches.Select(b => new { b.id, b.name, b.color, b.want })
         })));
-        return new Expander { Header = "Edit reporting structure", Content = edit };
+        return new Expander { Header = Appearance.Translate("Edit reporting structure"), Content = edit };
     }
 
     private void OrgTools(JsonElement org, Func<string, bool> can)
@@ -118,7 +131,7 @@ internal sealed partial class DesktopSettings
                 else OrgAction("promoans", new { id, to, yes });
             }
             var caption = request.Str("name") + " · " + (g == "" ? "Promotion" : request.Str("goal"));
-            admin.Children.Add(Row(Label(caption), Confirm("Approve " + caption, () => Answer(true)), Confirm("Decline " + caption, () => Answer(false))));
+            admin.Children.Add(Row(Label(caption), Confirm(Appearance.Translate("Approve") + " " + caption, () => Answer(true)), Confirm(Appearance.Translate("Decline") + " " + caption, () => Answer(false))));
         }
         if (can("goals") && goals.Field("set").Field("steps").ValueKind == JsonValueKind.Object)
             admin.Children.Add(RankGoals(org));
@@ -129,7 +142,7 @@ internal sealed partial class DesktopSettings
         {
             var url = Field("Discord webhook URL", 200);
             url.PasswordChar = '●';
-            var label = ch == "lead" ? "Officers" : "Organization";
+            var label = Appearance.Translate(ch == "lead" ? "Officers" : "Organization");
             panel.Children.Add(Row(Label(label), url, Command("Connect", () =>
             {
                 var value = url.Text?.Trim() ?? "";
@@ -154,7 +167,7 @@ internal sealed partial class DesktopSettings
             }
             panel.Children.Add(Command("Save notification choices", () => OrgAction("feedon", new { id, ev = events })));
         }
-        admin.Children.Add(new Expander { Header = "Discord notifications", Content = panel });
+        admin.Children.Add(new Expander { Header = Appearance.Translate("Discord notifications"), Content = panel });
     }
 
     private Control RankGoals(JsonElement org)
@@ -219,6 +232,6 @@ internal sealed partial class DesktopSettings
             }));
             body.Children.Add(new Expander { Header = ranks[i].Str("name") + " → " + ranks[i - 1].Str("name"), Content = editor });
         }
-        return new Expander { Header = "Rank requirements", Content = body };
+        return new Expander { Header = Appearance.Translate("Rank requirements"), Content = body };
     }
 }

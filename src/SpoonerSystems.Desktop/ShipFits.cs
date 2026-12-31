@@ -40,7 +40,7 @@ internal sealed class ShipFits(Dictionary<string, string> saved)
     }
     internal sealed record Totals(double Shields, double Burst, double Supply, double Cooling, double Quantum, double Warhead, List<string> Shopping)
     {
-        public override string ToString() => $"Shields {Shields:N0}   ·   Burst {Burst:N0} DPS   ·   Power {Supply:N1}   ·   Cooling {Cooling:N1}   ·   QT {Quantum:N1}   ·   Missiles {Warhead:N0} dmg";
+        public override string ToString() => $"{Appearance.Translate("Shields")} {Shields:N0}   ·   {Appearance.Translate("Burst")} {Burst:N0} DPS   ·   {Appearance.Translate("Power")} {Supply:N1}   ·   {Appearance.Translate("Cooling")} {Cooling:N1}   ·   QT {Quantum:N1}   ·   {Appearance.Translate("Missiles")} {Warhead:N0} dmg";
     }
     internal Totals Stats(string ship, int n)
     {
@@ -86,7 +86,7 @@ internal sealed class ShipFits(Dictionary<string, string> saved)
         {
             var stock = kind == "missile" ? slot.Str("missile") : mods.ElementAtOrDefault(i) ?? "";
             if (!options.Any(p => p.Id == stock)) stock = "";
-            yield return new(slot.Str("key") + "/port" + i, kind, stock, [new("", "Empty"), .. options]);
+            yield return new(slot.Str("key") + "/port" + i, kind, stock, [new("", Appearance.Translate("Empty")), .. options]);
         }
     }
     private static readonly Lazy<ShipChoice[]> Targets = new(() => ShipLab.Choices(ShipLab.Wrecks).OrderByDescending(x => x.Label.Length).ToArray());

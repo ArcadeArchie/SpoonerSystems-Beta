@@ -59,6 +59,29 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
             var fields=row.Split('|');
             if(column>0 && fields.Length>column) result.TryAdd(fields[0],fields[column]);
         }
+        // Keep native captions and action IDs stable while reusing the signed vocabulary.
+        foreach (var (caption, key) in new (string,string)[] {
+            ("Edit reporting structure","Change the chart"), ("Reporting structure","Org chart"),
+            ("Remove empty branch","Remove this branch"), ("Discord notifications","Discord feed"),
+            ("Team goals","Org goals"), ("Post team goal","Post this goal"), ("Team goal","New org goal"),
+            ("Discord webhook URL","Paste the webhook link from Discord"),
+            ("Set start","Start here"), ("Import code","Use this code"), ("Friend","Friends"),
+            ("Send marker to friend","Send marker"), ("SPOON- marker code","Marker code"),
+            ("Factory","Stock"), ("Rest","Resting"), ("Locations","Places"), ("Course","Route"),
+            ("Saved markers","My markers"), ("Mission pins","Missions"), ("Report missing location","Missing location"),
+            ("Submit location report","Send report"), ("Save / edit","Edit marker"), ("Follow","Follow my ship"),
+            ("Make code","Show a code"), ("Save marker","Add marker"),
+            ("All locations","Places"), ("Save changes","Save the changes"), ("Stock fit","Stock"),
+            ("Fetch reports","Open reports"), ("Plot run","Plot course")
+        })
+            if (result.TryGetValue(key,out var value)) result.TryAdd(caption,value);
+        foreach (var seat in new[] {"Pilot","Co-pilot","Drone","Front","Left","Right"})
+        {
+            var action = seat is "Front" or "Left" or "Right" ? "scrape" : "fracture";
+            result[$"{seat} · {action}"] = $"{result[seat]} · {result[action]}";
+        }
+        if (result.TryGetValue("Loadout",out var fit))
+            for (int n=1;n<=4;n++) result.TryAdd($"Fit {n}",$"{fit} {n}");
         return result;
     }
 
@@ -69,6 +92,12 @@ internal sealed record Appearance(string Accent = "#5FD8F5", string Background =
         // Only localize static chrome, never telemetry, commands or user data.
         foreach (var item in window.GetLogicalDescendants().ToArray())
         {
+            if (item is Expander {Header:string header} expander && translations.TryGetValue(header,out var heading))
+                expander.SetCurrentValue(Expander.HeaderProperty,heading);
+            if (item is ComboBox {PlaceholderText:string prompt} picker && translations.TryGetValue(prompt,out var choice))
+                picker.SetCurrentValue(ComboBox.PlaceholderTextProperty,choice);
+            if (item is TextBox {PlaceholderText:string hint} box && translations.TryGetValue(hint,out var placeholder))
+                box.SetCurrentValue(TextBox.PlaceholderTextProperty,placeholder);
             if (item is Button {Content:string caption} button && translations.TryGetValue(caption,out var title))
                 button.SetCurrentValue(ContentControl.ContentProperty,title);
             if (item is TextBlock {Text:string text} label && (label.Classes.Contains("label") || label.Classes.Contains("section"))

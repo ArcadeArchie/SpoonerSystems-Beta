@@ -15,10 +15,10 @@ internal sealed partial class DesktopSettings
     private readonly TextBlock socialStatus = Label("Offline"), identity = Label(""), partyStatus = Label("");
     private readonly StackPanel inbox = Stack(), contacts = Stack(), partyRows = Stack(), card = Stack(), groups = Stack();
     private readonly TextBox pilot = Field("Pilot name",24), friendCode = Field("Friend code",12), teamCode = Field("Party code",8);
-    private readonly CheckBox shareFleet = new() { IsEnabled=false, Content="Share my ship, named location and shard with this party" };
+    private readonly CheckBox shareFleet = new() { IsEnabled=false, Content=Appearance.Translate("Share my ship, named location and shard with this party") };
     private readonly HashSet<string> online = [];
     private readonly Dictionary<string,Control> notices = [];
-    private static TextBox Field(string hint,int max=64) => new() { PlaceholderText = hint,MaxLength=max,Width=200 };
+    private static TextBox Field(string hint,int max=64) => new() { PlaceholderText = Appearance.Translate(hint),MaxLength=max,Width=200 };
     private static bool Yes(JsonElement obj,string key) => obj.Field(key).ValueKind == JsonValueKind.True;
     private bool socialBusy;
     private void SaveSocial() => main.Keep("social",profile);
@@ -183,7 +183,7 @@ internal sealed partial class DesktopSettings
             {
                 var view=new HologramView {Height=200,Width=340};
                 view.Selector.IsVisible=false;
-                var inspect=new Expander {Header="Inspect ship",Content=view};
+                var inspect=new Expander {Header=Appearance.Translate("Inspect ship"),Content=view};
                 inspect.Expanded+=(_,_)=>view.Inspect(model);
                 row.Children.Add(inspect);
             }

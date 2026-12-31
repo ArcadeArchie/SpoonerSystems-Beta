@@ -19,3 +19,61 @@ Favorites only|Nur Favoriten|Favoris seulement|Solo favoritos|Só favoritos|Solo
 Pop out group|Gruppe auslagern|Détacher le groupe|Separar grupo|Destacar grupo|Stacca gruppo|Groep losmaken|Odłącz grupę|Oddělit skupinu|Grubu ayır|Открыть группу отдельно|Відкрити групу окремо|グループを別窓で表示|그룹 분리|弹出分组|彈出群組
 Add branch|Zweig hinzufügen|Ajouter une branche|Añadir rama|Adicionar ramo|Aggiungi ramo|Tak toevoegen|Dodaj gałąź|Přidat větev|Dal ekle|Добавить ветвь|Додати гілку|部門を追加|부서 추가|添加分支|新增分支
 Wreck|Wrack|Épave|Restos|Destroços|Relitto|Wrak|Wrak|Vrak|Enkaz|Обломки|Уламки|残骸|잔해|残骸|殘骸
+Reset|Zurücksetzen|Réinitialiser|Restablecer|Redefinir|Ripristina|Herstellen|Resetuj|Obnovit|Sıfırla|Сбросить|Скинути|リセット|초기화|重置|重設
+Pick new leader|Neue Leitung wählen|Choisir un responsable|Elegir nuevo líder|Escolher novo líder|Scegli responsabile|Nieuwe leider kiezen|Wybierz lidera|Vybrat vedoucího|Yeni lider seç|Выбрать руководителя|Вибрати керівника|新しい上司を選択|새 리더 선택|选择新上级|選擇新主管
+Edit locally, then save the chart.|Lokal bearbeiten, dann speichern.|Modifiez puis enregistrez l’organigramme.|Edita y guarda el organigrama.|Edite e salve o organograma.|Modifica e salva l’organigramma.|Bewerk en bewaar het schema.|Edytuj i zapisz schemat.|Upravte a uložte schéma.|Şemayı düzenleyip kaydedin.|Измените и сохраните схему.|Змініть і збережіть схему.|編集後に組織図を保存してください。|편집 후 조직도를 저장하세요.|编辑后保存组织图。|編輯後儲存組織圖。
+Choose a parent outside this branch.|Leitung außerhalb des Zweigs wählen.|Choisissez un responsable hors de cette branche.|Elige un superior fuera de esta rama.|Escolha um superior fora deste ramo.|Scegli un superiore esterno al ramo.|Kies een leider buiten deze tak.|Wybierz przełożonego spoza gałęzi.|Vyberte vedoucího mimo větev.|Bu dalın dışından bir üst seçin.|Выберите начальника вне этой ветви.|Виберіть керівника поза гілкою.|この枝の外から上司を選んでください。|이 분기 밖에서 상사를 선택하세요.|请选择此分支以外的上级。|請選擇此分支以外的上級。
+Rank requirements|Ranganforderungen|Conditions de grade|Requisitos de rango|Requisitos de patente|Requisiti di grado|Rangvereisten|Wymagania rangi|Požadavky hodnosti|Rütbe koşulları|Требования к званию|Вимоги до звання|昇格条件|계급 요건|晋升要求|晉升條件
+Inspect ship|Schiff ansehen|Examiner le vaisseau|Inspeccionar nave|Inspecionar nave|Ispeziona nave|Schip bekijken|Zobacz statek|Prohlédnout loď|Gemiyi incele|Осмотреть корабль|Оглянути корабель|船を確認|함선 살펴보기|查看飞船|檢視飛船
+Share my ship, named location and shard with this party|Schiff, Ortsnamen und Shard mit der Gruppe teilen|Partager mon vaisseau, le nom du lieu et le shard avec ce groupe|Compartir nave, nombre del lugar y shard con el grupo|Compartilhar nave, nome do local e shard com o grupo|Condividi nave, nome del luogo e shard con il gruppo|Schip, plaatsnaam en shard delen met de groep|Udostępnij grupie statek, nazwę miejsca i shard|Sdílet se skupinou loď, název místa a shard|Gemimi, yer adını ve shard’ı grupla paylaş|Показать группе корабль, название места и шард|Показати групі корабель, назву місця й шард|船、地名、シャードをパーティーに共有|파티와 함선, 지명 및 샤드 공유|与队伍分享飞船、地名和分片|與隊伍分享飛船、地名和分片
+Follow salvage contract|Bergungsauftrag folgen|Suivre le contrat de récupération|Seguir contrato de reciclaje|Seguir contrato de salvamento|Segui contratto di recupero|Bergingscontract volgen|Śledź zlecenie odzysku|Sledovat zakázku na zpracování vraku|Hurda sözleşmesini takip et|Следовать контракту на утилизацию|Стежити за контрактом на утилізацію|サルベージ契約に追従|인양 계약 추적|跟随回收合同|跟隨回收合約
+Salvage controls →|Bergungssteuerung →|Commandes de récupération →|Controles de reciclaje →|Controles de salvamento →|Comandi di recupero →|Bergingsbediening →|Sterowanie odzyskiem →|Ovládání zpracování →|Hurda kontrolleri →|Управление утилизацией →|Керування утилізацією →|サルベージ操作 →|인양 제어 →|回收控制 →|回收控制 →
+Salvage ship|Bergungsschiff|Vaisseau de récupération|Nave de reciclaje|Nave de salvamento|Nave da recupero|Bergingsschip|Statek do odzysku|Zpracovatelská loď|Hurda gemisi|Корабль-утилизатор|Корабель-утилізатор|サルベージ船|인양선|回收船|回收船
+Find a control or binding|Steuerung oder Belegung suchen|Chercher une commande ou touche|Buscar control o tecla|Buscar controle ou tecla|Cerca comando o tasto|Bediening of toets zoeken|Znajdź sterowanie lub klawisz|Hledat ovládání nebo klávesu|Kontrol veya tuş ara|Найти действие или клавишу|Знайти дію або клавішу|操作やキーを検索|동작 또는 키 검색|查找操作或按键|搜尋操作或按鍵
+Greet|Begrüßung|Salutations|Saludos|Saudações|Saluti|Begroeten|Powitania|Pozdravy|Selamla|Приветствия|Привітання|挨拶|인사|问候|問候
+Happy|Fröhlich|Joie|Alegría|Alegria|Gioia|Blij|Radość|Radost|Mutlu|Радость|Радість|喜び|기쁨|开心|開心
+Upset|Verärgert|Colère|Enfado|Irritação|Rabbia|Boos|Złość|Hněv|Kızgın|Гнев|Гнів|怒り|화남|生气|生氣
+Review location|Ort prüfen|Vérifier le lieu|Revisar ubicación|Revisar local|Verifica posizione|Locatie controleren|Sprawdź położenie|Zkontrolovat polohu|Konumu incele|Проверить место|Перевірити місце|位置を確認|위치 확인|检查位置|檢查位置
+Location name|Ortsname|Nom du lieu|Nombre del lugar|Nome do local|Nome del luogo|Locatienaam|Nazwa miejsca|Název místa|Konum adı|Название места|Назва місця|地名|지명|地点名称|地點名稱
+Clear history|Verlauf löschen|Effacer l’historique|Borrar historial|Limpar histórico|Cancella cronologia|Geschiedenis wissen|Wyczyść historię|Vymazat historii|Geçmişi temizle|Очистить историю|Очистити історію|履歴を消去|기록 지우기|清除历史|清除記錄
+Session|Sitzung|Session|Sesión|Sessão|Sessione|Sessie|Sesja|Relace|Oturum|Сеанс|Сеанс|セッション|세션|会话|工作階段
+Pause|Pausieren|Pause|Pausar|Pausar|Pausa|Pauzeren|Wstrzymaj|Pozastavit|Duraklat|Приостановить|Призупинити|一時停止|일시 정지|暂停|暫停
+Resume|Fortsetzen|Reprendre|Reanudar|Retomar|Riprendi|Hervatten|Wznów|Pokračovat|Sürdür|Продолжить|Продовжити|再開|재개|继续|繼續
+Fracture|Aufbrechen|Fracturation|Fractura|Fratura|Frattura|Opbreken|Rozbijanie|Rozbití|Parçalama|Разлом|Розлам|破砕|분쇄|破碎|破碎
+Scrape|Abtragen|Raclage|Raspado|Raspagem|Raschiatura|Schrapen|Zeskrobywanie|Seškrabování|Kazıma|Снятие обшивки|Зняття обшивки|剥離|긁기|刮取|刮取
+Co-pilot|Kopilot|Copilote|Copiloto|Copiloto|Copilota|Copiloot|Drugi pilot|Druhý pilot|Yardımcı pilot|Второй пилот|Другий пілот|副操縦士|부조종사|副驾驶|副駕駛
+Drone|Drohne|Drone|Dron|Drone|Drone|Drone|Dron|Dron|Dron|Дрон|Дрон|ドローン|드론|无人机|無人機
+Front|Vorne|Avant|Frente|Frente|Anteriore|Voor|Przód|Přední|Ön|Спереди|Спереду|前方|전방|前方|前方
+Left|Links|Gauche|Izquierda|Esquerda|Sinistra|Links|Lewa|Levá|Sol|Слева|Ліворуч|左|왼쪽|左|左
+Right|Rechts|Droite|Derecha|Direita|Destra|Rechts|Prawa|Pravá|Sağ|Справа|Праворуч|右|오른쪽|右|右
+Pilot|Pilot|Pilote|Piloto|Piloto|Pilota|Piloot|Pilot|Pilot|Pilot|Пилот|Пілот|操縦士|조종사|驾驶员|駕駛員
+Missiles|Raketen|Missiles|Misiles|Mísseis|Missili|Raketten|Rakiety|Střely|Füzeler|Ракеты|Ракети|ミサイル|미사일|导弹|飛彈
+Module|Modul|Module|Módulo|Módulo|Modulo|Module|Moduł|Modul|Modül|Модуль|Модуль|モジュール|모듈|模块|模組
+Armor|Panzerung|Blindage|Blindaje|Blindagem|Corazza|Pantser|Pancerz|Pancíř|Zırh|Броня|Броня|装甲|장갑|装甲|裝甲
+Cooling|Kühlung|Refroidissement|Refrigeración|Resfriamento|Raffreddamento|Koeling|Chłodzenie|Chlazení|Soğutma|Охлаждение|Охолодження|冷却|냉각|冷却|冷卻
+Burst|Feuerstoß|Rafale|Ráfaga|Rajada|Raffica|Salvo|Seria|Dávka|Seri atış|Очередь|Черга|バースト|점사|爆发|爆發
+Latency|Latenz|Latence|Latencia|Latência|Latenza|Vertraging|Opóźnienie|Odezva|Gecikme|Задержка|Затримка|遅延|지연 시간|延迟|延遲
+Average|Durchschnitt|Moyenne|Promedio|Média|Media|Gemiddeld|Średnia|Průměr|Ortalama|Среднее|Середнє|平均|평균|平均|平均
+Lowest|Minimum|Minimum|Mínimo|Mínimo|Minimo|Laagste|Minimum|Minimum|En düşük|Минимум|Мінімум|最低|최저|最低|最低
+Confirm|Bestätigen|Confirmer|Confirmar|Confirmar|Conferma|Bevestigen|Potwierdź|Potvrdit|Onayla|Подтвердить|Підтвердити|確認|확인|确认|確認
+Approve|Genehmigen|Approuver|Aprobar|Aprovar|Approva|Goedkeuren|Zatwierdź|Schválit|Onayla|Одобрить|Схвалити|承認|승인|批准|核准
+Officers|Offiziere|Officiers|Oficiales|Oficiais|Ufficiali|Officieren|Oficerowie|Důstojníci|Subaylar|Офицеры|Офіцери|士官|장교|军官|軍官
+Organization|Organisation|Organisation|Organización|Organização|Organizzazione|Organisatie|Organizacja|Organizace|Organizasyon|Организация|Організація|組織|조직|组织|組織
+Save layout|Layout speichern|Enregistrer la disposition|Guardar diseño|Salvar layout|Salva disposizione|Indeling opslaan|Zapisz układ|Uložit rozložení|Düzeni kaydet|Сохранить раскладку|Зберегти розкладку|配置を保存|레이아웃 저장|保存布局|儲存版面
+Search all systems, moons and locations|Systeme, Monde und Orte suchen|Rechercher systèmes, lunes et lieux|Buscar sistemas, lunas y lugares|Buscar sistemas, luas e locais|Cerca sistemi, lune e luoghi|Systemen, manen en plaatsen zoeken|Szukaj układów, księżyców i miejsc|Hledat soustavy, měsíce a místa|Sistem, uydu ve konum ara|Поиск систем, спутников и мест|Пошук систем, супутників і місць|星系、衛星、場所を検索|항성계, 위성 및 장소 검색|搜索星系、卫星和地点|搜尋星系、衛星和地點
+My position|Meine Position|Ma position|Mi posición|Minha posição|Posizione attuale|Mijn positie|Moja pozycja|Moje poloha|Konumum|Моя позиция|Моя позиція|現在地|내 위치|我的位置|我的位置
+Focus|Zentrieren|Centrer|Centrar|Centralizar|Centra|Centreren|Wyśrodkuj|Zaměřit|Odaklan|Центрировать|Центрувати|中央に表示|중심 맞춤|居中|置中
+Minor sites|Kleine Orte|Sites mineurs|Sitios menores|Locais menores|Siti minori|Kleine locaties|Małe obiekty|Menší místa|Küçük yerler|Малые объекты|Малі об’єкти|小規模地点|소규모 지점|小型地点|小型地點
+QT target|QT-Ziel|Cible QT|Destino QT|Destino QT|Meta QT|QT-doel|Cel QT|Cíl QT|QT hedefi|Цель QT|Ціль QT|QT目標|QT 목적지|量子目标|量子目標
++ Stop|+ Halt|+ Étape|+ Parada|+ Parada|+ Tappa|+ Stop|+ Postój|+ Zastávka|+ Durak|+ Точка|+ Точка|+ 経由地|+ 경유지|+ 途经点|+ 途經點
+Marker name|Markername|Nom du repère|Nombre del marcador|Nome do marcador|Nome indicatore|Markernaam|Nazwa znacznika|Název značky|İşaret adı|Название метки|Назва мітки|マーカー名|마커 이름|标记名称|標記名稱
+Notes|Notizen|Notes|Notas|Notas|Note|Notities|Notatki|Poznámky|Notlar|Заметки|Нотатки|メモ|메모|备注|備註
+Choose organization…|Organisation wählen…|Choisir une organisation…|Elegir organización…|Escolher organização…|Scegli organizzazione…|Organisatie kiezen…|Wybierz organizację…|Vybrat organizaci…|Organizasyon seç…|Выбрать организацию…|Вибрати організацію…|組織を選択…|조직 선택…|选择组织…|選擇組織…
+Share with organization|Mit Organisation teilen|Partager avec l’organisation|Compartir con la organización|Compartilhar com a organização|Condividi con l’organizzazione|Delen met organisatie|Udostępnij organizacji|Sdílet s organizací|Organizasyonla paylaş|Поделиться с организацией|Поділитися з організацією|組織に共有|조직과 공유|与组织分享|與組織分享
+Refresh every minute this session|Diese Sitzung minütlich aktualisieren|Actualiser chaque minute pour cette session|Actualizar cada minuto en esta sesión|Atualizar a cada minuto nesta sessão|Aggiorna ogni minuto per questa sessione|Deze sessie elke minuut vernieuwen|Odświeżaj co minutę w tej sesji|V této relaci obnovovat každou minutu|Bu oturumda her dakika yenile|Обновлять каждую минуту в этом сеансе|Оновлювати щохвилини в цьому сеансі|このセッション中は毎分更新|이번 세션에서 매분 새로 고침|本次会话每分钟刷新|本次工作階段每分鐘重新整理
+Report selected location|Gewählten Ort melden|Signaler le lieu sélectionné|Informar del lugar seleccionado|Reportar local selecionado|Segnala il luogo selezionato|Gekozen locatie melden|Zgłoś wybrane miejsce|Nahlásit vybrané místo|Seçilen konumu bildir|Сообщить о выбранном месте|Повідомити про вибране місце|選択した場所を報告|선택한 위치 신고|报告所选位置|回報所選位置
+Planets & moons|Planeten und Monde|Planètes et lunes|Planetas y lunas|Planetas e luas|Pianeti e lune|Planeten en manen|Planety i księżyce|Planety a měsíce|Gezegenler ve uydular|Планеты и спутники|Планети й супутники|惑星と衛星|행성과 위성|行星和卫星|行星和衛星
+Landing zones|Landezonen|Zones d’atterrissage|Zonas de aterrizaje|Zonas de pouso|Zone di atterraggio|Landingszones|Strefy lądowania|Přistávací zóny|İniş bölgeleri|Зоны посадки|Зони посадки|着陸地点|착륙 구역|着陆区|降落區
+Jump gates|Sprungtore|Portails de saut|Puertas de salto|Portais de salto|Portali di salto|Sprongpoorten|Bramy skokowe|Skokové brány|Atlama kapıları|Врата перехода|Брами переходу|ジャンプゲート|점프 게이트|跃迁门|跳躍門
+Orbital markers|Orbitalmarker|Repères orbitaux|Marcadores orbitales|Marcadores orbitais|Indicatori orbitali|Orbitale markeringen|Znaczniki orbitalne|Orbitální značky|Yörünge işaretleri|Орбитальные метки|Орбітальні мітки|軌道マーカー|궤도 마커|轨道标记|軌道標記
+Stop guide|Führung beenden|Arrêter le guidage|Detener guía|Parar orientação|Interrompi guida|Begeleiding stoppen|Zakończ prowadzenie|Ukončit navádění|Yönlendirmeyi durdur|Завершить наведение|Зупинити наведення|案内終了|안내 종료|停止引导|停止引導

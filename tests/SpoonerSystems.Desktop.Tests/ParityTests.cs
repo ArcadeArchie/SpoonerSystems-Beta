@@ -7,6 +7,70 @@ namespace SpoonerSystems.Desktop.Tests;
 public partial class DesktopTests
 {
     [Fact]
+    public async Task Chart_editor_moves_a_member_by_selecting_two_cards()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
+        await session.Dispatch(() =>
+        {
+            var window = new MainWindow(null);
+            var org = System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                members = new[] { new { fid = "a", name = "Alpha" }, new { fid = "b", name = "Bravo" } },
+                chart = new { at = 1 }
+            });
+            var editor = window.Preferences.ChartEditor(org);
+            editor.IsExpanded = true;
+            var host = new Window { Width = 900, Height = 620, Content = editor };
+            host.Show();
+            try
+            {
+                Render(host, "org-cards");
+                Button Node(string name) => host.GetVisualDescendants().OfType<Button>()
+                    .Single(b => b.Parent is Canvas && b.Content is TextBlock t && t.Text == name);
+                Click(Node("Bravo"));
+                var pick = host.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content as string == "Pick new leader");
+                pick.IsChecked = true;
+                Click(Node("Alpha"));
+                Render(host, "org-moved");
+                Assert.False(pick.IsChecked);
+                Assert.True(Canvas.GetTop(Node("Bravo")) > Canvas.GetTop(Node("Alpha")));
+                Assert.Contains(host.GetVisualDescendants(), x => x is Avalonia.Controls.Shapes.Line);
+            }
+            finally { host.Close(); window.Close(); }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public void Diagram_centers_parents_and_keeps_disconnected_members_visible()
+    {
+        var parents = new Dictionary<string, string>
+        {
+            ["a"] = "leader",
+            ["b"] = "leader",
+            ["child"] = "a",
+            ["report"] = "orphan",
+            ["orphan"] = "missing",
+            ["cycle"] = "back",
+            ["back"] = "cycle"
+        };
+        var points = DesktopSettings.ChartLayout(["leader", .. parents.Keys], parents);
+        Assert.True(points["report"].Y > points["orphan"].Y);
+        Assert.Equal(8, points.Values.Distinct().Count());
+        Assert.Equal((points["a"].X + points["b"].X) / 2, points["leader"].X);
+        Assert.True(points["child"].Y > points["a"].Y);
+        Assert.True(points["a"].Y > points["leader"].Y);
+    }
+
+    [Fact]
+    public void Party_pins_require_an_online_member_with_a_known_location()
+    {
+        var online = System.Text.Json.JsonSerializer.SerializeToElement(new { state = new { loc = new[] { "Hurston" }, sys = "stanton" } });
+        var offline = System.Text.Json.JsonSerializer.SerializeToElement(new { off = true, state = new { loc = new[] { "Hurston" } } });
+        Assert.Equal("Hurston", NavigationView.PartyLocation(online)?.Name);
+        Assert.Null(NavigationView.PartyLocation(offline));
+    }
+
+    [Fact]
     public void Four_fits_preserve_original_and_share_salvage_ports()
     {
         const string id = "drak_vulture";
@@ -84,7 +148,7 @@ public partial class DesktopTests
         foreach (var lang in Appearance.Languages.Skip(1))
         {
             var words = Appearance.Words(DashboardServer.DistributionDirectory, lang);
-            foreach (var label in new[] { "Hangar", "Deck", "Set active", "Optimize", "Performance", "Shopping list" })
+            foreach (var label in new[] { "Hangar", "Deck", "Set active", "Optimize", "Performance", "Shopping list", "Edit reporting structure", "Pick new leader", "Save chart", "Zoom", "Review location", "Fit 4", "Follow salvage contract", "Inspect ship", "Emotes", "Left · scrape", "Set start", "Import code", "Report selected location", "Refresh every minute this session", "Search all systems, moons and locations" })
                 Assert.False(string.IsNullOrWhiteSpace(words[label]));
         }
     }

@@ -15,13 +15,13 @@ internal sealed partial class DesktopSettings
     private readonly NumericUpDown speed = new() { Minimum = 0, Maximum = 10000, Width = 140 };
     private Button install = null!, pause = null!, stable = null!, dismiss = null!, sendGame = null!;
     private double pollRelease;
-    private bool checking, sending;
+    private bool checking, sending, downloadPaused;
     private string[] pictures = [];
 
     private Control SupportPanel()
     {
         install = Command("Install assets",() => Release("install"),true);
-        pause = Command("Pause",() => Release(pause.Content?.ToString() == "Pause" ? "pause?on=1" : "pause?on=0"));
+        pause = Command("Pause",() => Release(!downloadPaused ? "pause?on=1" : "pause?on=0"));
         stable = Command("Return to stable",() => Release("stable"));
         install.IsVisible = pause.IsVisible = stable.IsVisible = false;
         dismiss = Command("Dismiss",() => Run(pending,async () => { await Request("report/dismiss",new {}); CheckPending(); }));
@@ -31,7 +31,7 @@ internal sealed partial class DesktopSettings
             Row(Command("Check now",() => Release("check")),install,pause,stable,Command("Check beta access",CheckBeta)),betaActions,
             Row(Label("Download limit · Mbps, 0 for unlimited"),speed,Command("Apply",() => Run(release,async () =>
             { await Request("desktop/preferences",new {downloadMbps=speed.Value??0}); release.Text = "Download limit saved."; }))),
-            Label("Asset changes apply on next launch. Use Update-Spooner.ps1 in the private checkout for desktop updates.")),
+            Label("Asset changes apply on next launch. Use Update-Spooner.ps1 with a verified release ZIP or the private checkout for desktop updates.")),
             Card("Diagnostics",Row(pending,dismiss),gameCrash,
                 Row(Command("Save ZIP locally",ExportReport),Command("Refresh",RefreshSupport)),
                 Label("The local ZIP includes raw logs and settings. Review it before sharing."),note,
@@ -160,7 +160,8 @@ internal sealed partial class DesktopSettings
                 bool busy = state is "checking" or "downloading" or "unpacking";
                 if (busy) pollRelease = Environment.TickCount64/1000d + 1;
                 pause.IsVisible = state == "downloading";
-                pause.Content = data.Field("paused").ValueKind == JsonValueKind.True ? "Resume" : "Pause";
+                downloadPaused = data.Field("paused").ValueKind == JsonValueKind.True;
+                pause.Content = Appearance.Translate(downloadPaused ? "Resume" : "Pause");
                 stable.IsVisible = state == "idle" && data.Field("beta").ValueKind == JsonValueKind.True;
                 install.IsVisible = state == "idle" && data.Field("newer").ValueKind == JsonValueKind.True && data.Field("refused").ValueKind != JsonValueKind.True;
                 var size = data.Field("size").Num();
@@ -168,7 +169,7 @@ internal sealed partial class DesktopSettings
                 progress.IsIndeterminate = size <= 0 || !pause.IsVisible;
                 progress.Value = size > 0 ? Math.Clamp(data.Field("got").Num()*100/size,0,100) : 0;
                 release.Text = $"Installed · {data.Str("current")}    Latest · {data.Str("latest")}    "+
-                    (state == "ready" ? "Ready · restart the app" : pause.IsVisible ? $"{pause.Content switch {"Resume"=>"Paused",_=>"Downloading"}} · {data.Str("mb")} MB" : state) +
+                    (state == "ready" ? "Ready · restart the app" : pause.IsVisible ? $"{(downloadPaused ? "Paused" : "Downloading")} · {data.Str("mb")} MB" : state) +
                     (data.Field("refusedAsk").ValueKind == JsonValueKind.True ? " · Invalid beta offer" : " "+data.Str("error"));
                 changeLog.Text = data.Str("notes");
             }
