@@ -92,7 +92,6 @@ internal sealed class OverlaySurface : IDisposable
         var face = new Bitmap(item.Bounds.Width,item.Bounds.Height,PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(face);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         g.ScaleTransform(item.Scale,item.Scale);
         float w = face.Width/item.Scale, h = face.Height/item.Scale;
         var card = item.Card;
@@ -103,10 +102,13 @@ internal sealed class OverlaySurface : IDisposable
         using var bg = new SolidBrush(Color.FromArgb(Math.Clamp(item.Background,0,100)*255/100,4,16,25));
         void Text(string value, float x, float y, float width, float pixels, Brush brush, bool centre = false)
         {
+            if (string.IsNullOrEmpty(value)) return;
             using var font = new Font("Bahnschrift",pixels,FontStyle.Bold,GraphicsUnit.Pixel);
             using var format = new StringFormat { Trimming = StringTrimming.EllipsisCharacter,
                 FormatFlags = StringFormatFlags.NoWrap, Alignment = centre ? StringAlignment.Center : StringAlignment.Near };
-            g.DrawString(value,font,brush,new RectangleF(x,y,width,pixels*1.6f),format);
+            using var path = new GraphicsPath(FillMode.Winding);
+            path.AddString(value,font.FontFamily,(int)font.Style,font.Size,new RectangleF(x,y,width,pixels*1.6f),format);
+            g.FillPath(brush,path);
         }
         if (item.Layer == Layer.Pin)
         {

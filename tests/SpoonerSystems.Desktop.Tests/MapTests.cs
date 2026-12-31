@@ -15,7 +15,7 @@ public partial class DesktopTests
     [Fact]
     public void Map_loads_all_systems_resolves_hierarchies_and_distinguishes_ambiguous_names()
     {
-        Assert.Equal(1552 + 29 * 6, StarAtlas.Places.Length);
+        Assert.Equal(1553 + 29 * 6, StarAtlas.Places.Length);
         Assert.Equal(55, StarAtlas.Drives.Length);
         Assert.Equal(29, StarAtlas.Bodies.Length);
         Assert.All(StarAtlas.Places, p => Assert.True(p.Global(Epoch).Length > 0));

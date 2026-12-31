@@ -18,16 +18,19 @@ internal sealed class VoiceOptions
 
 internal sealed class VoiceAlerts
 {
-    internal sealed record Warning(string Id, string Title, double Gap, bool Once = false);
+    internal sealed record Warning(string Id, string Title, double Gap, bool Once = false, double Quiet = 12);
     internal static readonly Warning[] Warnings = [
         new("oxygen","Low oxygen",4), new("incoming","Incoming missile",3), new("pull","Pull up",2.5),
         new("lock","Missile lock",6), new("terrain","Terrain",10,true), new("radar","Radar lock",10,true),
         new("hull","Hull critical",15), new("shields","Shields down",12), new("danger","Danger reports",10),
+        new("boostout","Boost depleted",30,true,4), new("boost","Low boost",30,true,8),
         new("rrr","Service reminder",3600)
     ];
     private sealed class Timing { public bool Active; public double Next, Gap, Off; }
     private readonly Dictionary<string,Timing> timers = [];
     private bool armed;
+    private enum BoostState { Empty, Ready, Low, Depleted, Recovering }
+    private BoostState boost;
     private string? ship, body, previous;
     private double? ground, low, descent;
     private double last, distance, brake, serviceUntil, dangerUntil;
@@ -78,6 +81,7 @@ internal sealed class VoiceAlerts
             timers.Clear();
             armed = false;
             ship = previous = null;
+            boost = BoostState.Empty;
             ground = low = descent = null;
             serviceUntil = dangerUntil = 0;
             return null;
@@ -92,12 +96,33 @@ internal sealed class VoiceAlerts
             previous = null;
             ground = low = descent = null;
             ship = name;
+            boost = BoostState.Empty;
+            timers.Remove("boost");
+            timers.Remove("boostout");
         }
         bool flying = f?.Landed != true && v?.Qt?.State is not ("traveling" or "cooldown");
         bool power = v?.Power?.GetValueOrDefault("powerplants", true) != false;
         var missile = v?.Ann?.GetValueOrDefault("misl") ?? "";
         static bool Alert(string value) => value.StartsWith("major") || value.StartsWith("minor");
         var active = new HashSet<string>();
+        // Empty tanks on entry are not a depletion event. Charge above 40% to re-arm low boost.
+        if (!power || f?.Landed == true || f?.Boost?.Reserves is not double reserve) boost = BoostState.Empty;
+        else if (reserve > 40) boost = BoostState.Ready;
+        else if (reserve < 1)
+        {
+            if (boost != BoostState.Empty) boost = BoostState.Depleted;
+        }
+        else if (boost == BoostState.Depleted)
+        {
+            if (reserve > 10) boost = BoostState.Recovering;
+        }
+        else if (boost != BoostState.Recovering)
+        {
+            if (reserve >= 5 && boost == BoostState.Empty) boost = BoostState.Ready;
+            if (reserve < 25 && boost == BoostState.Ready) boost = BoostState.Low;
+        }
+        if (boost == BoostState.Low) active.Add("boost");
+        if (boost == BoostState.Depleted) active.Add("boostout");
         if (actor?.Env?.Breathable == false && actor.Vitals?.Oxygen?.Percent < 50) active.Add("oxygen");
         if (Alert(missile)) active.Add(missile == "major_flashing" ? "incoming" : "lock");
         if (v != null && power && flying && v.Ann?.GetValueOrDefault("pwr") != "off" &&
@@ -130,7 +155,7 @@ internal sealed class VoiceAlerts
                 t.Active = false;
                 continue;
             }
-            if (!t.Active && (t.Next == 0 || now - t.Off > (item.Once ? 12 : 2.5)))
+            if (!t.Active && (t.Next == 0 || now - t.Off > (item.Once ? item.Quiet : 2.5)))
             {
                 t.Next = now;
                 t.Gap = item.Gap * pace;

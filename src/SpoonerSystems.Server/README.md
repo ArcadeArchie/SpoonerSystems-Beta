@@ -1,6 +1,6 @@
 # Spooner Systems local C# server
 
-This private C# backend follows Spooner Systems Beta 0.2.11 (00d07e6).
+This private C# backend follows Spooner Systems Beta 0.2.14 assets (f5c704d).
 The [Avalonia desktop](../SpoonerSystems.Desktop/README.md) hosts this
 server in the desktop process on an automatically selected loopback port.
 This ASP.NET Core process serves the bundled web dashboard, JSON and

@@ -61,7 +61,7 @@ public partial class DesktopTests
                 try
                 {
                     window.KeysPage.IsSelected = true;
-                    await Until(() => window.ActionList.ItemCount == 42);
+                    await Until(() => window.ActionList.ItemCount == 72);
                     window.KeyView.SelectedIndex = 1;
                     Assert.Equal(1104, window.ActionList.ItemCount);
                     window.Search.Text = "jump";

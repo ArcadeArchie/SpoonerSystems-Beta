@@ -51,7 +51,7 @@ public partial class DesktopTests
                     foreach (var tab in tabs)
                     {
                         var start = tab.TranslatePoint(default, window)!.Value;
-                        Assert.Equal(first.Y, start.Y);
+                        Assert.True(first.Y == start.Y, $"{width}: {tab.Header} wrapped, total width {tabs.Sum(t => t.Bounds.Width)}");
                         Assert.True(start.X + tab.Bounds.Width <= window.Bounds.Width);
                     }
                 }

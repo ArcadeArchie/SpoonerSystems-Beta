@@ -46,6 +46,41 @@ public sealed partial class NavigationView
         PostDanger.Click += (_,_) => Fetch(true);
         MonitorDanger.IsCheckedChanged += (_,_) => { if (MonitorDanger.IsChecked==true) Fetch(); };
         EncodePoint.Click += (_,_) => MakeCode();
+        ListOrgs.Click += async (_,_) =>
+        {
+            ListOrgs.IsEnabled = false;
+            OrgRecipient.IsVisible = OrgWarning.IsVisible = SendOrgPoint.IsVisible = false;
+            try
+            {
+                var response = await owner.Preferences.relay.Call("org/me",new {});
+                var orgs = response.Rows("orgs").Where(o => o.Str("id") != "")
+                    .Select(o => new DesktopSettings.Contact(o.Str("id"),o.Str("name"))).ToArray();
+                OrgRecipient.ItemsSource = orgs;
+                OrgRecipient.SelectedIndex = -1;
+                OrgRecipient.IsVisible = OrgWarning.IsVisible = SendOrgPoint.IsVisible = orgs.Length > 0;
+                MarkStatus.Text = orgs.Length > 0 ? "Choose an organization to share with." : "No memberships found.";
+            }
+            catch(Exception e) when(NetworkError(e)) { MarkStatus.Text=e.Message; }
+            finally { ListOrgs.IsEnabled = true; }
+        };
+        SendOrgPoint.Click += async (_,_) =>
+        {
+            if (OrgRecipient.SelectedItem is not DesktopSettings.Contact org || selected == null)
+            { MarkStatus.Text = "Select a point and organization first."; return; }
+            if (MakeCode() is not string code) return;
+            SendOrgPoint.IsEnabled = false;
+            try
+            {
+                var result = await owner.Preferences.relay.Call("org/marker",new
+                {
+                    id = org.Id, code, name = string.Concat((MarkerName.Text ?? selected.Name).EnumerateRunes().Take(40)),
+                    place = string.Concat(selected.Context.EnumerateRunes().Take(80))
+                });
+                MarkStatus.Text = (result.Field("again").ValueKind == JsonValueKind.True ? "Already shared with " : "Shared with ") + org.Name;
+            }
+            catch(Exception e) when(NetworkError(e)) { MarkStatus.Text=e.Message; }
+            finally { SendOrgPoint.IsEnabled = true; }
+        };
         DecodePoint.Click += async (_,_) =>
         {
             var code=ShareCode.Text?.Trim()??"";

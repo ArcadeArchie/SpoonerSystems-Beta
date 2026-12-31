@@ -228,6 +228,7 @@ internal sealed partial class DesktopSettings : IDisposable
             tabs.Children.Add(box);
         }
         return Stack(Card("Window and capture",Row(minimize,capture),
+            Check("Lite mode · replace 3D panels with ship and equipment readings",main.Shell.Lite,main.SetLite),
             Check("Select the widest cockpit display on startup",main.Shell.Automatic,v =>
             { main.Shell.Automatic = v; main.SaveShell(); if (v) main.AutoScreen(); }),
             Row(Command("Move to display",() => MainWindow.DisplayMenu(main,pages["Display"].Button)),

@@ -316,6 +316,7 @@ public sealed partial class NavigationView : UserControl
         {
             ShareCode.Text="";
             Recipient.ItemsSource=owner.Preferences.Contacts;
+            OrgRecipient.IsVisible = OrgWarning.IsVisible = SendOrgPoint.IsVisible = false;
         }
         if (!keepDraft)
         {

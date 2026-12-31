@@ -1,7 +1,7 @@
 # Spooner Systems · private Avalonia port
 
-This is a private Windows x64 port based on Spooner Systems 0.2.11
-(`00d07e6`). The Avalonia client hosts the C# server in process.
+This is a private Windows x64 port based on Spooner Systems 0.2.14
+(`f5c704d`). The Avalonia client hosts the C# server in process.
 The original project’s [license](LICENSE) and [third-party notices](THIRD-PARTY.txt)
 remain in this checkout.
 
@@ -47,7 +47,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Spooner.ps1 -Nativ
 - `app/` contains the browser clients. Both listeners map the original
   asset URLs to the shared files. The old `map-js` and `app-fonts` URLs
   use the same files as `app-js` and `fonts`.
-- After changing the bundled map, mining or language modules, run
+- After changing the bundled map, mining, hangar, salvage, wreck or language modules, run
   `dotnet run --file tools/Extract-DashboardData.cs` and rebuild. This
   extracts data without running JavaScript. Keep the generated files
   in Git so the native build works without the browser sources.

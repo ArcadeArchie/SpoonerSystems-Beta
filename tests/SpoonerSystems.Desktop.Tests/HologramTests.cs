@@ -11,7 +11,7 @@ public partial class DesktopTests
     public async Task Holograms_match_variants_decode_compressed_hulls_and_render_different_angles()
     {
         var catalog = HologramCatalog.Shared.Value;
-        Assert.Equal(177, catalog.Choices.Length);
+        Assert.Equal(185, catalog.Choices.Length);
         var frame = JsonSerializer.Deserialize<Snapshot>("""
             {"live":{"vehicle":{"className":"AEGS_Gladius_Pirate"}}}
             """, Json)!;

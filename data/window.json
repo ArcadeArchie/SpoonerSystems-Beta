@@ -1,1 +1,1 @@
-{"mode": "window", "hideFromCapture": false, "bind": "127.0.0.1", "port": 7820, "name": "Spooner Systems"}
+{"monitor":"\\\\.\\DISPLAY2","hideFromCapture":false,"python":"","devTools":false,"port":7820,"name":"Spooner Systems","mode":"window","filled":false,"winX":2757,"winY":106,"winW":1407,"winH":781,"pinned":false,"bind":"127.0.0.1","overlay":true,"overlaySize":"m","scan":false,"spot":false,"wide":"","tall":""}

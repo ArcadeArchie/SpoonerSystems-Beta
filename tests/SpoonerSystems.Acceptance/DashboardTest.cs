@@ -59,7 +59,7 @@ public abstract class DashboardTest : IAsyncLifetime
             var configuration = typeof(DashboardTest).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
             var adapter = Environment.GetEnvironmentVariable("SPOONER_ACCEPTANCE_HOST");
             var exe = string.IsNullOrWhiteSpace(adapter)
-                ? Path.Combine(Repository,"src","SpoonerSystems.Server","bin",configuration,"net10.0","SpoonerSystems.Server.exe")
+                ? Path.Combine(Repository,"src","SpoonerSystems.Server","bin",configuration,"net10.0",OperatingSystem.IsWindows() ? "SpoonerSystems.Server.exe" : "SpoonerSystems.Server")
                 : Path.GetFullPath(adapter);
             return new ProcessStartInfo(exe) { WorkingDirectory = workspace.FullName };
         }

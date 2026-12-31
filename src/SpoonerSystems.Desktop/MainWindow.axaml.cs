@@ -56,6 +56,9 @@ public sealed partial class MainWindow : Window
         {
             if (e.Source != Pages) return;
             Preferences.PageChanged();
+            if (HangarPage.IsSelected) HangarPage.Content ??= BuildHangar();
+            if (SalvagePage.IsSelected) SalvagePage.Content ??= BuildSalvage();
+            if (DeckPage.IsSelected) RefreshDeck();
             if (!CustomPage.IsSelected) ClosePageTools(this, e);
             if (FlightPage.IsSelected || CustomPage.IsSelected || FootPage.IsSelected || GroundPage.IsSelected || MfdPage.IsSelected)
             {
@@ -73,6 +76,8 @@ public sealed partial class MainWindow : Window
         ShowSnapshot(latest);
         EnableSettings();
     }
+
+    private void MinimizeDashboard(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void RememberBounds()
     {

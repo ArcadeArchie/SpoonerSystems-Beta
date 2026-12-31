@@ -10,6 +10,7 @@ namespace SpoonerSystems.Desktop;
 internal sealed class ShellOptions
 {
     public bool Automatic { get; set; }
+    public bool Lite { get; set; }
     public bool Exclude { get; set; }
     public bool ToTray { get; set; }
     public bool Mirror { get; set; }

@@ -118,7 +118,9 @@ internal static class DashboardAssets
                 {
                     var script = File.ReadAllText(path);
                     return Results.Content(script.Replace("W({type:\"overlay\"", "spoonerNotice({type:\"overlay\"")
-                        .Replace("W({type:\"overlay-done\"", "spoonerNotice({type:\"overlay-done\"") + """
+                        .Replace("W({type:\"overlay-done\"", "spoonerNotice({type:\"overlay-done\"")
+                        .Replace("$({type:\"overlay\"", "spoonerNotice({type:\"overlay\"")
+                        .Replace("$({type:\"overlay-done\"", "spoonerNotice({type:\"overlay-done\"") + """
 
                         function spoonerNotice(e) {
                           fetch('/api/desktop/overlay',{method:'POST',headers:{'Content-Type':'application/json'},

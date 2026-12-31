@@ -6,20 +6,22 @@ using System.Text.RegularExpressions;
 var source = Path.Combine("app","app-js");
 var tables = Directory.CreateDirectory("resources/tables").FullName;
 var languages = Directory.CreateDirectory("resources/languages").FullName;
-foreach (var name in new[] {"map_data","mining_data","break_data"})
+foreach (var name in new[] {"map_data","mining_data","break_data","hangar_data","salvage_data","wreck_data"})
 {
-    var data = File.ReadAllText(Path.Combine(source,name + ".js")).Trim();
+    bool shipData = name is "hangar_data" or "salvage_data" or "wreck_data";
+    var data = File.ReadAllText(Path.Combine(shipData ? "app/js" : source,name + ".js")).Trim();
     const string prefix = "export const ";
     if (!data.StartsWith(prefix,StringComparison.Ordinal)) throw new JsonException(name);
     // Drop the browser-only map extension that reads localStorage.
     int end = data.IndexOf(";try{",StringComparison.Ordinal);
     data = "{" + data[prefix.Length..(end < 0 ? data.Length : end)].TrimEnd(';') + "}";
-    data = Regex.Replace(data, """ "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*' | `[^`]*` | (?<key>\w+)[:=] | (?<!\d)(?<dot>\.)(?=\d) """,
-        m => m.Groups["key"].Success ? "\"" + m.Groups["key"].Value + "\":" :
+    data = Regex.Replace(data, """ "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*' | `[^`]*` | !(?<bool>[01]) | (?<key>\w+)[:=] | (?<!\d)(?<dot>\.)(?=\d) """,
+        m => m.Groups["bool"].Success ? (m.Groups["bool"].Value == "0" ? "true" : "false") :
+             m.Groups["key"].Success ? "\"" + m.Groups["key"].Value + "\":" :
              m.Groups["dot"].Success ? "0." : m.Value[0] == '"' ? m.Value :
              "\"" + JsonEncodedText.Encode(m.Value[1..^1].Replace("\\'", "'")) + "\"", RegexOptions.IgnorePatternWhitespace);
     using var document = JsonDocument.Parse(data);
-    File.WriteAllText(Path.Combine(tables,name + ".json"),document.RootElement.GetRawText() + "\n");
+    File.WriteAllText(Path.Combine(tables,name + ".json"),(shipData ? document.RootElement.EnumerateObject().First().Value : document.RootElement).GetRawText() + "\n");
 }
 
 foreach (var file in Directory.EnumerateFiles(source,"lang_*.js").Append(Path.Combine(source,"i18n_table.js")))

@@ -73,6 +73,10 @@
               </WrapPanel>
               <ComboBox Name="Recipient" PlaceholderText="Friend" HorizontalAlignment="Stretch"/>
               <Button Name="SendPoint" Content="Send marker to friend"/>
+              <Button Name="ListOrgs" Content="Choose organization…"/>
+              <ComboBox Name="OrgRecipient" IsVisible="False" PlaceholderText="Organization" HorizontalAlignment="Stretch"/>
+              <TextBlock Name="OrgWarning" Classes="muted" TextWrapping="Wrap" IsVisible="False" Text="The marker and note will appear in the organization log and may also be posted to its Discord."/>
+              <Button Name="SendOrgPoint" IsVisible="False" Content="Share with organization"/>
             </StackPanel>
           </ScrollViewer>
           <ScrollViewer Grid.RowSpan="2" Name="Hazards" IsVisible="False">

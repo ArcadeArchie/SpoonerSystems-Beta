@@ -11,7 +11,7 @@ $target = Join-Path $Destination ("{0}-{1}-win-x64-{2}" -f $edition,$version,(Ge
 if (Test-Path -LiteralPath $target) { throw "Output folder already exists at $target" }
 $output = (New-Item -ItemType Directory -Path $target).FullName
 $project = Join-Path $PSScriptRoot 'src\SpoonerSystems.Desktop\SpoonerSystems.Desktop.csproj'
-dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $output
+dotnet publish $project -c Release -r win-x64 --self-contained true -p:EnableWindowsTargeting=true -p:DebugType=None -p:DebugSymbols=false -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed' }
 
 # Browser clients and native resources have separate roots.
@@ -29,6 +29,8 @@ foreach ($name in @('telemetry_schema.bin','contract_rewards.json','game_actions
 }
 foreach ($file in @('SpoonerSystems.Desktop.exe','coreclr.dll','resources\voice\daniel\oxygen.mp3',
                     'resources\pilot\pilot.glb','resources\languages\i18n_table.txt','resources\tables\map_data.json',
+                    'resources\tables\hangar_data.json','resources\tables\salvage_data.json','resources\tables\wreck_data.json',
+                    'resources\voice\daniel\boost.mp3','resources\voice\daniel\boostout.mp3',
                     'models\holo','keybinds\LIVE.json','server\telemetry_schema.bin','LogData\blueprints.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $output $file))) { throw "Missing $file" }
 }

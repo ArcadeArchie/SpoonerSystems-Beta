@@ -20,6 +20,7 @@
                         ToolTip.Tip="Switch between Flight, On Foot and Ground when your activity changes."/>
           <ToggleButton Name="Pin" Classes="tool" Content="ALWAYS ON TOP" Click="TogglePin"/>
           <Button Name="Displays" Classes="tool" Content="DISPLAYS" Click="ChooseDisplay"/>
+          <Button Width="34" Padding="0" Content="−" Click="MinimizeDashboard" ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize"/>
           <Button Name="Expand" Width="34" Padding="0" Click="ToggleFullscreen" ToolTip.Tip="Toggle full screen (F11)" AutomationProperties.Name="Toggle full screen">
             <PathIcon Width="16" Height="16" Data="M0,0 H7 V2 H2 V7 H0 Z M11,0 H18 V7 H16 V2 H11 Z M0,11 H2 V16 H7 V18 H0 Z M16,11 H18 V18 H11 V16 H16 Z"/>
           </Button>
@@ -381,6 +382,9 @@
       <TabItem Name="BlueprintPage" Header="Blueprints"><local:BlueprintView Name="Recipes"/></TabItem>
       <TabItem Name="MiningPage" Header="Mining"><local:MiningView Name="Mining"/></TabItem>
       <TabItem Name="MapPage" Header="Map"><local:NavigationView Name="Navigation"/></TabItem>
+      <TabItem Name="HangarPage" Header="Hangar"/>
+      <TabItem Name="SalvagePage" Header="Salvage"/>
+      <TabItem Name="DeckPage" Header="Deck"/>
     </TabControl>
     <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{x:Static local:DashboardTheme.Line}" Padding="14,3">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">

@@ -58,7 +58,7 @@ public partial class DesktopTests
                 try
                 {
                     window.Pages.SelectedIndex = 3;
-                    await Until(() => window.ActionList.ItemCount == 42);
+                    await Until(() => window.ActionList.ItemCount == 72);
                     window.Conflicts.IsChecked = true;
                     Click(window.Conflicts);
                     Assert.Equal(2, window.ActionList.ItemCount);

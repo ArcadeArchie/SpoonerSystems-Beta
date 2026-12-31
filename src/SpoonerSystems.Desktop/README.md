@@ -1,6 +1,6 @@
 # Spooner Systems desktop
 
-This private Avalonia desktop client uses the 0.2.11 data and the in-process
+This private Avalonia desktop client uses the 0.2.14 data and the in-process
 C# server. Its window preferences are independent of the old launcher.
 
 ## Start
@@ -496,3 +496,34 @@ dotnet test tests/SpoonerSystems.Desktop.Tests -c Release
 The desktop tests use Avalonia Headless and Skia, synthetic readings, a
 temporary game log and an isolated in-process server. Set
 `SPOONER_TEST_SCREENSHOTS` to an existing directory to save test renders.
+
+## Changes from 0.2.12 through 0.2.14
+
+- **0.2.12** introduced Hangar, Salvage and Deck, additional vehicle geometry,
+  salvage controls and the UEES Flyssa crash site. Hangar saves a local plan
+  per ship. Choose components by slot to compare shield capacity and burst
+  damage. Restore stock clears only the selected ship’s plan.
+- **0.2.13** updated the browser Deck, beacon handling, map and danger layers.
+  The standard package includes the upstream browser changes.
+- **0.2.14** added wreck estimates, boost calls, organization charts and goals,
+  marker sharing, Lite mode and a minimize button. The overlay renderer uses
+  glyph outlines to keep small text legible.
+
+Select your salvage ship and wreck to estimate RMC, construction material and
+depot trips. The estimates use the whole wreck and stock heads. Use **Salvage
+controls** to filter Deck. Deck sends dashboard actions through the active
+Keybinds profile. Favorite actions in Keybinds also appear first on Deck.
+
+Under **Systems → Display**, Lite mode replaces 3D instrument panels with ship
+status and equipment readings and hides the Hangar model. The navigation map
+is unchanged. Low boost and depletion can be muted individually in voice settings.
+
+**Org** shows reporting lines, team goals and personal rank progress when the
+service supplies them. In the map marker editor, choose an organization and
+explicitly share the marker to post it in the organization log. Configured
+Discord integrations may relay that post. The native client does not
+automatically share contract totals.
+
+The browser client in the standard package retains the more extensive loadout
+tools, emote deck, graphical organization editor, goal administration and
+Discord configuration. Native Hangar plans are separate from browser storage.

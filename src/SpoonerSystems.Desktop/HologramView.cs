@@ -72,6 +72,15 @@ internal sealed class HologramView : Grid
         Canvas.SetModel(null);
     }
 
+    internal void Inspect(string id)
+    {
+        changing = true;
+        Selector.ItemsSource = new ShipChoice[] { new(id,id) };
+        Selector.SelectedIndex = 0;
+        changing = false;
+        Refresh();
+    }
+
     internal void Update(bool showPilot, Snapshot frame)
     {
         latest = frame;
@@ -122,7 +131,7 @@ internal sealed class HologramView : Grid
         {
             var catalog = await Task.Run(() => HologramCatalog.Shared.Value, request.Token);
             if (request.IsCancellationRequested) return;
-            if (!pilot && Selector.ItemCount == 1 && catalog.Choices.Length != 0)
+            if (!pilot && Selector.IsVisible && Selector.ItemCount == 1 && catalog.Choices.Length != 0)
             {
                 changing = true;
                 Selector.ItemsSource = (ShipChoice[])[new("", "Follow vehicle"), ..catalog.Choices];

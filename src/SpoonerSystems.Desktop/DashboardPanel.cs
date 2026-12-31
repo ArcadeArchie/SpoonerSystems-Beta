@@ -185,7 +185,7 @@ internal sealed class DashboardPanel : Grid
             Picker.SelectedIndex = Screens.Keys.ToList().IndexOf(current);
             syncing = false;
         }
-        if (Screen is "hull3d" or "pilot3d")
+        if (!owner.Shell.Lite && Screen is ("hull3d" or "pilot3d"))
         {
             if (Hologram == null)
             {
@@ -204,7 +204,7 @@ internal sealed class DashboardPanel : Grid
             Hologram.IsVisible = false;
             scroll.IsVisible = true;
         }
-        var card = data.Instrument(Screen);
+        var card = data.Instrument(Screen switch { "hull3d" => "self", "pilot3d" => "kit", _ => Screen });
         headline.Text = card.Headline;
         headline.Foreground = ColorFor(card.Tone);
         ToolTip.SetTip(headline, card.Headline);

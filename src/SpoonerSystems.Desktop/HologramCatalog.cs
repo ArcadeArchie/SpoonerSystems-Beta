@@ -51,12 +51,17 @@ internal sealed class HologramCatalog
         packs = Table<float[]>(Path.Combine(pilotRoot,"backpack_at.json"));
         hooks = Table<float[]>(Path.Combine(pilotRoot,"hook_at.json"));
         gear = Table<Dictionary<string,float[]>>(Path.Combine(pilotRoot,"gear_at.json"));
-        Choices = ships.Keys.Order().Select(id => new ShipChoice(id, id.Replace('_',' ').ToUpperInvariant())).ToArray();
+        Choices = ships.Keys.Where(id => !id.StartsWith("salvage_head_", StringComparison.OrdinalIgnoreCase)).Order().Select(id => new ShipChoice(id, id.Replace('_',' ').ToUpperInvariant())).ToArray();
     }
 
     internal string? Match(Vehicle? vehicle)
     {
-        foreach (var name in new[] { vehicle?.ClassName, vehicle?.Name })
+        return MatchNames(vehicle?.ClassName, vehicle?.Name);
+    }
+
+    private string? MatchNames(params string?[] names)
+    {
+        foreach (var name in names)
         {
             if (string.IsNullOrWhiteSpace(name)) continue;
             var id = shipNames.GetValueOrDefault(name.Trim(), name.Trim()).ToLowerInvariant().Replace(' ', '_');
@@ -92,8 +97,10 @@ internal sealed class HologramCatalog
                 if (pilot) return Pilot(frame, choice, token);
                 var vehicle = frame.Live?.Vehicle;
                 var id = choice == "" ? Match(vehicle) : choice;
+                if (id != null && !ships.ContainsKey(id))
+                    id = MatchNames(id);
                 if (id == null || !ships.TryGetValue(id, out var file))
-                    return new HologramModel(vehicle == null ? "Choose a ship to inspect" : "No matching hull", [], []);
+                    return new HologramModel(vehicle == null && choice == "" ? "Choose a ship to inspect" : "No matching hull", [], []);
                 return new HologramModel(id.Replace('_',' ').ToUpperInvariant(),
                     [new(Load(file, 85000), Matrix4x4.Identity, Surface.Hull)], []);
             }, token).ConfigureAwait(false);
