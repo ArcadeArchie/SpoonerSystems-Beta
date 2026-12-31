@@ -105,7 +105,7 @@ internal sealed partial class DesktopSettings : IDisposable
     internal void PageChanged()
     {
         if (!main.SystemsPage.IsSelected || !connected) return;
-        if (selected == "Devices") RefreshDevices();
+        if (selected == "Devices" && browserEnabled) RefreshDevices();
         if (selected == "Setup") RefreshPaths();
         if (selected == "Support") RefreshSupport();
     }
@@ -114,7 +114,7 @@ internal sealed partial class DesktopSettings : IDisposable
     {
         connected = true;
         main.ShowService.IsCheckedChanged += (_,_) => SyncVoice();
-        if (Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND") != null) SyncVoice();
+        if (browserEnabled && Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND") != null) SyncVoice();
         PageChanged();
         CheckPending();
     }

@@ -91,7 +91,8 @@ internal static class DashboardAssets
             return Results.Content(page,"text/html; charset=utf-8");
         });
         api.MapGet("/who", () => new { app = "spooner", root = options.Root, pid = Environment.ProcessId,
-            page = File.Exists(Path.Combine(options.Distribution, "app", "index.html")) });
+            page = options.BrowserEnabled && File.Exists(Path.Combine(options.Distribution, "app", "index.html")) });
+        if (!options.BrowserEnabled) return;
         app.MapGet("/stream", () => Results.Content(
             "<!doctype html><meta charset=utf-8><title>Spooner Systems</title><body>SPOONER // SYSTEMS &nbsp; THE STREAM VIEW HAS BEEN REMOVED</body>",
             "text/html; charset=utf-8"));

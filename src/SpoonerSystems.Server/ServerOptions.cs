@@ -9,6 +9,8 @@ namespace SpoonerSystems.Server
         public string Bundled { get; } = Test ? Root : FindDistribution(Root);
         public string? Update { get; } = ReleasePackage.Active(Root);
         public string Distribution => Update ?? Bundled;
+        // A shared asset update must not turn a native-only install into a browser host.
+        public bool BrowserEnabled => Test || File.Exists(Path.Combine(Bundled,"app","index.html"));
         public string? Release => File.Exists(Path.Combine(Distribution, "VERSION"))
             ? File.ReadAllText(Path.Combine(Distribution, "VERSION")).Trim() : null;
 

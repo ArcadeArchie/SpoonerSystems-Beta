@@ -110,7 +110,8 @@ public sealed partial class MainWindow : Window
             token.ThrowIfCancellationRequested();
             Feeds.BaseAddress = client.BaseAddress;
             Preferences.Connected();
-            SocialWeb.IsEnabled = Web.IsEnabled = true;
+            SocialWeb.IsVisible = Web.IsVisible = SocialWeb.IsEnabled = Web.IsEnabled =
+                Server.DashboardServer.BrowserEnabled;
             await RefreshLinkAsync();
             while (!token.IsCancellationRequested)
             {

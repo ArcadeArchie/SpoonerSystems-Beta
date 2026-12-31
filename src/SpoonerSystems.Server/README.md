@@ -35,7 +35,7 @@ Set any of these environment variables before starting the process.
 | --- | --- |
 | `SPOONER_PORT` | HTTP port 7821. Use 0 for an available port. |
 | `SPOONER_ROOT` | Defaults to `%LOCALAPPDATA%\SpoonerSystems.Port`. Saves are under its `data` subdirectory. Use a separate directory for the port. |
-| `SPOONER_DISTRIBUTION` | Directory containing `app`, `models` and `server`. By default the server searches parent directories of the save location, executable and working directory. |
+| `SPOONER_DISTRIBUTION` | Directory containing `resources`, `models`, `server` and optionally `app`. The original signed layout is also supported. By default the server searches parent directories of the save location, executable and working directory. |
 | `SPOONER_AUTO_UPDATE` | Set to 1 to check at startup and every two hours. Scheduled downloads honor the dashboard's `autoUpdate` setting. Manual checks and installs are always available. |
 | `SPOONER_RELAY` | Report and guest beta service. Defaults to `https://party.citizenspooner.com`. |
 | `SPOONER_UPDATE_REPO` | Release repository, default `citizenspooner/SpoonerSystems-Beta`. The app uses the GitHub releases API, with a raw VERSION fallback. |
@@ -67,6 +67,9 @@ An empty `POST /api/telemetry/old-lines` repeats this cleanup manually.
 Edits back up nonempty configurations as `USER.cfg.before-spooner-*`.
 
 ## Remote devices and mirroring
+
+The standard package includes the browser clients under `app`. Native-only
+packages leave the device listener disabled and keep the local mirror available.
 
 Set `SPOONER_SOCIAL_BIND` to this PC's LAN address and a dedicated port
 before starting the server. Use a trusted network because the connection

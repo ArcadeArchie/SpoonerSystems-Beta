@@ -12,6 +12,7 @@ internal sealed record DeviceRequest(string Id,string Action,int Hold = 60,bool?
 
 internal sealed partial class DesktopSettings
 {
+    private readonly bool browserEnabled = Server.DashboardServer.BrowserEnabled;
     private readonly TextBlock deviceState = Label("Waiting for the local server");
     private readonly TextBlock pairCode = Label("", "section");
     private readonly StackPanel devices = Stack();
@@ -42,6 +43,12 @@ internal sealed partial class DesktopSettings
 
     private Control DevicePanel()
     {
+        var mirror = Card("Local mirror",Check("Share the visible instrument board on this PC",main.Shell.Mirror,v =>
+            { main.Shell.Mirror = v; main.SaveShell(); nextFrame = 0; }),
+            Label("The mirror can show location and contract information. Switching away from an instrument board pauses sharing."),
+            Command("Open mirror",() => { if (Client.BaseAddress != null) main.OpenLocal(new Uri(Client.BaseAddress,"desktop-mirror").AbsoluteUri); }));
+        if (!browserEnabled)
+            return Stack(Card("Native-only package", Label("Pairing requires the standard package with browser clients.")),mirror);
         string[] addresses = [];
         try { addresses = PrivateAddresses(); }
         catch (NetworkInformationException) { }
@@ -64,11 +71,7 @@ internal sealed partial class DesktopSettings
             Card("Pair a display",Label("Scan the address and enter the one-time code on the other device. New devices start in view-only mode."),
                 Row(Command("Enable and show code",() => RefreshDevices(new {on=true,code=true},true),true),
                     Command("Turn off",() => RefreshDevices(new {on=false})),Command("Refresh",() => RefreshDevices())),
-                deviceState,Row(image,pairCode),devices,activity),
-            Card("Local mirror",Check("Share the visible instrument board on this PC",main.Shell.Mirror,v =>
-                { main.Shell.Mirror = v; main.SaveShell(); nextFrame = 0; }),
-                Label("The mirror can show location and contract information. Switching away from an instrument board pauses sharing."),
-                Command("Open mirror",() => { if (Client.BaseAddress != null) main.OpenLocal(new Uri(Client.BaseAddress,"desktop-mirror").AbsoluteUri); })));
+                deviceState,Row(image,pairCode),devices,activity),mirror);
     }
 
     private void RefreshDevices(object? body = null, bool wantsCode = false)
@@ -124,13 +127,13 @@ internal sealed partial class DesktopSettings
     private void SyncVoice() => syncAt = Environment.TickCount64 / 1000d + .2;
     private void DeviceTick(Snapshot snapshot,double now,bool preview,bool service)
     {
-        if (selected == "Devices" && main.SystemsPage.IsSelected && now >= nextDevice)
+        if (browserEnabled && selected == "Devices" && main.SystemsPage.IsSelected && now >= nextDevice)
         {
             nextDevice = now + 2;
             RefreshDevices();
         }
-        if (service) Run(activity,async () => await Request("remote",new {rrr=true}));
-        if (syncAt > 0 && now >= syncAt)
+        if (browserEnabled && service) Run(activity,async () => await Request("remote",new {rrr=true}));
+        if (browserEnabled && syncAt > 0 && now >= syncAt)
         {
             syncAt = 0;
             Run(activity,async () => await Request("desktop/preferences",new {

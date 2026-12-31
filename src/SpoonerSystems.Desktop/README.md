@@ -29,6 +29,8 @@ Copy the entire timestamped folder under `src/SpoonerSystems.Desktop/bin/standal
 and launch `SpoonerSystems.Desktop.exe`. This includes the .NET runtime,
 the web dashboard, models, voices and lookup tables. It excludes Python,
 legacy launchers and personal saves. Each publish creates a fresh folder.
+Append `-NativeOnly` to omit the browser dashboard and device pairing.
+The local instrument mirror is provided by the C# server in either package.
 
 ## Using the app
 

@@ -24,6 +24,7 @@ internal sealed partial class SocialRelay(ServerOptions options)
         if (options.Test)
             return int.TryParse(Environment.GetEnvironmentVariable("SPOONER_TEST_SOCIAL_PORT"), out int port) && port > 0
                 ? new(IPAddress.Loopback, port) : null;
+        if (!options.BrowserEnabled) return null;
         var bind = Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND");
         if (string.IsNullOrEmpty(bind)) return null;
         if (!IPEndPoint.TryParse(bind, out var ep) || !Private(ep.Address) || ep.Port == 0 || ep.Port == options.Port)

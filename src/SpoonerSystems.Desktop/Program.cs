@@ -61,7 +61,7 @@ internal sealed class DesktopHost
 
     public Task<Uri> StartAsync() => startup ??= Task.Run(async () =>
     {
-        if (Environment.GetEnvironmentVariable("SPOONER_TEST_ROOT") == null &&
+        if (DashboardServer.BrowserEnabled && Environment.GetEnvironmentVariable("SPOONER_TEST_ROOT") == null &&
             Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND") == null)
             DesktopSettings.ConfigureListener();
         server = DashboardServer.CreateForDesktop(message => Notification?.Invoke(message));

@@ -7,6 +7,7 @@ namespace SpoonerSystems.Server;
 public static class DashboardServer
 {
     public static string DistributionDirectory => ServerOptions.Load().Distribution;
+    public static bool BrowserEnabled => ServerOptions.Load().BrowserEnabled;
 
     // Signed upstream updates still ship resources under the original app tree.
     public static string ResourcesFor(string distribution)
