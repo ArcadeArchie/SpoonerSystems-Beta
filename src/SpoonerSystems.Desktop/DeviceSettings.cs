@@ -68,6 +68,11 @@ internal sealed partial class DesktopSettings
             pick.IsEnabled = save.IsEnabled = false;
         }
         return Stack(Card("Private network",plan,Row(pick,save)),
+            Card("Dashboard synchronization",
+                Check("Sync with the open web dashboard instead of Avalonia",main.Shell.SyncWeb, value =>
+                { main.Shell.SyncWeb=value; main.SaveShell(); ChoosePublisher(); }),
+                Label("Paired devices see shared tabs, favorites, appearance, mining targets and cargo. Allow controls to edit them and rearrange desktop panels. Appearance changes apply after restart."),
+                Command("Restore desktop layouts changed by a device (24 h)",main.RestoreDeviceLayouts)),
             Card("Pair a display",Label(Appearance.Translate("Scan the address and enter the one-time code on the other device. New devices start in view-only mode.")),
                 Row(Command("Enable and show code",() => RefreshDevices(new {on=true,code=true},true),true),
                     Command("Turn off",() => RefreshDevices(new {on=false})),Command("Refresh",() => RefreshDevices())),
@@ -107,16 +112,18 @@ internal sealed partial class DesktopSettings
                 image.IsVisible = code != "";
                 pairCode.Text = code.Length == 8 ? $"{code[..4]}  {code[4..]}     ·     {state.Str("left")} s" : "";
                 var list = state.Field("devices");
-                var key = string.Join('|',list.Rows().Select(d=>d.Str("id")+d.Str("ctrl")));
+                var key = string.Join('|',list.Rows().Select(d=>d.Str("id")+d.Str("ctrl")+d.Str("swap")));
                 if (key == deviceList) return;
                 deviceList = key;
                 devices.Children.Clear();
                 foreach (var d in list.Rows())
                 {
                     var id = d.Str("id");
+                    var swap = d.Field("swap").ValueKind == JsonValueKind.True;
                     var allowed = d.Field("ctrl").ValueKind == JsonValueKind.True;
                     devices.Children.Add(Row(Label(d.Str("name")+Appearance.Translate(" · paired ")+OperationData.Stamp(d.Field("added").Num())),
                         Command(allowed ? "Revoke controls" : "Allow controls",() => RefreshDevices(new { device=id,ctrl=!allowed })),
+                        Command(swap ? "Auto switch on" : "Auto switch off",() => RefreshDevices(new {device=id,swap=!swap})),
                         Command("Remove",() => RefreshDevices(new {remove=id}))));
                 }
             }
@@ -127,6 +134,7 @@ internal sealed partial class DesktopSettings
     private void SyncVoice() => syncAt = Environment.TickCount64 / 1000d + .2;
     private void DeviceTick(Snapshot snapshot,double now,bool service)
     {
+        if (browserEnabled && snapshot.Paired && !main.Shell.SyncWeb) SyncDashboard(snapshot,now);
         if (browserEnabled && selected == "Devices" && main.SystemsPage.IsSelected && now >= nextDevice)
         {
             nextDevice = now + 2;
@@ -160,6 +168,10 @@ internal sealed partial class DesktopSettings
                         };
                         if (box == null) why = "Unknown alert";
                         else { box.IsChecked = on; SyncVoice(); }
+                    }
+                    else if (key.Action is "#mark" or "#miss" or "#check")
+                    {
+                        why = await main.RequestLocation();
                     }
                     else if (snapshot.Live == null) why = "Live game required";
                     else

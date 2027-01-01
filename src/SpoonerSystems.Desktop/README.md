@@ -1,6 +1,6 @@
 # Spooner Systems desktop
 
-This private Avalonia desktop client uses the 0.2.14 data and the in-process
+This private Avalonia desktop client uses the 0.2.16 data and the in-process
 C# server. Its window preferences are independent of the old launcher.
 
 ## Start
@@ -38,6 +38,14 @@ The local instrument mirror is provided by the C# server in either package.
   shields, pilot vitals and navigation. Scroll down for G-load, boost,
   landing clearance, quantum travel, controls, power, weapons, threat
   indicators, countermeasures, shield faces and active contracts.
+- **Ship wheel** on Flight and Ground and **Emotes** on On Foot group
+  actions by category. Pinned controls have an amber border. Press Escape
+  to close the wheel. The footer tracks total time with live telemetry.
+- Use the landing button at the left of the dashboard to open the landing
+  instruments. You can pop them out or add the panel to a layout. Under
+  **Systems → Display**, choose which tabs show the button and whether the
+  drawer opens with gear deployment. A drawer opened by gear closes five
+  seconds after touchdown. The view uses telemetry for its diagram.
 - **On Foot** shows health, oxygen, nutrition, hydration, body temperature,
   pulse, atmospheric conditions, suit warnings, jurisdiction, injuries,
   equipment, contracts and recent events.
@@ -52,6 +60,9 @@ The local instrument mirror is provided by the C# server in either package.
   **All actions** lists the full game catalogue for the selected build.
   **Controllers** monitors live inputs. **Profiles** manages XML layouts.
   Without a local game build the editor shows the packaged defaults.
+  Choose an input slot in **All actions**, click **Press to find** and use
+  the control to filter by the exact binding. Keyboard and mouse bindings
+  light up when held. The controller monitor lists matching actions.
 - **Contracts** shows tracked progress, deadlines and Game.log objectives.
   Search by giver, objective or reward, filter by category, or pin jobs.
   Expand rewards and waypoints to see item choices, blueprint pools and
@@ -86,6 +97,10 @@ Star Citizen is running.
 
 ## Systems
 
+Use **Find a setting** to jump to a matching control. On **Display**, click
+a numbered monitor to move the dashboard. **Identify screens** briefly
+shows the corresponding number on each physical display.
+
 - **Setup** runs the first-launch guide and discovers game folders. Choose
   the old installation's **data** folder to import individual marker,
   blueprint, command usage and voice preference files. Existing saves
@@ -109,6 +124,15 @@ Star Citizen is running.
   Use a trusted network because traffic is plain HTTP. Devices start
   read-only. Grant controls individually. The keyboard fallback requires
   the local game in the foreground. Remove a device to revoke pairing.
+  Open **PC** on the paired dashboard to see the last selected desktop
+  layout and up to 200 cargo jobs. With controls enabled, you can rearrange
+  and resize panels, adjust accents, switch tabs and pick up or deliver
+  cargo. The first layout backup remains available for 24 hours under
+  **Systems → Devices**. Finish local layout editing before making changes
+  from a device. Native sync also shares favorites, mining targets, language
+  and colors. Restart the desktop after appearance changes.
+  For browser layouts and browser-specific lists, choose **Sync with the
+  open web dashboard instead of Avalonia** and leave that dashboard open.
   **Open mirror** opens a separate loopback-only browser view. An enabled
   mirror can include location and contracts. It pauses outside visible
   instrument tabs and clears the last image after three seconds.
@@ -204,6 +228,10 @@ removes the entry. The app stores the diary, cargo and pins separately in
 These files are independent of browser storage.
 
 ## Blueprint progress
+
+Use the type and size filters to narrow the results. For recipes with
+quality effects, move the material quality slider to preview the combined
+stat changes.
 
 Search by material, maker or item. **Refresh** rereads LIVE blueprint
 receipts. A manual ownership choice takes precedence over receipts and

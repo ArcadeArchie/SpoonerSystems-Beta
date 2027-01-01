@@ -26,7 +26,8 @@ public sealed partial class MainWindow
     private bool loadingKeys, writingKeys, sendingKeys, recording, staged;
     private string? candidate;
     private readonly List<string> modifiers = [];
-    private bool soloModifier;
+    private bool soloModifier, finding;
+    private string? exactInput;
     private List<string> favorites = ["v_lights", "v_toggle_landing_system", "v_vtol_toggle", "v_flightready"];
     private string? FavoritesPath => settingsPath == null ? null : Path.ChangeExtension(settingsPath, "favorites.json");
     private bool CanSend => !sendingKeys && !loadingKeys && !writingKeys && !recording && !profileBusy &&
@@ -52,6 +53,15 @@ public sealed partial class MainWindow
         Device.SelectionChanged += (_, _) => { if (!settingFilters) ListActions(Selected?.Id); };
         InitializeProfileTools();
         InitializeControllers();
+        // Inspect only the visible bindings. Never record the input stream.
+        if (OperatingSystem.IsWindows())
+        {
+            var held = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+            held.Tick += (_, _) => HighlightInputs(GameKeyboard.Held);
+            ActionList.AttachedToVisualTree += (_, _) => held.Start();
+            ActionList.DetachedFromVisualTree += (_, _) => held.Stop();
+            Closed += (_, _) => held.Stop();
+        }
         input = new GameInput(client, GameKeyboard.Send, (exe,codes,ms) => GameKeyboard.Send(exe,codes,ms,false));
         if (FavoritesPath is string path && File.Exists(path))
         {
@@ -65,9 +75,21 @@ public sealed partial class MainWindow
         }
         AddHandler(KeyDownEvent, RecordKey, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, ReleaseModifier, RoutingStrategies.Tunnel);
+        FindInput.LostFocus += (_, _) => { if (finding) DiscardEdit(); };
         Capture.LostFocus += (_, _) => { if (recording) DiscardEdit(); };
         Deactivated += (_, _) => { if (recording) DiscardEdit(); };
         ShowSelection();
+    }
+
+    internal void HighlightInputs(Func<string, bool> held)
+    {
+        if (!ActionList.IsEffectivelyVisible || WindowState == WindowState.Minimized) return;
+        bool check = !recording && Slot is "kb1" or "mo1";
+        foreach (var item in ActionList.GetRealizedContainers().OfType<ListBoxItem>())
+        {
+            bool active = check && item.DataContext is ActionRow { Binding.Keys: { Length: > 0 } chord } && held(chord);
+            item.Classes.Set("held", active);
+        }
     }
 
     private void UpdateKeys(Snapshot state)
@@ -145,7 +167,7 @@ public sealed partial class MainWindow
         Device.SelectedIndex = FullCatalog ? Math.Max(0, device) : 0;
         Device.IsEnabled = FullCatalog;
         settingFilters = false;
-        ActionEditor.IsVisible = Search.IsVisible = Conflicts.IsVisible = KeyView.SelectedIndex < 2;
+        FindInput.IsVisible = ActionEditor.IsVisible = Search.IsVisible = Conflicts.IsVisible = KeyView.SelectedIndex < 2;
         ControllerView.IsVisible = KeyView.SelectedIndex == 2;
         ProfileView.IsVisible = KeyView.SelectedIndex == 3;
         ResetProfileTools();
@@ -154,7 +176,26 @@ public sealed partial class MainWindow
         ShowShortcuts();
     }
 
-    private void SearchKeys(object? sender, TextChangedEventArgs e) => ListActions(Selected?.Id);
+    private void SearchKeys(object? sender, TextChangedEventArgs e)
+    {
+        if (Search.Text != exactInput) exactInput = null;
+        ListActions(Selected?.Id);
+    }
+
+    private void FindBinding(object? sender,RoutedEventArgs e)
+    {
+        if (finding) { DiscardEdit(); return; }
+        if (!FullCatalog) KeyView.SelectedIndex=1;
+        Section.SelectedIndex=0;
+        Conflicts.IsChecked=false;
+        DiscardEdit();
+        FindInput.Focus();
+        finding=recording=soloModifier=true;
+        FindInput.Content=Appearance.Translate("Cancel");
+        BeginInputCapture();
+        RefreshEnabled();
+        KeyStatus.Text=PendingKey.Text;
+    }
     private void FilterKeys(object? sender, RoutedEventArgs e) => ListActions(Selected?.Id);
 
     private void ListActions(string? id)
@@ -170,7 +211,7 @@ public sealed partial class MainWindow
                 Clash = duplicates[(a.Map, a.Mode, InputOf(a))].Where(b => b.Id != a.Id).Select(b => b.Label).ToArray()
             })
             .Where(a => Conflicts.IsChecked != true || a.Clash.Length != 0)
-            .Where(a => $"{a.Label} {a.Id} {a.Group} {a.Map} {a.Keys} {string.Join(' ', a.Pads)}".Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Where(a => exactInput != null ? string.Equals(a.Keys,exactInput,StringComparison.OrdinalIgnoreCase) : $"{a.Label} {a.Id} {a.Group} {a.Map} {a.Keys} {string.Join(' ', a.Pads)}".Contains(query, StringComparison.OrdinalIgnoreCase))
             .Select(a => new ActionRow(a, !FullCatalog && favorites.Contains(a.Id))).OrderByDescending(a => a.Favorite).ToArray();
         ActionCount.Text = rows.Length == 1 ? Appearance.Translate("1 ACTION") : $"{rows.Length} {Appearance.Translate("ACTIONS")}";
         ActionList.ItemsSource = rows;
@@ -220,7 +261,8 @@ public sealed partial class MainWindow
         Builds.IsEnabled = KeyView.IsEnabled = ActionList.IsEnabled = !loadingKeys && !writingKeys;
         RefreshProfileTools();
         Favorite.IsEnabled = CanTrigger && !writingKeys && !loadingKeys;
-        EditKeys.IsEnabled = Profile?.CanEdit == true && Selected?.Map != null && !loadingKeys && !writingKeys;
+        FindInput.IsEnabled = !loadingKeys && !writingKeys;
+        EditKeys.IsEnabled = !finding && Profile?.CanEdit == true && Selected?.Map != null && !loadingKeys && !writingKeys;
         InputEntry.IsEnabled = EditKeys.IsEnabled;
         SendAction.IsEnabled = CanSend && CanTrigger;
         foreach (var board in ActiveBoards())
@@ -354,7 +396,8 @@ public sealed partial class MainWindow
 
     private void DiscardEdit()
     {
-        recording = staged = false;
+        if (finding) { FindInput.Content=Appearance.Translate("Press to find"); KeyStatus.Text=""; }
+        finding = recording = staged = false;
         MouseZone.IsVisible = false;
         MonitorControllers();
         candidate = null;
@@ -366,6 +409,16 @@ public sealed partial class MainWindow
 
     private void Stage(string? keys)
     {
+        if (finding)
+        {
+            DiscardEdit();
+            if (string.IsNullOrEmpty(keys)) return;
+            exactInput=keys;
+            Search.Text=keys;
+            ListActions(null);
+            KeyStatus.Text=Appearance.Translate("Input")+" · "+Slot+" · "+ActionRow.Format(keys);
+            return;
+        }
         if (Profile == null || Selected == null) return;
         recording = false;
         MouseZone.IsVisible = false;

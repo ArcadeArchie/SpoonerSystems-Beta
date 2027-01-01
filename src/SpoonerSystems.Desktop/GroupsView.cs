@@ -144,6 +144,7 @@ internal sealed partial class DesktopSettings
         if (mine)
         {
             ShowOrgProgress(org);
+            admin.Children.Add(Calendar(org,Can("ops")));
             OrgTools(org,Can);
             var hidden=Yes(me,"hide");
             var actions=Row(Command(hidden?"Show in player search":"Hide in player search",()=>OrgAction("hideme",new {id,on=!hidden})));

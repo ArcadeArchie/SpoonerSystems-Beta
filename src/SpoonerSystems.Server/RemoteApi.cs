@@ -29,7 +29,7 @@ internal sealed partial class SocialRelay
         var port = ctx.Connection.LocalPort;
         var limit = path switch
         {
-            "/pair" or "/api/action" => 200, "/api/bpkeep" => 800, "/api/marks" => 131072, "/api/social" => 4000, _ => 0
+            "/api/look" => 500000, "/pair" or "/api/action" => 200, "/api/bpkeep" => 800, "/api/marks" => 131072, "/api/social" => 4000, _ => 0
         };
         if (ctx.Connection.RemoteIpAddress is not { } ip || !Private(ip) || req.Host.Port != port ||
             req.Host.Host != ctx.Connection.LocalIpAddress?.ToString() ||
@@ -57,8 +57,12 @@ internal sealed partial class SocialRelay
             result = path switch
             {
                 "/" => Results.Redirect("/remote"),
+                "/api/look" => ReadLook(),
                 "/api/config" => Results.Ok(Config(saves, ConfigKeys)),
                 "/api/appver" => Results.Ok(new { v = DashboardAssets.Version(options) }),
+                "/api/cargo" => Results.Ok(await ctx.RequestServices.GetRequiredService<TradeFeeds>().Get(false,ctx.RequestAborted)),
+                "/api/market" => Results.Ok(await ctx.RequestServices.GetRequiredService<TradeFeeds>().Get(true,ctx.RequestAborted)),
+                "/api/shops" => Results.Ok(await ctx.RequestServices.GetRequiredService<TradeFeeds>().Shops(ctx.RequestAborted)),
                 "/api/models" => Results.Ok(new { models = NavigationAssets.ModelList(options) }),
                 "/api/bpkeep" => Results.Ok(new { s = saves.Read("blueprints-kept") }),
                 "/api/marks" => Markers.Response(saves.MarkData()),
@@ -80,11 +84,16 @@ internal sealed partial class SocialRelay
                     await Task.Delay(500, ctx.RequestAborted);
                     result = Results.Json(new { ok = false, why }, statusCode: 403);
                 }
-                else result = Results.Ok(new { ok = true });
+                else
+                {
+                    ctx.RequestServices.GetRequiredService<Dashboard>().Notify();
+                    result = Results.Ok(new { ok = true });
+                }
             }
+            else if (path == "/api/look") result = ChangeLook(device!, body, req.ContentLength!.Value, ctx.RequestServices.GetRequiredService<Dashboard>());
             else if (path == "/api/social") result = Results.Ok(Enqueue(device!, body));
             else if (Ready(device!) is { } denied) result = Results.Ok(denied);
-            else if (path == "/api/action") result = await Press(ctx, body);
+            else if (path == "/api/action") result = await Press(ctx, body, device!);
             else
             {
                 var saves = ctx.RequestServices.GetRequiredService<Saves>();
@@ -121,8 +130,21 @@ internal sealed partial class SocialRelay
                 if (version != seenVersion || controls != device.Controls)
                 {
                     var snapshot = JsonSerializer.SerializeToNode(dashboard.Snapshot(), JsonSerializerOptions.Web)!.AsObject();
+                    var fix = snapshot["fix"];
                     foreach (var field in new[] { "devkey", "memory", "locate", "fix", "keybinds", "watched" }) snapshot.Remove(field);
                     snapshot["ctrl"] = device.Controls;
+                    snapshot["swap"] = device.Swap;
+                    snapshot.Remove("lookIn");
+                    snapshot.Remove("webPublisher");
+                    snapshot.Remove("paired");
+                    if (device.Controls && LookVersion != 0)
+                    {
+                        snapshot["locate"] = "button";
+                        lock (gate)
+                            if (locationRequests.TryGetValue(device.Id,out var requested) && Files.Now - requested < 20 &&
+                                fix?["t"]?.GetValue<double>() >= requested)
+                                snapshot["fix"] = fix;
+                    }
                     snapshot["set"] = Config(saves, LiveKeys);
                     lock (gate)
                     {

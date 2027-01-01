@@ -53,10 +53,10 @@ public sealed partial class MainWindow
             if (recording)
             {
                 foreach (var sample in samples)
-                    if (detector.Detect(sample, Slot == "gp1", Selected?.Axis == true) is string name)
+                    if (detector.Detect(sample, Slot == "gp1", !finding && Selected?.Axis == true) is string name)
                     {
                         Stage(name);
-                        PendingKey.Text += "  ·  " + sample.Device;
+                        if (staged) PendingKey.Text += "  ·  " + sample.Device;
                         break;
                     }
             }
@@ -123,7 +123,14 @@ public sealed partial class MainWindow
                 readings.Add(sample.Device, meter);
             }
         }
-        foreach (var sample in samples) readings[sample.Device].Update(sample);
+        foreach (var sample in samples)
+        {
+            var slots = sample.XInput ? ["gp1"] : Profile?.Devices?.Where(d =>
+                !string.IsNullOrEmpty(sample.ProductId) && d.Value.ProductId.Equals(sample.ProductId,StringComparison.OrdinalIgnoreCase))
+                .Select(d=>d.Key).ToArray() ?? [];
+            if (slots.Length==0 && !sample.XInput && samples.Count(s=>!s.XInput)==1) slots=["js1"];
+            readings[sample.Device].Update(sample,Profile?.Catalog,slots);
+        }
     }
 
     private void BeginInputCapture()

@@ -6,17 +6,30 @@ namespace SpoonerSystems.Server;
 
 internal sealed partial class SocialRelay
 {
-    private sealed class KeyRequest(string id, object ask)
+    private sealed class KeyRequest(string id, object ask, string device, bool location)
     {
         private readonly double at = Files.Now;
         public string Id => id;
+        public string Device => device;
+        public double? LocationStart => location ? at : null;
         public object Ask => ask;
         public bool Active => Files.Now - at < 2;
         public bool Claimed { get; set; }
         public TaskCompletionSource<IResult> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    private readonly Dictionary<string,double> locationRequests = [];
     private KeyRequest? pending;
+
+    private void CancelDeviceChanges(string device)
+    {
+        changes.RemoveAll(c => c.Device == device);
+        locationRequests.Remove(device);
+        if (pending?.Device != device) return;
+        pending.Answer.TrySetResult(Deny("NOT_ALLOWED"));
+        pending = null;
+    }
+
     public object? PendingKey
     {
         get { lock (gate) return pending is { Active: true } key ? key.Ask : null; }
@@ -39,13 +52,18 @@ internal sealed partial class SocialRelay
         }
     }
 
-    private async Task<IResult> Press(HttpContext ctx, JsonObject body)
+    private async Task<IResult> Press(HttpContext ctx, JsonObject body, Device device)
     {
         var dashboard = ctx.RequestServices.GetRequiredService<Dashboard>();
         var action = body["action"].Text() ?? "";
         var id = RandomNumberGenerator.GetHexString(12, lowercase: true);
         object ask;
-        if (action.StartsWith('@'))
+        if (action is "#mark" or "#check" or "#miss")
+        {
+            if (LookVersion == 0 || dashboard.LinkStatus().Status != "live") return Deny("NO_GAME");
+            ask = new { id, action };
+        }
+        else if (action.StartsWith('@'))
         {
             if (action is not ("@voices" or "@oxygen" or "@incoming" or "@lock" or "@hull" or "@shields" or "@rrr" or "@lowfly")
                 || body["on"]?.GetValueKind() is not (JsonValueKind.True or JsonValueKind.False)) return Deny("NOT_LISTED");
@@ -60,7 +78,7 @@ internal sealed partial class SocialRelay
             if (!GameActions.Pressable.Contains(action)) return Deny("NOT_LISTED");
             ask = new { id, action, hold = body["hold"].Number() is long ms and > 0 and <= 1000 ? ms : 60 };
         }
-        var key = new KeyRequest(id, ask);
+        var key = new KeyRequest(id, ask, device.Id, action.StartsWith('#'));
         lock (gate)
         {
             if (pending is { Active: true }) return Deny("TOO_QUICK", "too quick - one at a time");

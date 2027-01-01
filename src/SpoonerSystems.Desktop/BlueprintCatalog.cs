@@ -47,6 +47,25 @@ internal sealed class BlueprintCatalog
     internal readonly Standing[] Scopes;
     private readonly string[] factions;
 
+    internal static string QualityEffects(JsonElement recipe,double quality)
+    {
+        var effects=new Dictionary<string,(bool Add,double Value)>();
+        foreach (var fx in recipe.Rows("p").SelectMany(p=>p.Rows("fx")))
+        {
+            var lo=fx[2].Num();
+            var hi=fx[3].Num();
+            if (quality<lo || quality>hi) continue;
+            var effect=fx[4].Num()+(fx[5].Num()-fx[4].Num())*(hi>lo?(quality-lo)/(hi-lo):1);
+            var name=fx[0].ToString();
+            bool add=fx[1].ToString()=="+";
+            double value=effects.TryGetValue(name,out var prior)?prior.Value:add?0:1;
+            effects[name]=(add,add?value+effect:value*effect);
+        }
+        return string.Join("   ·   ",effects.Select(pair=>pair.Key+"  "+(pair.Value.Add?
+            Math.Floor(pair.Value.Value+.5).ToString("+0;-0;0"):
+            (Math.Floor((pair.Value.Value-1)*1000+.5)/10).ToString("+0.#;-0.#;0")+"%")));
+    }
+
     internal BlueprintCatalog()
     {
         var root = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "LogData", "blueprints.json")));

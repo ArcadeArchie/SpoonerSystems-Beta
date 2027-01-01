@@ -48,6 +48,42 @@ public sealed class RemoteTests : DashboardTest
     }
 
     [Fact]
+    public async Task Same_dashboard_requires_controls_and_acknowledges_only_applied_changes()
+    {
+        if (LegacyRoot != null) return;
+        var (id, _) = await Pair(false);
+        var look = """{"k":{"psa.flight.ctrlFavs":"[]"},"cfg":{"lang":"en"},"def":{},"page":"flight","private":123}""";
+        AssertJson("""{"ok":true}""",await Post("look",look));
+        var remote = await Send(Request("/api/look"));
+        Assert.False(remote.TryGetProperty("private",out _));
+        Assert.Equal("flight",remote.GetProperty("page").GetString());
+        AssertJson("""{"ok":true}""",await Send(Request("/api/look","""{"swap":true}""")));
+        Assert.True((await Get("remote")).GetProperty("devices")[0].GetProperty("swap").GetBoolean());
+        const string change = """{"ch":[{"page":"mining"}]}""";
+        var denied = await Send(Request("/api/look",change));
+        Assert.Equal("NOT_ALLOWED",denied.GetProperty("status").GetString());
+        await Post("remote",JsonSerializer.Serialize(new {device=id,ctrl=true}));
+        var invalid = await Send(Request("/api/look","""{"ch":[{"k":"psa.cfg","v":"bad"}]}"""));
+        Assert.Equal("NOT_LISTED",invalid.GetProperty("status").GetString());
+        var mixed = await Send(Request("/api/look","""{"ch":[{"page":"mining","k":"psa.cfg","v":"bad"}]}"""));
+        Assert.Equal("NOT_LISTED",mixed.GetProperty("status").GetString());
+        var seq = (await Send(Request("/api/look",change))).GetProperty("n").GetInt64();
+        var queue = await Get("look/in");
+        Assert.Equal(seq,queue.GetProperty("n").GetInt64());
+        Assert.Equal("mining",queue.GetProperty("q")[0].GetProperty("ch")[0].GetProperty("page").GetString());
+        await Post("look",JsonSerializer.Serialize(new {k=new {},cfg=new {},def=new {},page="mining",done=seq}));
+        AssertJson("[]",(await Get("look/in")).GetProperty("q"));
+        Assert.Equal(seq,(await Send(Request("/api/look"))).GetProperty("done").GetInt64());
+        await Post("remote","""{"native":true}""");
+        await Post("desktop/look",look);
+        await Send(Request("/api/look",change));
+        AssertJson("[]",(await Get("look/in")).GetProperty("q"));
+        Assert.Single((await Get("desktop/look/in")).GetProperty("q").EnumerateArray());
+        await Post("remote",JsonSerializer.Serialize(new {device=id,ctrl=false}));
+        AssertJson("[]",(await Get("desktop/look/in")).GetProperty("q"));
+    }
+
+    [Fact]
     public async Task Browser_and_paired_clients_resolve_shared_assets_but_not_private_tables()
     {
         var root = Path.GetDirectoryName(Data)!;
@@ -115,7 +151,13 @@ public sealed class RemoteTests : DashboardTest
 
         var (id, _) = await Pair(false);
         using var page = await Client.SendAsync(Request("/remote"));
-        Assert.Contains("Dashboard fixture", await AssertPage(page));
+        var pairedPage = await AssertPage(page);
+        Assert.Contains("Dashboard fixture", pairedPage);
+        if (LegacyRoot == null)
+        {
+            Assert.Contains("/js/samepc.js", pairedPage);
+            Assert.Contains("/js/desktop-device.js", pairedPage);
+        }
         Assert.Equal("window.fixture=true;", await Client.GetStringAsync(Origin + "/js/shell.js"));
         await Post("remote", JsonSerializer.Serialize(new { remove = id }));
         using var revoked = await Client.SendAsync(Request("/js/shell.js"));

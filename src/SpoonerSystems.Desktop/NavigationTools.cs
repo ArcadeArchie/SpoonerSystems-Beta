@@ -5,7 +5,10 @@ namespace SpoonerSystems.Desktop;
 
 public sealed partial class MainWindow
 {
-    internal async Task<string> LocationCheck()
+    internal async Task<string> LocationCheck() =>
+        await RequestLocation() ?? Appearance.Translate("Waiting for coordinates from the game.");
+
+    internal async Task<string?> RequestLocation()
     {
         if (!CanSend || Profile?.Executable is not string exe || !OperatingSystem.IsWindows()) return Appearance.Translate("A local game is required.");
         sendingKeys = true;
@@ -22,7 +25,7 @@ public sealed partial class MainWindow
                 await Task.Delay(first ? 220 : 20);
                 first = false;
             }
-            return Appearance.Translate("Waiting for coordinates from the game.");
+            return null;
         }
         catch (Exception ex) when (IsRequestError(ex)) { return Appearance.Translate("Could not verify local telemetry."); }
         finally { sendingKeys = false; }

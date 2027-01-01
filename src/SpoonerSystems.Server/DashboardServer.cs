@@ -101,7 +101,7 @@ public static class DashboardServer
             if (!IsLocal(req.Host.Host) || context.Connection.RemoteIpAddress is not { } ip || !IPAddress.IsLoopback(ip) ||
                 ((!HttpMethods.IsGet(req.Method) || req.Path.StartsWithSegments("/api/market") ||
                    req.Path.StartsWithSegments("/api/shops") || req.Path.StartsWithSegments("/api/remote") ||
-                   req.Path.StartsWithSegments("/api/who") || req.Path.StartsWithSegments("/api/desktop") ||
+                   req.Path.StartsWithSegments("/api/look") || req.Path.StartsWithSegments("/api/who") || req.Path.StartsWithSegments("/api/desktop") ||
                    req.Path.StartsWithSegments("/api/report") || req.Path.StartsWithSegments("/api/update") ||
                    req.Path.StartsWithSegments("/api/cargo") || req.Path.StartsWithSegments("/api/social")) &&
                  (!localOrigin || headers["Sec-Fetch-Site"] == "cross-site")))

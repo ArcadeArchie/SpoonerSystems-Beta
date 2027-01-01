@@ -32,7 +32,7 @@ internal sealed partial class SocialRelay(ServerOptions options)
         return ep;
     }
 
-    private sealed record Device(string Id, bool Controls);
+    private sealed record Device(string Id, bool Controls, bool Swap = false);
     public IResult Dashboard(JsonObject? update)
     {
         lock (gate)

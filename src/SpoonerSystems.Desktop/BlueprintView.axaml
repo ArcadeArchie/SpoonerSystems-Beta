@@ -10,7 +10,11 @@
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
       <TextBlock Classes="cyan" Name="Summary" VerticalAlignment="Center"/>
-      <TextBlock Classes="muted" Grid.Column="1" Name="Status" VerticalAlignment="Center"/>
+      <Grid Grid.Column="1" ColumnDefinitions="*,145,108" ColumnSpacing="6">
+        <TextBlock Classes="muted" Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <ComboBox Grid.Column="1" Name="KindFilter" HorizontalAlignment="Stretch" AutomationProperties.Name="Item type"/>
+        <ComboBox Grid.Column="2" Name="SizeFilter" HorizontalAlignment="Stretch" AutomationProperties.Name="Item size"/>
+      </Grid>
       <Button Name="StandingToggle" Grid.Column="2" Content="My standing"/>
     </Grid>
     <Grid Grid.Row="2" ColumnDefinitions="*,1.4*" ColumnSpacing="8">
@@ -57,6 +61,11 @@
                 <Button Name="Down" Content="Down" Margin="0,0,6,6"/>
               </WrapPanel>
               <TextBlock Name="RecipeTitle" Classes="label cyan" TextWrapping="Wrap"/>
+              <StackPanel Name="QualityPanel" IsVisible="False" Spacing="4">
+                <TextBlock Classes="cyan" Name="QualityTitle"/>
+                <Slider Name="Quality" Minimum="0" Maximum="1000" Value="500" TickFrequency="10" IsSnapToTickEnabled="True" AutomationProperties.Name="Quality of your materials"/>
+                <TextBlock Name="QualityEffects" TextWrapping="Wrap"/>
+              </StackPanel>
               <StackPanel Name="Parts" Spacing="4"/>
               <TextBlock Name="Sources" TextWrapping="Wrap" LineHeight="21"/>
               <TextBlock Name="Description" Classes="muted"/>

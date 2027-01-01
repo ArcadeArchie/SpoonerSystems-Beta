@@ -80,7 +80,7 @@ internal static class DashboardLayout
         "nav" or "strip" => 1, "keys" when width == 12 => 2, "contract" => 3, _ => 4
     };
 
-    private static bool Valid(BoardLayout? board) =>
+    internal static bool Valid(BoardLayout? board) =>
         board?.Tiles is { Count: > 0 } tiles && tiles.Count <= Names.Count &&
         tiles.All(t => t?.Id != null && Names.ContainsKey(t.Id) && t.Width >= Minimum(t.Id) &&
             t.Width <= 12 && t.Height is >= 0 and <= MaxHeight && t.X >= 0 && t.X <= 12 - t.Width &&

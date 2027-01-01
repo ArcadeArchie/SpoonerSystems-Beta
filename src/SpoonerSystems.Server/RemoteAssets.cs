@@ -78,7 +78,7 @@ internal sealed partial class SocialRelay
         {
             if (DashboardAssets.Resolve(options,relative) is not string path) return Results.NotFound();
             if (relative == "index.html")
-                return new DevicePage(File.ReadAllText(path).Replace("<title>", Head + "<title>"));
+                return new DevicePage(File.ReadAllText(path).Replace("<title>", Head + """<script src="/js/samepc.js"></script><script defer src="/js/desktop-device.js"></script><title>"""));
             return Results.File(path, Mime.TryGetContentType(path, out var type) ? type : "application/octet-stream");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Results.NotFound(); }

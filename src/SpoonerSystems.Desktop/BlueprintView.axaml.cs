@@ -33,6 +33,9 @@ public sealed partial class BlueprintView : UserControl
         Ownership.ItemsSource = new[] { "Any status", "Owned", "Missing" };
         Mode.SelectedIndex = Ownership.SelectedIndex = 0;
         Mode.SelectionChanged += (_, _) => { Query.Text = ""; Ownership.SelectedIndex = 0; Categories(); };
+        KindFilter.SelectionChanged += (_,_)=>Refresh();
+        SizeFilter.SelectionChanged += (_,_)=>Refresh();
+        Quality.ValueChanged += (_,_)=>UpdateQuality();
         Category.SelectionChanged += (_, _) => Refresh();
         Ownership.SelectionChanged += (_, _) => Refresh();
         Query.TextChanged += (_, _) => Refresh();
@@ -180,6 +183,10 @@ public sealed partial class BlueprintView : UserControl
         if (catalog == null) return;
         Category.ItemsSource = new[] { Appearance.Translate("All categories") }.Concat(Items().Select(x => x.Category).Distinct().Order()).ToArray();
         Category.SelectedIndex = 0;
+        KindFilter.IsVisible = SizeFilter.IsVisible = Mode.SelectedIndex==0;
+        KindFilter.ItemsSource = new[] { Appearance.Translate("All types") }.Concat(Items().Select(x=>x.Data.Str("ty")).Where(x=>x!="").Distinct().Order()).ToArray();
+        SizeFilter.ItemsSource = new[] { Appearance.Translate("All sizes") }.Concat(Items().Select(x=>x.Data.Str("s")).Where(x=>x!="").Distinct().Order()).ToArray();
+        KindFilter.SelectedIndex=SizeFilter.SelectedIndex=0;
         Ownership.IsEnabled = Category.IsEnabled = !Shopping;
         Refresh();
     }
@@ -204,6 +211,8 @@ public sealed partial class BlueprintView : UserControl
         }
         var key = Current?.Key;
         var rows = Items().Where(x => (Category.SelectedIndex <= 0 || Category.SelectedItem?.ToString() == x.Category)
+            && (KindFilter.SelectedIndex<=0 || x.Data.Str("ty")==KindFilter.SelectedItem?.ToString())
+            && (SizeFilter.SelectedIndex<=0 || x.Data.Str("s")==SizeFilter.SelectedItem?.ToString())
             && (Ownership.SelectedIndex <= 0 || state.Owned(x, receipts) == (Ownership.SelectedIndex == 1)) && x.Search.Matches(Query.Text));
         if (Mode.SelectedIndex is not (2 or 3)) rows = rows.OrderBy(x => x.Name);
         var results = rows.Select(x =>
@@ -226,9 +235,17 @@ public sealed partial class BlueprintView : UserControl
         Show();
     }
 
+    private void UpdateQuality()
+    {
+        if(Current is not { } recipe || !QualityPanel.IsVisible) return;
+        QualityTitle.Text=Appearance.Translate("Quality of your materials")+"    "+Quality.Value.ToString("0");
+        QualityEffects.Text=BlueprintCatalog.QualityEffects(recipe.Data,Quality.Value);
+    }
+
     private void Show()
     {
         Scroll.Offset = default;
+        QualityPanel.IsVisible=false;
         Parts.Children.Clear();
         Detail.IsVisible = Current != null || Shopping;
         Actions.IsVisible = !Shopping;
@@ -253,6 +270,8 @@ public sealed partial class BlueprintView : UserControl
         }
         if (Current is not { } item || catalog == null) return;
         var index = Array.IndexOf(state.Hunt, item.Key);
+        QualityPanel.IsVisible=item.Parts.Any(p=>p.Effects!="");
+        UpdateQuality();
         Title.Text = item.Name;
         Subtitle.Text = item.Subtitle;
         Hunt.Content = index < 0 ? Appearance.Translate("Add to hunt") : Appearance.Translate("Remove from hunt");

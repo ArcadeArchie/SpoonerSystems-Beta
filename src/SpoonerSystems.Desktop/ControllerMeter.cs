@@ -8,6 +8,9 @@ namespace SpoonerSystems.Desktop;
 internal sealed class ControllerMeter : StackPanel
 {
     private readonly Dictionary<string, (ProgressBar Bar, TextBlock Value)> meters = [];
+    private readonly TextBlock active = new() { TextWrapping=TextWrapping.Wrap,Classes={"cyan"} };
+    private readonly Dictionary<string,double> neutral = [];
+    private string? previous;
     private readonly TextBlock buttons = new() { TextWrapping = TextWrapping.Wrap, Classes = { "muted" } };
 
     public ControllerMeter(ControllerSample sample)
@@ -35,17 +38,32 @@ internal sealed class ControllerMeter : StackPanel
         }
         Children.Add(axes);
         Children.Add(buttons);
+        Children.Add(active);
     }
 
     internal bool Matches(ControllerSample sample) => sample.Axes.Keys.SequenceEqual(meters.Keys);
 
-    internal void Update(ControllerSample sample)
+    internal void Update(ControllerSample sample,Server.DesktopBinding[]? actions=null,string[]? slots=null)
     {
         foreach (var (name, value) in sample.Axes)
         {
             var meter = meters[name];
             meter.Bar.Value = value;
             meter.Value.Text = value.ToString("+0%;-0%;0%");
+        }
+        var held = new HashSet<string>(sample.Buttons);
+        foreach (var (axis,value) in sample.Axes)
+        {
+            neutral.TryAdd(axis,value);
+            if (Math.Abs(neutral[axis]-value)>.22) held.Add(axis);
+        }
+        var signature=string.Join(",",slots??[])+"|"+string.Join(",",held);
+        if (previous!=signature)
+        {
+            previous=signature;
+            active.Text=held.Count==0 ? "" : string.Join("   ·   ",(actions??[])
+                .Where(a=>slots?.Any(slot=>a.Inputs?.GetValueOrDefault(slot) is {Length:>0} chord &&
+                    chord.Split('+').All(held.Contains))==true).Select(a=>a.Label).Distinct());
         }
         buttons.Text = sample.Buttons.Count > 0 ? Appearance.Translate("Held   ·   ") + string.Join("   ", sample.Buttons) : Appearance.Translate("No buttons held");
     }

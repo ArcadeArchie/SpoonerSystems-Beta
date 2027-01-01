@@ -1,7 +1,7 @@
 # Spooner Systems · private Avalonia port
 
-This is a private Windows x64 port based on Spooner Systems 0.2.14
-(`f5c704d`). The Avalonia client hosts the C# server in process.
+This is a private Windows x64 port using Spooner Systems 0.2.16 assets
+(`cdea180`). The Avalonia client hosts the C# server in process.
 The original project’s [license](LICENSE) and [third-party notices](THIRD-PARTY.txt)
 remain in this checkout.
 

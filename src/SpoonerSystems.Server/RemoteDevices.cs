@@ -27,6 +27,11 @@ internal sealed partial class SocialRelay
             dashboard.Notify();
             return result;
         }, 1024);
+        paired = endpoint != null && LoadRegistry() is { On:true, Devices.Length:>0 };
+        api.MapGet("/look/in", () => PendingLook());
+        api.MapGet("/desktop/look/in", () => PendingLook(true));
+        api.Write("/look", body => Publish(body,false,dashboard), 4000000);
+        api.Write("/desktop/look", body => Publish(body,true,dashboard), 4000000);
         mirror.Map(api, dashboard);
     }
 
@@ -69,7 +74,7 @@ internal sealed partial class SocialRelay
                 if (!CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(d["hash"]!.ToString()))) continue;
                 var id = d["id"]!.ToString();
                 seen[id] = (long)Files.Now;
-                return new(id, d["ctrl"]?.GetValueKind() == JsonValueKind.True);
+                return new(id, d["ctrl"]?.GetValueKind() == JsonValueKind.True, d["swap"]?.GetValueKind() == JsonValueKind.True);
             }
             return null;
         }
@@ -90,7 +95,10 @@ internal sealed partial class SocialRelay
                 if (pending?.Id == did)
                 {
                     var why = body["why"].Text() ?? "";
-                    pending.Answer.TrySetResult(body["ok"]?.GetValueKind() == JsonValueKind.True
+                    bool success = body["ok"]?.GetValueKind() == JsonValueKind.True;
+                    if (success && pending.Claimed && pending.LocationStart is double at)
+                        locationRequests[pending.Device] = at;
+                    pending.Answer.TrySetResult(success
                         ? Results.Ok(new { ok = true, status = "OK", message = "" })
                         : Deny("KEY", why[..Math.Min(200, why.Length)]));
                     pending = null;
@@ -105,10 +113,22 @@ internal sealed partial class SocialRelay
 
             var registry = LoadRegistry();
             var dirty = false;
+            if (body?["native"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False && native != body["native"]!.GetValue<bool>())
+            {
+                native = !native;
+                ResetLook();
+            }
+            if (body?["device"].Text() is string who && body["swap"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
+            {
+                foreach (var d in registry.Devices.Where(d => d["id"].Text() == who))
+                    d["swap"] = body["swap"]!.GetValue<bool>();
+                dirty = true;
+            }
             if (body?["device"].Text() is string target && body["ctrl"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
             {
                 foreach (var d in registry.Devices.Where(d => d["id"].Text() == target))
                     d["ctrl"] = body["ctrl"]!.GetValue<bool>();
+                if (!body["ctrl"]!.GetValue<bool>()) CancelDeviceChanges(target);
                 dirty = true;
             }
             if (body?["on"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
@@ -117,6 +137,12 @@ internal sealed partial class SocialRelay
                 dirty = true;
             }
             var on = registry.On && endpoint != null;
+            if (!on)
+            {
+                if (pending != null) CancelDeviceChanges(pending.Device);
+                locationRequests.Clear();
+                ResetLook();
+            }
             if (!on || Files.Now > expires) code = null;
             if (on && body?["code"]?.GetValueKind() == JsonValueKind.True)
             {
@@ -128,12 +154,15 @@ internal sealed partial class SocialRelay
             {
                 registry = registry with { Devices = registry.Devices.Where(d => d["id"].Text() != remove).ToArray() };
                 seen.Remove(remove);
+                CancelDeviceChanges(remove);
                 answers.Remove(remove);
                 taps.Remove(remove);
                 requests.RemoveAll(x => x.Device == remove);
                 dirty = true;
             }
             if (dirty) SaveRegistry(registry);
+            paired = on && registry.Devices.Length > 0;
+            if (!paired) ResetLook();
             return Results.Ok(new
             {
                 on, error = "", port = endpoint?.Port ?? options.Port + 1,
@@ -143,6 +172,7 @@ internal sealed partial class SocialRelay
                 {
                     id = d["id"], name = d["name"], added = d["added"],
                     seen = seen.GetValueOrDefault(d["id"]!.ToString(), d["seen"].Number() ?? 0),
+                    swap = d["swap"]?.GetValueKind() == JsonValueKind.True,
                     ctrl = d["ctrl"]?.GetValueKind() == JsonValueKind.True
                 }).ToArray()
             });
@@ -179,6 +209,7 @@ internal sealed partial class SocialRelay
                 ["added"] = now, ["seen"] = now
             };
             SaveRegistry(new(true, [.. registry.Devices, device]));
+            paired = true;
             code = null;
             ctx.Response.Cookies.Append($"spooner_device_{ctx.Connection.LocalPort}", token,
                 new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = TimeSpan.FromDays(365) });

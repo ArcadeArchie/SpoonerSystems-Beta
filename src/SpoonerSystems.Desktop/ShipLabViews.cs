@@ -299,6 +299,20 @@ public sealed partial class MainWindow
     private HashSet<string>? pins;
     private readonly List<Action> deckRefreshers = [];
 
+    private static string ControlLabel(string id, string? label)
+    {
+        if (!string.IsNullOrWhiteSpace(label) && label != id) return label;
+        return id switch
+        {
+            "v_flightready" => "Flight ready",
+            "v_lights" => "Lights",
+            "v_toggle_landing_system" => "Landing gear",
+            "v_vtol_toggle" => "VTOL",
+            "mobiglas" or "v_mobiglas" => "mobiGlas",
+            _ => id.Replace("emote_", "").Replace("v_", "").Replace('_',' ')
+        };
+    }
+
     internal static bool InDeck(string id, string group)
     {
         var category = id switch
@@ -371,6 +385,36 @@ public sealed partial class MainWindow
     {
         if (DeckPage.IsSelected || deckRefreshers.Count > 0) RefreshDeck();
     }
+    private void WireAction(Button button, TextBlock status, string id, string label)
+    {
+        long confirmUntil = 0;
+        button.Click += async (_, _) =>
+        {
+            if (!CanSend || client.BaseAddress == null) { status.Text = Appearance.Translate("Connect to the game first."); return; }
+            if (id is "v_eject" or "v_emergency_exit" or "v_jettison_volatile_cargo")
+            {
+                if (Environment.TickCount64 > confirmUntil)
+                {
+                    confirmUntil = Environment.TickCount64 + 3500;
+                    status.Text = string.Format(Appearance.Translate("Press {0} again within {1} seconds to confirm."), Appearance.Translate(label), 3.5);
+                    return;
+                }
+                confirmUntil = 0;
+            }
+            if (Profile?.Actions.FirstOrDefault(x => x.Id == id) is { } binding)
+            { await TriggerAsync(binding); status.Text = KeyStatus.Text; return; }
+            sendingKeys = true;
+            try
+            {
+                using var response = await client.PostAsJsonAsync("api/action", new { action = id }, Stop);
+                var result = await response.Content.ReadFromJsonAsync<JsonElement>(Stop);
+                status.Text = result.Field("ok").ValueKind == JsonValueKind.True ? Appearance.Translate("Sent · ") + label : Appearance.Translate("Unavailable · ") + label;
+            }
+            catch (Exception ex) when (IsRequestError(ex)) { status.Text = Appearance.Translate("Could not confirm action."); }
+            finally { sendingKeys = false; }
+        };
+    }
+
     private void FillDeck(WrapPanel panel, TextBlock status, string group, string? filter, bool only)
     {
         panel.Children.Clear();
@@ -378,35 +422,10 @@ public sealed partial class MainWindow
         foreach (var id in DashboardServer.DeckActions.Where(id => InDeck(id, group) && (!only || Pinned(id))).OrderByDescending(Pinned))
         {
             var action = Profile?.Actions.FirstOrDefault(x => x.Id == id);
-            string label = action != null && action.Label != id ? action.Label : id.Replace("emote_", "").Replace("v_", "").Replace('_', ' ');
+            string label = ControlLabel(id, action?.Label);
             if (!$"{id} {label} {action?.Keys}".Matches(filter)) continue;
             var button = new Button { Width = 172, MinHeight = 68, Content = LabText(Appearance.Translate(label) + "\n" + (action == null ? "Game API" : ActionRow.Format(action.Keys))) };
-            long confirmUntil = 0;
-            button.Click += async (_, _) =>
-            {
-                if (!CanSend || client.BaseAddress == null) { status.Text = Appearance.Translate("Connect to the game first."); return; }
-                if (id is "v_eject" or "v_emergency_exit" or "v_jettison_volatile_cargo")
-                {
-                    if (Environment.TickCount64 > confirmUntil)
-                    {
-                        confirmUntil = Environment.TickCount64 + 3500;
-                        status.Text = string.Format(Appearance.Translate("Press {0} again within {1} seconds to confirm."), Appearance.Translate(label), 3.5);
-                        return;
-                    }
-                    confirmUntil = 0;
-                }
-                if (Profile?.Actions.FirstOrDefault(x => x.Id == id) is { } binding)
-                { await TriggerAsync(binding); status.Text = KeyStatus.Text; return; }
-                sendingKeys = true;
-                try
-                {
-                    using var response = await client.PostAsJsonAsync("api/action", new { action = id }, Stop);
-                    var result = await response.Content.ReadFromJsonAsync<JsonElement>(Stop);
-                    status.Text = result.Field("ok").ValueKind == JsonValueKind.True ? Appearance.Translate("Sent · ") + label : Appearance.Translate("Unavailable · ") + label;
-                }
-                catch (Exception ex) when (IsRequestError(ex)) { status.Text = Appearance.Translate("Could not confirm action."); }
-                finally { sendingKeys = false; }
-            };
+            WireAction(button, status, id, label);
             var pin = new Button { Content = Pinned(id) ? "★" : "☆", IsEnabled = !favorites.Contains(id), MinHeight = 68 };
             ToolTip.SetTip(pin, pin.IsEnabled ? "Pin to Deck" : "Pinned in Keybinds");
             pin.Click += (_, _) =>

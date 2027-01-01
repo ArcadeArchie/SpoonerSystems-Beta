@@ -102,6 +102,7 @@ internal sealed partial class DesktopSettings
         review.Children.Clear();
         var summary = Label(string.Format(Appearance.Translate("Send {0} diagnostics to {1}?"), Appearance.Translate(kind), destination) + " " +
             string.Format(Appearance.Translate("Includes your handle, diagnostic excerpts, memory information, the note below and {0} picture(s)."), copy.Length) +
+            Appearance.Translate(" Includes graphics adapter and driver details, crash event IDs and names and memory usage of the largest processes.") +
             (kind == "game" ? Appearance.Translate(" Includes game, GPU and anti-cheat crash logs.") : "")+"\n"+comment);
         review.Children.Add(summary);
         review.Children.Add(Row(Command("Send report",() => Run(reportState,async () =>
@@ -112,7 +113,7 @@ internal sealed partial class DesktopSettings
             reportState.Text = Appearance.Translate("Sending…");
             try
             {
-                var response = await Request(kind=="game" ? "report/sendgame" : "report/send",new {kind,note=comment,pics=copy});
+                var response = await Request(kind=="game" ? "report/sendgame" : "report/send",new {kind,note=comment,pics=copy,hardware=true});
                 if (response.Field("ok").ValueKind == JsonValueKind.True)
                 {
                     reportState.Text = Appearance.Translate("Sent · issue ")+response.Str("issue");

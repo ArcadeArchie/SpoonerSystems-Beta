@@ -67,6 +67,11 @@ public partial class DesktopTests
                     Assert.True(window.ConflictInfo.IsVisible);
                     Assert.Contains("js1_button1", window.KeyInfo.Text);
                     Assert.False(window.SendAction.IsEnabled);
+                    window.UpdateLayout();
+                    window.HighlightInputs(chord => chord == "u");
+                    Assert.Contains("held", window.ActionList.ContainerFromIndex(0)!.Classes);
+                    window.HighlightInputs(_ => false);
+                    Assert.DoesNotContain("held", window.ActionList.ContainerFromIndex(0)!.Classes);
                     Render(window, "bindings");
                     window.Conflicts.IsChecked = false;
                     Click(window.Conflicts);

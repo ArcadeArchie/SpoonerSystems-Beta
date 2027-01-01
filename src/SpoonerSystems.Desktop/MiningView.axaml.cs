@@ -137,6 +137,16 @@ public sealed partial class MiningView : UserControl
         Break.Detect(ship);
     }
 
+    internal string[] SharedTargets => prefs.Targets;
+    internal void UpdateTargets(string[] targets)
+    {
+        if (targets.All(key => MiningCatalog.All.Any(d => d.Key == key)))
+        {
+            Save(prefs with { Targets = targets });
+            Refresh();
+        }
+    }
+
     private void Save(MiningPrefs next)
     {
         if (owner.Keep("mining", next)) prefs = next;

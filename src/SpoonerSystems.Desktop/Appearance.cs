@@ -129,7 +129,7 @@ internal sealed partial class DesktopSettings
 
     private Control AppearancePanel()
     {
-        var prefs = main.ReadDesk<Appearance>("appearance").Normalize();
+        var prefs = sharedColors = main.ReadDesk<Appearance>("appearance").Normalize();
         var accent = new TextBox { Text = prefs.Accent, Width=110, MaxLength=7 };
         var bg = new TextBox { Text = prefs.Background, Width=110, MaxLength=7 };
         var opacity = new NumericUpDown { Minimum=45, Maximum=100, Value=prefs.Opacity, Width=100 };
@@ -148,6 +148,7 @@ internal sealed partial class DesktopSettings
             Command(name,() => { accent.Text=color; bg.Text=surface; });
         var font = Choice("Font",Appearance.Fonts,Array.IndexOf(Appearance.Fonts,prefs.Font),_=>{});
         var lang = Choice("Language",Appearance.Names,Array.IndexOf(Appearance.Languages,prefs.Language),_=>{});
+        syncAppearance = colors => { accent.Text=colors.Accent; bg.Text=colors.Background; lang.SelectedIndex=Array.IndexOf(Appearance.Languages,colors.Language); };
         return Card("Appearance",Row(Preset("Ice","#5FD8F5","#04080D"),Preset("Amber","#F7B853","#110D06"),
             Preset("Jade","#5FE5BC","#03130F"),Preset("Violet","#BFA6FF","#100B1A")),
             Row(Label(Appearance.Translate("Accent")),accent,Label(Appearance.Translate("Background")),bg,swatch),
@@ -160,7 +161,8 @@ internal sealed partial class DesktopSettings
                     (int)(opacity.Value ?? 100),Appearance.Languages[lang.SelectedIndex]).Normalize();
                 if (!Readable(colors))
                 { status.Text=Appearance.Translate("Choose more contrast between accent and background."); return; }
-                status.Text = main.Keep("appearance",colors) ? Appearance.Translate("Saved. Restart to apply.") : Appearance.Translate("Could not save appearance.");
+                if (main.Keep("appearance",colors)) sharedColors = colors;
+                status.Text = sharedColors == colors ? Appearance.Translate("Saved. Restart to apply.") : Appearance.Translate("Could not save appearance.");
             },true),status));
     }
 }

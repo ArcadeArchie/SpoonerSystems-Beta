@@ -40,7 +40,7 @@ internal sealed class Reports(ServerOptions options, Dashboard state, GameFiles 
         try
         {
             File.WriteAllText(Data($"crash-{DateTime.Now:yyyyMMdd-HHmmss-fff}.txt"),
-                $"Spooner Systems {Version} - {args.ExceptionObject}");
+                $"Spooner Systems {Version} - Game running: {game.GameRunning()} - {args.ExceptionObject}");
         }
         catch (Exception) { /* The process is terminating. */ }
     }
@@ -239,9 +239,15 @@ internal sealed class Reports(ServerOptions options, Dashboard state, GameFiles 
         }
     }
 
-    private Dictionary<string, string> Collect(GameCrash? crash)
+    private Dictionary<string, string> Collect(GameCrash? crash, bool includeHardware)
     {
         Dictionary<string, string> files = new() { ["about.txt"] = About, ["memory.txt"] = JsonSerializer.Serialize(performance.Memory()) };
+        if (includeHardware && !options.Test && OperatingSystem.IsWindows())
+        {
+            var times = crash == null ? CrashFiles().Select(File.GetLastWriteTimeUtc) :
+                new[] { DateTime.UnixEpoch.AddSeconds(crash.T) };
+            files["hardware.txt"] = CrashDiagnostics.Collect(times);
+        }
         var settings = GameSettings(crash == null);
         if (crash == null)
         {
@@ -288,7 +294,7 @@ internal sealed class Reports(ServerOptions options, Dashboard state, GameFiles 
             {
                 ["kind"] = kind, ["version"] = Version, ["handle"] = state.Handle,
                 ["summary"] = Clip(Clean(Regex.Replace(summary, @"^Spooner Systems \S+ - ", "")), 140),
-                ["note"] = Clean(Clip(data["note"].Text() ?? "", 2000)), ["files"] = Collect(crash)
+                ["note"] = Clean(Clip(data["note"].Text() ?? "", 2000)), ["files"] = Collect(crash, data["hardware"]?.GetValueKind() == JsonValueKind.True)
             };
             if (kind == "mining" && Picture(data["shot"].Text(), 2_000_000)) body["shot"] = data["shot"].Text();
             if (data["pics"] is JsonArray pics)

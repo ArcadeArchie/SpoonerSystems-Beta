@@ -1,6 +1,6 @@
 # Spooner Systems local C# server
 
-This private C# backend follows Spooner Systems Beta 0.2.14 assets (f5c704d).
+This private C# backend follows Spooner Systems Beta 0.2.16 assets (cdea180).
 The [Avalonia desktop](../SpoonerSystems.Desktop/README.md) hosts this
 server in the desktop process on an automatically selected loopback port.
 This ASP.NET Core process serves the bundled web dashboard, JSON and
@@ -84,6 +84,16 @@ actions, alert toggles, blueprint edits, map markers and social commands.
 The server can send game actions over gRPC. Key requests and alert toggles
 need a desktop window to claim and acknowledge them. Remove a device in
 settings to revoke its cookie.
+
+Paired clients read the active dashboard at `/api/look`. The open web
+dashboard publishes through the loopback route of the same name. The
+Avalonia publisher uses `/api/desktop/look`. Each publisher reads pending
+edits from its own `/in` subroute and acknowledges the last applied
+sequence when it publishes. Changing publishers clears the queue. Turning
+off controls drops that device's pending edits. A device can choose its own
+automatic tab switching even in read-only mode. Only a device with controls
+can request a location check. It receives fresh fixes for up to 20 seconds
+after a successful request.
 
 The local `/api/stream?stream=1` feed hides actor and mission details
 and includes the latest `/api/mirror` view. Mirror clients publish frames

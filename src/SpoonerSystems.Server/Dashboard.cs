@@ -136,7 +136,7 @@ internal sealed class Dashboard(GameFiles files, LogData data, PcUsage pcUsage, 
                     .ToDictionary(x => x.Key, x => new object[] { x.Value.Kind, Math.Round(now - x.Value.At), x.Value.Count }),
                 log.Loc, log.LocAs, hop, fix = navigation.Last,
                 log.Arr, log.Nav, log.Kit, log.Loadout, log.Aboard, perf = performance.Perf(), devkey = social.PendingKey,
-                bpT, mksT, keybinds = stamps
+                paired = social.Paired, webPublisher = social.WebPublisher, lookT = social.LookVersion, lookIn = social.Incoming, bpT, mksT, keybinds = stamps
             };
         }
     }

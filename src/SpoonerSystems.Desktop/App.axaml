@@ -181,6 +181,9 @@
       <Setter Property="Background" Value="#215FD8F5"/>
       <Setter Property="Foreground" Value="{x:Static local:DashboardTheme.Cyan}"/>
     </Style>
+    <Style Selector="ListBoxItem.held /template/ ContentPresenter">
+      <Setter Property="Background" Value="#554AC898"/>
+    </Style>
     <Style Selector="ProgressBar">
       <Setter Property="Height" Value="7"/>
       <Setter Property="CornerRadius" Value="0"/>

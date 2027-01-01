@@ -10,7 +10,7 @@ internal sealed record Snapshot(Telemetry? Telemetry = null, Live? Live = null, 
     Route? Nav = null, Boarding? Aboard = null, long? AtcAt = null, Dictionary<string, System.Text.Json.JsonElement[]>? Ships = null,
     long BpT = 0, RefineryEvent[]? Refined = null, long MksT = 0, LocationFix? Fix = null,
     string? LocAs = null, long? Loc = null, DeviceRequest? Devkey = null, int Watched = 0, MemorySample? Memory = null,
-    string? Shard = null);
+    string? Shard = null, long LookIn = 0, long LookT = 0, bool Paired = false);
 internal sealed record MemorySample(long? PhysMb,long? PhysFreeMb,long? LimitMb,long? FreeMb,long? OurMb,bool Low);
 internal sealed record LocationFix(double X, double Y, double Z, double T);
 internal sealed record KeyState(bool Game, Dictionary<string, double?>? Files);

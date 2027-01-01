@@ -193,6 +193,10 @@ public sealed partial class CargoView : UserControl
         RefreshMarket();
     }
 
+    internal Manifest SharedManifest => plan;
+    internal bool TransferFromDevice(int index, int amount, bool pickup) =>
+        plan.Transfer(index, amount, pickup) is { } next && Commit(next,index);
+
     private bool Commit(Manifest next, int index)
     {
         if (!next.Valid || !owner.Keep("cargo", next)) return false;

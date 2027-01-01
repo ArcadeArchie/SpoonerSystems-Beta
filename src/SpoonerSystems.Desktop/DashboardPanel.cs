@@ -118,7 +118,7 @@ internal sealed class DashboardPanel : Grid
         Tone.Danger => DashboardTheme.Red, _ => DashboardTheme.Text
     };
 
-    internal DashboardPanel(string id, InstrumentBoard board)
+    internal DashboardPanel(string id, InstrumentBoard board, double graphicHeight = 82)
     {
         this.id = id;
         this.board = board;
@@ -161,7 +161,7 @@ internal sealed class DashboardPanel : Grid
         body.Children.Add(headline);
         if (id is "drive" or "landing" or "shields" || Picker != null)
         {
-            graphic = new InstrumentGraphic { Height = 82 };
+            graphic = new InstrumentGraphic { Height = graphicHeight };
             body.Children.Add(graphic);
         }
     }

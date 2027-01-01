@@ -41,6 +41,7 @@ internal sealed partial class DesktopSettings : IDisposable
         Add("Performance", PerformancePanel());
         Add("Support", SupportPanel());
         pages[selected].Button.Classes.Add("primary");
+        main.FindSetting.TextChanged+=(_,_)=>FindSettings();
     }
 
     private static TextBlock Label(string text, string style = "muted") => new()
@@ -114,7 +115,7 @@ internal sealed partial class DesktopSettings : IDisposable
     {
         connected = true;
         main.ShowService.IsCheckedChanged += (_,_) => SyncVoice();
-        if (browserEnabled && Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND") != null) SyncVoice();
+        if (browserEnabled && Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND") != null) { SyncVoice(); ChoosePublisher(); }
         PageChanged();
         CheckPending();
     }
@@ -235,9 +236,18 @@ internal sealed partial class DesktopSettings : IDisposable
             Check("Lite mode · replace 3D panels with ship and equipment readings",main.Shell.Lite,main.SetLite),
             Check("Select the widest cockpit display on startup",main.Shell.Automatic,v =>
             { main.Shell.Automatic = v; main.SaveShell(); if (v) main.AutoScreen(); }),
-            Row(Command("Move to display",() => MainWindow.DisplayMenu(main,pages["Display"].Button)),
+            main.DisplayPicker(),
+            Row(Command("Identify screens",main.IdentifyScreens),Command("Move to display",() => MainWindow.DisplayMenu(main,pages["Display"].Button)),
                 cockpit,Command("Unlock instruments",main.UnlockPanels),Command("Hide instruments",() => main.SetPanelsHidden(true))),
             Label(Appearance.Translate("Cockpit lock lets clicks pass through. Click the tray icon to unlock. Capture exclusion depends on the recorder. Flight inputs stay visible in recordings."))),
+            Card("Landing camera", Check("Open with landing gear and close after touchdown",main.Shell.AutoLanding,
+                v=>{ main.Shell.AutoLanding=v; main.SaveShell(); }),
+                Row(main.Pages.Items.OfType<TabItem>().Where(tab=>tab!=main.SystemsPage && tab!=main.KeysPage)
+                    .Select(tab=>(Control)Check(tab.Header?.ToString()??tab.Name!,main.Shell.LandingPages.Contains(tab.Name!),v=>
+                    {
+                        if(v) main.Shell.LandingPages.Add(tab.Name!); else main.Shell.LandingPages.Remove(tab.Name!);
+                        main.SaveShell();
+                    })).ToArray())),
             Card("Visible tabs",tabs,Label(Appearance.Translate("Flight and Systems are always available."))), AppearancePanel());
     }
 

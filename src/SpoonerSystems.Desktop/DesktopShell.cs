@@ -13,6 +13,9 @@ internal sealed class ShellOptions
     public bool Lite { get; set; }
     public bool Exclude { get; set; }
     public bool ToTray { get; set; }
+    public bool AutoLanding { get; set; } = true;
+    public HashSet<string> LandingPages { get; set; } = ["FlightPage"];
+    public bool SyncWeb { get; set; }
     public bool Mirror { get; set; }
     public bool Completed { get; set; }
     public string? Bind { get; set; }

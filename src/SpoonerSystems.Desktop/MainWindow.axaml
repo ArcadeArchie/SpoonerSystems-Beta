@@ -32,7 +32,7 @@
       <TabItem Header="Flight" Name="FlightPage">
         <Grid Name="FlightSlot">
           <Grid Name="Workspace" RowDefinitions="Auto,*" RowSpacing="8">
-            <Grid Name="FlightHeader" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid Name="FlightHeader" Margin="24,0,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <StackPanel Margin="6,0,0,0">
                 <TextBlock Name="VesselName" Classes="section" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Name="CustomTitle" IsVisible="False" Orientation="Horizontal" Spacing="8">
@@ -50,6 +50,7 @@
                 <TextBlock Name="FlightHint" Classes="muted" FontSize="14" MaxLines="2" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Name="OpenWheel" Classes="tool" Content="SHIP WHEEL" Click="ToggleWheel"/>
                 <Button Name="EditLayout" Classes="tool" Click="BeginLayout" AutomationProperties.Name="Edit layout"
                         ToolTip.Tip="Right-click an instrument to pop it out or group it with another window.">
                   <StackPanel Orientation="Horizontal" Spacing="8">
@@ -158,7 +159,11 @@
       </TabItem>
       <TabItem Header="Systems" Name="SystemsPage">
         <Grid RowDefinitions="Auto,*" RowSpacing="8">
-        <WrapPanel Name="SettingsMenu"/>
+        <StackPanel Spacing="6">
+          <WrapPanel Name="SettingsMenu"/>
+          <TextBox Name="FindSetting" PlaceholderText="Find a setting" MaxLength="80"/>
+          <WrapPanel Name="SettingMatches" IsVisible="False"/>
+        </StackPanel>
         <ContentControl Grid.Row="1" Name="SettingsBody" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False"/>
         <ScrollViewer Grid.Row="1" Name="ConnectionSettings">
           <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
@@ -248,12 +253,13 @@
       </TabItem>
       <TabItem Header="Keybinds" Name="KeysPage">
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
-          <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
             <ComboBox Name="Builds" Width="155" AutomationProperties.Name="Game build" SelectionChanged="SelectBuild"/>
             <ComboBox Grid.Column="1" Name="KeyView" Width="166" AutomationProperties.Name="Keybind view"/>
             <TextBox Grid.Column="2" Name="Search" PlaceholderText="Find an action or key" TextChanged="SearchKeys"/>
             <CheckBox Grid.Column="3" Name="Conflicts" Content="Conflicts" Click="FilterKeys"/>
-            <Button Grid.Column="4" Name="Reload" Content="Refresh" Click="ReloadKeys"/>
+            <Button Grid.Column="4" Name="FindInput" Content="Press to find" Click="FindBinding"/>
+            <Button Grid.Column="5" Name="Reload" Content="Refresh" Click="ReloadKeys"/>
           </Grid>
           <Grid Grid.Row="1" Name="ActionEditor" ColumnDefinitions="1.15*,*" ColumnSpacing="8">
             <Border Classes="panel" Padding="10">
@@ -382,12 +388,36 @@
       <TabItem Name="SalvagePage" Header="Salvage"/>
       <TabItem Name="DeckPage" Header="Deck"/>
     </TabControl>
+    <Grid Grid.Row="1" Margin="0,44,0,0" ClipToBounds="True">
+      <Button Name="LandingTab" Width="28" Height="40" Margin="0,10,0,0" Padding="0" HorizontalAlignment="Left"
+              VerticalAlignment="Top" Click="ToggleLanding" ToolTip.Tip="Landing camera" AutomationProperties.Name="Landing camera"
+              HorizontalContentAlignment="Center" Background="{x:Static local:DashboardTheme.Deck}">
+        <Path Classes="icon" Data="M12 3v8 M8 7l4 4 4-4 M8 17a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/>
+      </Button>
+      <Border Name="LandingDrawer" IsEnabled="False" IsHitTestVisible="False" Width="355" MaxHeight="475" Margin="0,4" HorizontalAlignment="Left" VerticalAlignment="Center"
+              Background="{x:Static local:DashboardTheme.Panel}" BorderBrush="{x:Static local:DashboardTheme.Outline}" BorderThickness="1" Padding="12">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Pop out" Click="FloatLanding"/>
+            <Button Content="Add panel" Name="AddLanding" Click="PinLanding"/>
+            <Button Content="Close" Click="ToggleLanding"/>
+          </StackPanel>
+          <ContentControl Grid.Row="1" Height="380" Name="LandingContent"/>
+        </Grid>
+      </Border>
+      <Grid Name="WheelLayer" IsVisible="False" Background="#B800060A">
+        <Viewbox Stretch="Uniform" Margin="6">
+          <Canvas Name="Radial" Width="660" Height="500"/>
+        </Viewbox>
+      </Grid>
+    </Grid>
     <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{x:Static local:DashboardTheme.Line}" Padding="14,3">
-      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
         <Ellipse Width="8" Height="8" Fill="{Binding #SignalText.Foreground}"/>
         <TextBlock Grid.Column="1" Name="Status" VerticalAlignment="Center" Classes="status" LetterSpacing="0.8"
                    MaxLines="2" TextTrimming="CharacterEllipsis" Text="Starting local server…"/>
-        <Button Grid.Column="2" Name="Web" Classes="tool" Content="OPEN WEB DASHBOARD  ↗" Click="OpenWeb"
+        <TextBlock Grid.Column="2" Name="PlayClock" VerticalAlignment="Center" Classes="muted" ToolTip.Tip="Total live playtime"/>
+        <Button Grid.Column="3" Name="Web" Classes="tool" Content="OPEN WEB DASHBOARD  ↗" Click="OpenWeb"
                 MinHeight="24" Padding="8,2" FontSize="12" IsEnabled="False"/>
       </Grid>
     </Border>

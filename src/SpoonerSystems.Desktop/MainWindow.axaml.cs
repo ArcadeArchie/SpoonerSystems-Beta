@@ -37,6 +37,7 @@ public sealed partial class MainWindow : Window
         InitializeShell();
         InitializePanels();
         InitializeOverlays();
+        InitializeCockpit();
         Preferences = new(this);
         if (path != null && WindowSettings.Load(path) is { } saved)
         {
@@ -54,6 +55,8 @@ public sealed partial class MainWindow : Window
         Pages.SelectionChanged += (_, e) =>
         {
             if (e.Source != Pages) return;
+            CloseCockpitTools();
+            if (!autoSelecting) RememberManualTab();
             Preferences.PageChanged();
             if (HangarPage.IsSelected) { if (HangarPage.Content == null) HangarPage.Content = BuildHangar(); else refreshHangar?.Invoke(); }
             if (SalvagePage.IsSelected) { if (SalvagePage.Content == null) SalvagePage.Content = BuildSalvage(); else refreshSalvage?.Invoke(); }
@@ -85,6 +88,7 @@ public sealed partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        SavePlaytime();
         tray?.Dispose();
         Preferences.Dispose();
         ClosePanels();
@@ -159,6 +163,7 @@ public sealed partial class MainWindow : Window
         SignalText.Foreground = live ? DashboardTheme.Green : DashboardTheme.Amber;
         SignalText.Text = live ? "LIVE" : Appearance.Translate("STANDBY");
         UpdateInstrumentHeader(readings, live);
+        RefreshCockpit(readings);
         if (client.BaseAddress != null && Environment.TickCount64 >= feedbackUntil)
             Status.Text = $"{Appearance.Translate("Local server")}   /   {client.BaseAddress.Authority}     ·     " +
                 (live ? $"{readings.Fps} FPS     ·     {readings.Ping} ms" : Appearance.Translate("Waiting for game telemetry"));
@@ -198,6 +203,12 @@ public sealed partial class MainWindow : Window
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && (WheelLayer.IsVisible || landingOpen))
+        {
+            CloseCockpitTools();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && PageTools.IsVisible)
         {
             ClosePageTools(this, e);

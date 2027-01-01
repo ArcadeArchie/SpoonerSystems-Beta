@@ -31,7 +31,9 @@ public sealed partial class MainWindow
         lastActivity = target.Name;
         if (target.IsSelected || !target.IsVisible) return false;
         // SelectionChanged repaints the new board using the current snapshot.
-        target.IsSelected = true;
+        autoSelecting = true;
+        try { target.IsSelected = true; }
+        finally { autoSelecting = false; }
         return true;
     }
 
