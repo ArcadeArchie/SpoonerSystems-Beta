@@ -12,6 +12,42 @@ public partial class DesktopTests
 {
     private const double Epoch = 1797956859;
     private static Site At(string name) => StarAtlas.Resolve(name)!;
+    [Fact]
+    public async Task Map_sun_changes_from_warm_to_cool_across_systems()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
+        await session.Dispatch(() =>
+        {
+            var scene = new MapScene();
+            var window = new Window { Width = 800, Height = 560, Content = scene };
+            window.Show();
+            try
+            {
+                SKColor Sun(string system)
+                {
+                    scene.SystemView(system);
+                    Render(window, "map-" + system);
+                    using var frame = window.CaptureRenderedFrame();
+                    Assert.NotNull(frame);
+                    using var stream = new MemoryStream();
+                    frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                    using var image = SKBitmap.Decode(stream.ToArray());
+                    return image.GetPixel(image.Width / 2 + 5, image.Height / 2);
+                }
+
+                var stanton = Sun("stanton");
+                var pyro = Sun("pyro");
+                var nyx = Sun("nyx");
+                Assert.True(pyro.Red > pyro.Green && pyro.Green < stanton.Green);
+                Assert.True(stanton.Red > stanton.Blue);
+                Assert.True(nyx.Blue > nyx.Red);
+                scene.FocusSite(At("Lorville"));
+                Render(window, "map-hurston");
+            }
+            finally { window.Close(); }
+        }, CancellationToken.None);
+    }
+
 
     [Fact]
     public void Map_shader_keeps_the_correct_surface_for_each_queued_frame()

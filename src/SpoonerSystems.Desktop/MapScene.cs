@@ -112,6 +112,29 @@ public sealed class MapScene : Control
         White = DashboardTheme.Text, Mint = DashboardTheme.Green, Muted = DashboardTheme.Dim,
         Ink = DashboardTheme.Background, Purple = Brush.Parse("#CFACFF"), LabelFill = Brush.Parse("#D308111A");
     private static readonly Pen GridLine = new(DashboardTheme.Line, 1), Course = new(Amber, 2);
+    // Match the dashboard's tint and stellar color for each system.
+    private sealed record Sky(IBrush Background, IBrush Sun);
+    private static Sky SystemSky(string tint, string star)
+    {
+        var light = Color.Parse(star);
+        Color Glow(byte alpha) => Color.FromArgb(alpha, light.R, light.G, light.B);
+        return new(new RadialGradientBrush
+        {
+            GradientStops = [new(Color.Parse(tint), 0), new(Color.Parse("#03070B"), 1)]
+        }, new RadialGradientBrush
+        {
+            GradientStops = [new(Colors.White, 0), new(light, .12), new(Glow(100), .22),
+                new(Glow(34), .45), new(Glow(0), 1)]
+        });
+    }
+    private static readonly Sky Stanton = SystemSky("#0B2230", "#FFD9A0"),
+        Pyro = SystemSky("#2B120B", "#FF7A3A"), Nyx = SystemSky("#121A38", "#A9C8FF");
+    private static readonly IBrush Atmosphere = new RadialGradientBrush
+    {
+        GradientStops = [new(Color.Parse("#725FD8F5"), .92), new(Color.Parse("#205FD8F5"), .95),
+            new(Color.Parse("#005FD8F5"), 1)]
+    };
+    private static readonly Pen Orbit = new(Brush.Parse("#505FD8F5"), 1);
     private readonly Globe globe = new();
     private readonly GlobeShader globeShader = new();
     private readonly Dictionary<string, Globe> icons = [];
@@ -274,7 +297,8 @@ public sealed class MapScene : Control
     {
         var rect = new Rect(Bounds.Size);
         if (rect.Width < 20 || rect.Height < 20) return;
-        dc.FillRectangle(Ink, rect);
+        var sky = SystemId switch { "pyro" => Pyro, "nyx" => Nyx, _ => Stanton };
+        dc.FillRectangle(sky.Background, rect);
         var stars = new Random(72);
         for (int i = 0; i < 460; i++)
         {
@@ -290,11 +314,15 @@ public sealed class MapScene : Control
         if (Body != null)
         {
             var bounds = new Rect(origin.X-radius, origin.Y-radius, 2*radius, 2*radius);
+            dc.DrawEllipse(Atmosphere, null, origin, radius * 1.08, radius * 1.08);
             if (globeShader.Create(Body.Id, camera, origin, radius) is { } shader)
                 dc.Custom(new GlobeDraw(bounds, shader));
             else
-                dc.DrawImage(globe.Draw(Body.Id, camera, Math.Clamp((int)(radius * 2), 256, 960)), bounds);
-            dc.DrawEllipse(null, new Pen(DashboardTheme.Highlight, 1.5), origin, radius, radius);
+            {
+                var density = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+                var pixels = (int)Math.Clamp(Math.Ceiling(radius * 2 * density), 256, 1536);
+                dc.DrawImage(globe.Draw(Body.Id, camera, pixels), bounds);
+            }
         }
         else
         {
@@ -306,14 +334,12 @@ public sealed class MapScene : Control
                 {
                     var step = Math.Tau*i/144;
                     var next = Project(new(Math.Cos(step)*range, Math.Sin(step)*range, 0));
-                    dc.DrawLine(GridLine, last, next);
+                    dc.DrawLine(Orbit, last, next);
                     last = next;
                 }
             }
             var sun = Project(default);
-            for (int i = 12; i > 0; i--) dc.DrawEllipse(Brush.Parse("#0FFFAD42"), null, sun, 2.8*i, 2.8*i);
-            dc.DrawEllipse(Amber, null, sun, 6, 6);
-            dc.DrawEllipse(White, null, sun, 3, 3);
+            dc.DrawEllipse(sky.Sun, null, sun, 44, 44);
         }
 
         hits.Clear();
