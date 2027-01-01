@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 
 namespace SpoonerSystems.Desktop;
 
@@ -165,6 +166,7 @@ internal sealed class HologramView : Grid
 internal sealed class HologramCanvas : Control
 {
     private readonly HologramRaster raster = new();
+    private readonly DispatcherTimer zoomIdle = new() { Interval = TimeSpan.FromMilliseconds(150) };
     internal Dictionary<string,Action> Pins { get; }=new();
     private readonly Dictionary<string,Point> projectedPins=new();
     private WriteableBitmap? bitmap;
@@ -173,7 +175,7 @@ internal sealed class HologramCanvas : Control
     private float yaw, elevation, zoom = 1, offsetX, offsetY;
     private FlightPose pose;
     internal HologramModel? Model { get; private set; }
-    internal bool Ready => bitmap != null && !rendering;
+    internal bool Ready => bitmap != null && !rendering && !zoomIdle.IsEnabled;
     internal float Zoom => zoom;
     internal Vector PanOffset => new(offsetX, offsetY);
     internal bool FitDial
@@ -197,7 +199,8 @@ internal sealed class HologramCanvas : Control
         ClipToBounds = true;
         SizeChanged += (_, _) => Redraw();
         AttachedToVisualTree += (_, _) => Redraw();
-        DetachedFromVisualTree += (_, _) => Release();
+        zoomIdle.Tick += (_, _) => { zoomIdle.Stop(); Redraw(); };
+        DetachedFromVisualTree += (_, _) => { zoomIdle.Stop(); Release(); };
     }
 
     private void Release()
@@ -208,6 +211,7 @@ internal sealed class HologramCanvas : Control
 
     internal void SetModel(HologramModel? model)
     {
+        zoomIdle.Stop();
         Model = model;
         projectedPins.Clear();
         Release();
@@ -217,6 +221,7 @@ internal sealed class HologramCanvas : Control
 
     internal void Reset(bool isPilot)
     {
+        zoomIdle.Stop();
         pilot = isPilot;
         yaw = pilot ? -.36f : -.68f;
         elevation = pilot ? .04f : .45f;
@@ -233,6 +238,18 @@ internal sealed class HologramCanvas : Control
         Redraw();
     }
 
+    // Limit pixel work while the user moves a magnified model. Keep the
+    // overlay and hit targets in logical coordinates at every resolution.
+    internal static double Resolution(Size bounds, float zoom, bool interacting)
+    {
+        double longest = Math.Max(1, Math.Max(bounds.Width, bounds.Height));
+        if (!interacting) return Math.Min(1.65, 1200 / longest);
+        double scale = zoom >= 3 ? .65 : zoom >= 1.5 ? .8 : 1;
+        double floor = Math.Sqrt(160000 / Math.Max(1, bounds.Width * bounds.Height));
+        double limit = Math.Min(1, 1200 / longest);
+        return Math.Min(limit, Math.Max(limit * scale, floor));
+    }
+
     // Only one frame can be outstanding. Fast pointer and telemetry events
     // replace the pending view without queueing obsolete raster jobs.
     private async void Redraw()
@@ -247,7 +264,7 @@ internal sealed class HologramCanvas : Control
                 dirty = false;
                 var model = Model;
                 if (model == null || TopLevel.GetTopLevel(this) == null) break;
-                double resolution = Math.Min(drag == null ? 1.65 : 1, 1200 / Math.Max(1, Math.Max(Bounds.Width, Bounds.Height)));
+                double resolution = Resolution(Bounds.Size, zoom, drag != null || zoomIdle.IsEnabled);
                 var size = new PixelSize(Math.Max(1,(int)(Bounds.Width*resolution)), Math.Max(1,(int)(Bounds.Height*resolution)));
                 var view = (yaw, elevation, pose, zoom, offsetX, offsetY);
                 raster.FitDial = FitDial;
@@ -326,6 +343,10 @@ internal sealed class HologramCanvas : Control
     {
         float old = zoom;
         zoom = Math.Clamp(zoom * (float)Math.Pow(1.16,e.Delta.Y), .45f, 6);
+        e.Handled = true;
+        if (zoom == old) return;
+        zoomIdle.Stop();
+        zoomIdle.Start();
         if (FitDial) offsetX = offsetY = 0;
         else
         {
@@ -334,7 +355,6 @@ internal sealed class HologramCanvas : Control
             offsetY += (float)(p.Y / Bounds.Height - .5 - offsetY) * (1-zoom/old);
         }
         Redraw();
-        e.Handled = true;
     }
 
     private readonly IBrush background = Brush.Parse("#061321");

@@ -9,6 +9,17 @@ namespace SpoonerSystems.Desktop.Tests;
 public partial class DesktopTests
 {
     [Fact]
+    public void Hologram_closeups_reduce_pixel_work_only_during_interaction()
+    {
+        var bounds = new Size(1000, 600);
+        Assert.Equal(1, HologramCanvas.Resolution(bounds, 1, true));
+        Assert.Equal(.8, HologramCanvas.Resolution(bounds, 2, true));
+        Assert.Equal(.65, HologramCanvas.Resolution(bounds, 5, true));
+        Assert.Equal(1.2, HologramCanvas.Resolution(bounds, 5, false));
+        Assert.Equal(1, HologramCanvas.Resolution(new Size(300, 240), 5, true));
+    }
+
+    [Fact]
     public async Task Holograms_match_variants_decode_compressed_hulls_and_render_different_angles()
     {
         var catalog = HologramCatalog.Shared.Value;
@@ -97,6 +108,8 @@ public partial class DesktopTests
                 var edge = ship.Canvas.TranslatePoint(new Point(5, 6), window)!.Value;
                 window.MouseWheel(edge, new Vector(0, 3));
                 Assert.True(ship.Canvas.Zoom > 1);
+                Assert.False(ship.Canvas.Ready);
+                await Until(() => ship.Canvas.Ready);
                 Assert.Equal(default, ship.Canvas.PanOffset);
                 window.MouseWheel(pos, new Vector(0, -2));
                 Assert.Equal(default, ship.Canvas.PanOffset);
