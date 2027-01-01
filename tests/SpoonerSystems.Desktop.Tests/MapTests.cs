@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using SkiaSharp;
 
 namespace SpoonerSystems.Desktop.Tests;
 
@@ -11,6 +12,71 @@ public partial class DesktopTests
 {
     private const double Epoch = 1797956859;
     private static Site At(string name) => StarAtlas.Resolve(name)!;
+
+    [Fact]
+    public void Map_shader_keeps_the_correct_surface_for_each_queued_frame()
+    {
+        using var globe = new GlobeShader();
+        using var stream = typeof(MapScene).Assembly.GetManifestResourceStream("surface.stanton1")!;
+        using var texture = SKBitmap.Decode(stream);
+        // Aim the center ray at a texel center in the wrapped half of the image.
+        int x = texture.Width * 3 / 4, y = texture.Height / 2;
+        var camera = Camera.Orbit(((x + .5) / texture.Width - 1) * Math.Tau,
+            (.5 - (y + .5) / texture.Height) * Math.PI);
+        var center = new Point(32.5, 32.5);
+        using var planet = globe.Create("Stanton1", camera, center, 32);
+        using var giant = globe.Create("Stanton2", camera, center, 32);
+        Assert.NotNull(planet);
+        Assert.NotNull(giant);
+        using var bitmap = new SKBitmap(65, 65);
+        using var canvas = new SKCanvas(bitmap);
+        using var paint = new SKPaint { Shader = planet };
+        canvas.DrawPaint(paint);
+        var expected = texture.GetPixel(x, y);
+        var actual = bitmap.GetPixel(32, 32);
+        const double light = .28 + .85 * .64;
+        Assert.InRange(Math.Abs(actual.Red - (expected.Red * light + 3)), 0, 2);
+        Assert.InRange(Math.Abs(actual.Green - (expected.Green * light + 7)), 0, 2);
+        Assert.InRange(Math.Abs(actual.Blue - (expected.Blue * light + 14)), 0, 2);
+        paint.Shader = giant;
+        canvas.DrawPaint(paint);
+        Assert.InRange(Math.Abs(bitmap.GetPixel(32, 32).Red - (205 * light + 3)), 0, 2);
+    }
+
+    [Fact]
+    public async Task Map_keeps_the_same_surface_detail_when_a_drag_ends()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
+        await session.Dispatch(() =>
+        {
+            var scene = new MapScene();
+            var window = new Window { Width = 640, Height = 480, Content = scene };
+            window.Show();
+            try
+            {
+                scene.FocusSite(At("Lorville"));
+                scene.Magnify(4);
+                byte[] Frame()
+                {
+                    using var frame = window.CaptureRenderedFrame();
+                    Assert.NotNull(frame);
+                    using var stream = new MemoryStream();
+                    frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                    return stream.ToArray();
+                }
+
+                var before = Frame();
+                var end = new Point(420, 200);
+                window.MouseDown(new Point(320, 240), MouseButton.Left);
+                window.MouseMove(end);
+                var dragging = Frame();
+                window.MouseUp(end, MouseButton.Left);
+                Assert.NotEqual(before, dragging);
+                Assert.Equal(dragging, Frame());
+            }
+            finally { window.Close(); }
+        }, CancellationToken.None);
+    }
 
     [Fact]
     public void Map_loads_all_systems_resolves_hierarchies_and_distinguishes_ambiguous_names()

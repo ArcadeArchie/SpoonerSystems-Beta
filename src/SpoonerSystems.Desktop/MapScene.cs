@@ -113,6 +113,7 @@ public sealed class MapScene : Control
         Ink = DashboardTheme.Background, Purple = Brush.Parse("#CFACFF"), LabelFill = Brush.Parse("#D308111A");
     private static readonly Pen GridLine = new(DashboardTheme.Line, 1), Course = new(Amber, 2);
     private readonly Globe globe = new();
+    private readonly GlobeShader globeShader = new();
     private readonly Dictionary<string, Globe> icons = [];
     private readonly List<(Rect Bounds, Site Site)> hits = [];
     private double yaw = -1.32, tilt = .88, zoom = 1;
@@ -260,6 +261,7 @@ public sealed class MapScene : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         globe.Dispose();
+        globeShader.Dispose();
         foreach (var icon in icons.Values) icon.Dispose();
         icons.Clear();
         base.OnDetachedFromVisualTree(e);
@@ -287,8 +289,11 @@ public sealed class MapScene : Control
         var radius = (Body?.Radius ?? 0)*scale;
         if (Body != null)
         {
-            var image = globe.Draw(Body.Id, camera, moving ? 256 : Math.Clamp((int)(radius * 2), 256, 960));
-            dc.DrawImage(image, new Rect(origin.X-radius, origin.Y-radius, 2*radius, 2*radius));
+            var bounds = new Rect(origin.X-radius, origin.Y-radius, 2*radius, 2*radius);
+            if (globeShader.Create(Body.Id, camera, origin, radius) is { } shader)
+                dc.Custom(new GlobeDraw(bounds, shader));
+            else
+                dc.DrawImage(globe.Draw(Body.Id, camera, Math.Clamp((int)(radius * 2), 256, 960)), bounds);
             dc.DrawEllipse(null, new Pen(DashboardTheme.Highlight, 1.5), origin, radius, radius);
         }
         else
