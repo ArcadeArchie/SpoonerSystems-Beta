@@ -39,7 +39,7 @@ public sealed partial class RockView : UserControl
         {
             var ore = MiningCatalog.ForMaterial(Ore.SelectedItem?.ToString() ?? "");
             var grades = ore?.Element.Field("quality").Rows("q").Select((v, i) => $"{MiningCatalog.Grades[i]}   {v.Num():0}") ?? [];
-            Quality.ItemsSource = new[] { "Quality ?" }.Concat(grades).ToArray();
+            Quality.ItemsSource = new[] { Appearance.Translate("Quality ?") }.Concat(grades).ToArray();
             Quality.SelectedIndex = 0;
             Quality.IsEnabled = ore != null;
         };
@@ -57,12 +57,12 @@ public sealed partial class RockView : UserControl
         {
             if (!MiningData.Number(Volume.Text, 1000000, out var volume) || volume <= 0 ||
                 !MiningData.Number(Share.Text, 100, out var percent) || percent <= 0 || stock.Assigned + percent > 100.000001)
-            { Composition.Text = "Set rock volume and a positive share within the remaining percentage."; return; }
+            { Composition.Text = Appearance.Translate("Set rock volume and a positive share within the remaining percentage."); return; }
             Save(stock with { Volume = volume, Composition = [..stock.Composition, Selected(percent)] });
         };
         Load.Click += (_, _) =>
         {
-            if (!MiningData.Number(Amount.Text, 1000000, out var value)) { Hint.Text = "Enter the loaded SCU."; return; }
+            if (!MiningData.Number(Amount.Text, 1000000, out var value)) { Hint.Text = Appearance.Translate("Enter the loaded SCU."); return; }
             Store(Selected(value));
         };
         Capacity.LostFocus += (_, _) =>
@@ -90,7 +90,7 @@ public sealed partial class RockView : UserControl
     private void Store(Portion load)
     {
         if (!MiningData.Number(Capacity.Text, 1000000, out var cap) || load.Value <= 0 || stock.Used + load.Value > cap + .000001)
-        { Hint.Text = "Enter a positive amount that fits the hold capacity."; return; }
+        { Hint.Text = Appearance.Translate("Enter a positive amount that fits the hold capacity."); return; }
         var hold = stock.Hold.ToList();
         var i = hold.FindIndex(p => p.Name == load.Name && p.Quality == load.Quality);
         if (i < 0) hold.Add(load);
@@ -132,9 +132,9 @@ public sealed partial class RockView : UserControl
     {
         Capacity.Text = stock.Capacity.ToString("0.####");
         Volume.Text = stock.Volume > 0 ? stock.Volume.ToString("0.####") : "";
-        Composition.Text = $"{stock.Assigned:0.##}% assigned   ·   {100 - stock.Assigned:0.##}% remaining";
-        Status.Text = $"{stock.Used:0.####} / {stock.Capacity:0.####} SCU   ·   {stock.Capacity - stock.Used:0.####} free";
-        Hint.Text = "Drafting an order leaves the hold intact. Remove materials after unloading.";
+        Composition.Text = $"{stock.Assigned:0.##}% {Appearance.Translate("assigned")}   ·   {100 - stock.Assigned:0.##}% {Appearance.Translate("remaining")}";
+        Status.Text = $"{stock.Used:0.####} / {stock.Capacity:0.####} SCU   ·   {stock.Capacity - stock.Used:0.####} {Appearance.Translate("free")}";
+        Hint.Text = Appearance.Translate("Drafting an order leaves the hold intact. Remove materials after unloading.");
         Gauge.Value = stock.Capacity > 0 ? 100 * stock.Used / stock.Capacity : 0;
         Undo.IsEnabled = undo != null;
         Refine.IsEnabled = stock.Draft.Length > 0;

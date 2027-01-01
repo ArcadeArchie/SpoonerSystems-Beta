@@ -20,9 +20,11 @@ public sealed partial class CargoView : UserControl
     public CargoView()
     {
         InitializeComponent();
+        Mode.ItemTemplate = Appearance.LocalizedChoice;
         Mode.ItemsSource = new[] { "Cargo plan", "UEX routes" };
+        Kind.ItemTemplate = Appearance.LocalizedChoice;
         Kind.ItemsSource = new[] { "One way", "2-leg loop", "3-leg loop", "Buy prices", "Sell prices" };
-        SystemFilter.ItemsSource = new[] { "All systems" };
+        SystemFilter.ItemsSource = new[] { Appearance.Translate("All systems") };
         Mode.SelectedIndex = Kind.SelectedIndex = SystemFilter.SelectedIndex = 0;
         Mode.SelectionChanged += (_, _) =>
         {
@@ -80,7 +82,7 @@ public sealed partial class CargoView : UserControl
                 Ship.ItemsSource = data.Rows("ships").Where(r => r.Rows().Count() >= 2).Select(r =>
                     new Vessel(r[0].ToString(), int.TryParse(r[1].ToString(), out int n) ? n : (int)r[1].Num()))
                     .Where(v => v.Size > 0).OrderBy(v => v.Name).ToArray();
-                SystemFilter.ItemsSource = new[] { "All systems" }.Concat(quotes.Select(q => q.SystemName)
+                SystemFilter.ItemsSource = new[] { Appearance.Translate("All systems") }.Concat(quotes.Select(q => q.SystemName)
                     .Where(s => s != "").Distinct().Order()).ToArray();
                 SystemFilter.SelectedIndex = 0;
                 RefreshMarket();
@@ -131,7 +133,7 @@ public sealed partial class CargoView : UserControl
         {
             Loads.SelectedIndex = existing;
             Edit(plan.Loads[existing]);
-            Message.Text = "Already on the manifest. Review or update your recorded progress.";
+            Message.Text = Appearance.Translate("Already on the manifest. Review or update your recorded progress.");
             return;
         }
         NextDraft();
@@ -142,7 +144,7 @@ public sealed partial class CargoView : UserControl
         if (!drafts.TryDequeue(out var load)) return;
         Loads.SelectedIndex = -1;
         Edit(load);
-        Message.Text = "Review the draft and fill any missing stops or volume. Game objectives stay unchanged.";
+        Message.Text = Appearance.Translate("Review the draft and fill any missing stops or volume. Game objectives stay unchanged.");
     }
 
     private void Edit(Shipment? load)
@@ -156,18 +158,18 @@ public sealed partial class CargoView : UserControl
         Aboard.Text = (load?.Loaded ?? 0).ToString();
         Delivered.Text = (load?.Delivered ?? 0).ToString();
         Amount.Text = "";
-        EditLabel.Text = selected ? "EDIT SHIPMENT" : "NEW SHIPMENT";
+        EditLabel.Text = selected ? Appearance.Translate("EDIT SHIPMENT") : Appearance.Translate("NEW SHIPMENT");
         Source.Text = load?.Source ?? "";
         Source.IsVisible = Source.Text != "";
-        Apply.Content = selected ? "Save changes" : "Add load";
+        Apply.Content = selected ? Appearance.Translate("Save changes") : Appearance.Translate("Add load");
         First.IsVisible = Loads.SelectedIndex > 0;
         Remove.IsVisible = selected;
         Pause.IsVisible = selected && load?.Loaded == 0 && load.Waiting > 0;
-        Pause.Content = load?.Paused == true ? "Resume" : "Pause";
+        Pause.Content = load?.Paused == true ? Appearance.Translate("Resume") : Appearance.Translate("Pause");
         Pick.IsEnabled = selected && load?.Waiting > 0 && !load.Paused && plan.Aboard < plan.Capacity;
         Drop.IsEnabled = selected && load?.Loaded > 0;
         Draft.IsVisible = drafts.Count > 0;
-        Message.Text = selected ? "Enter SCU or leave blank for the maximum available." : "Choose a load to record pickups and deliveries.";
+        Message.Text = selected ? Appearance.Translate("Enter SCU or leave blank for the maximum available.") : Appearance.Translate("Choose a load to record pickups and deliveries.");
     }
 
     private void Refresh(int index)
@@ -185,9 +187,9 @@ public sealed partial class CargoView : UserControl
         else Pick.IsEnabled = Loads.SelectedItem is Shipment { Waiting: > 0, Paused: false } && plan.Aboard < plan.Capacity;
         Stops.Text = string.Join("\n\n", plan.Stops());
         MapStops.IsEnabled = Stops.Text != "";
-        if (Stops.Text == "") Stops.Text = plan.Loads.Any(x => x.Paused && x.Waiting > 0) ? "Remaining loads paused." :
-            plan.Loads.Length > 0 ? "All deliveries complete." :
-            "Add a load, import a contract or choose a UEX route. Stops follow manifest priority and available space.";
+        if (Stops.Text == "") Stops.Text = plan.Loads.Any(x => x.Paused && x.Waiting > 0) ? Appearance.Translate("Remaining loads paused.") :
+            plan.Loads.Length > 0 ? Appearance.Translate("All deliveries complete.") :
+            Appearance.Translate("Add a load, import a contract or choose a UEX route. Stops follow manifest priority and available space.");
         RefreshMarket();
     }
 
@@ -208,10 +210,10 @@ public sealed partial class CargoView : UserControl
         int.TryParse(Volume.Text, out var volume);
         if (!int.TryParse(Aboard.Text, out var aboard) || !int.TryParse(Delivered.Text, out var delivered) ||
             (long)plan.Aboard + aboard - (editing?.Loaded ?? 0) > plan.Capacity)
-        { Message.Text = "Enter whole SCU. Cargo aboard must fit the hold."; return; }
+        { Message.Text = Appearance.Translate("Enter whole SCU. Cargo aboard must fit the hold."); return; }
         var next = new Shipment(Good.Text?.Trim() ?? "", Origin.Text?.Trim() ?? "", Destination.Text?.Trim() ?? "",
             volume, aboard, delivered, editing?.Source ?? "", editing?.ContractPart, editing?.Paused == true && aboard == 0);
-        if (!next.Valid) { Message.Text = "Enter a commodity, both stops and whole SCU covering all cargo already picked up."; return; }
+        if (!next.Valid) { Message.Text = Appearance.Translate("Enter a commodity, both stops and whole SCU covering all cargo already picked up."); return; }
         var loads = plan.Loads.ToList();
         if (index >= 0) loads[index] = next;
         else { index = loads.Count; loads.Add(next); }
@@ -226,13 +228,13 @@ public sealed partial class CargoView : UserControl
         int n = max;
         if (!string.IsNullOrWhiteSpace(Amount.Text)) int.TryParse(Amount.Text, out n);
         if (plan.Transfer(Loads.SelectedIndex, n, pickup) is { } next) Commit(next, Loads.SelectedIndex);
-        else Message.Text = $"Enter between 1 and {max} SCU.";
+        else Message.Text = string.Format(Appearance.Translate("Enter between 1 and {0} SCU."), max);
     }
 
     private void ShowOffer()
     {
         var row = Offers.SelectedItem as Offer;
-        Details.Text = row?.Details ?? (quotes.Length == 0 ? "Load prices to see commodity quotes." : "No results. Try changing the filters or budget.");
+        Details.Text = row?.Details ?? (quotes.Length == 0 ? Appearance.Translate("Load prices to see commodity quotes.") : Appearance.Translate("No results. Try changing the filters or budget."));
         AddRoute.IsVisible = row?.Legs.Length > 0;
     }
 
@@ -245,8 +247,8 @@ public sealed partial class CargoView : UserControl
         double budget = 0;
         if (!string.IsNullOrWhiteSpace(Budget.Text) && (!double.TryParse(Budget.Text, NumberStyles.Integer,
             CultureInfo.InvariantCulture, out budget) || budget < 0))
-        { Result.Text = "ENTER A WHOLE BUDGET"; return; }
-        Result.Text = "CHECKING PRICES";
+        { Result.Text = Appearance.Translate("ENTER A WHOLE BUDGET"); return; }
+        Result.Text = Appearance.Translate("CHECKING PRICES");
         var kind = Kind.SelectedIndex;
         var query = Query.Text;
         var capacity = plan.Capacity;
@@ -281,7 +283,7 @@ public sealed partial class CargoView : UserControl
                 string.Join("\n\n", x.Element.Select(l => l.ToString())), x.Element)).ToArray();
         });
         if (revision != search || owner.Stop.IsCancellationRequested) return;
-        Result.Text = kind >= 3 ? $"{results.Length} QUOTES" : $"TOP ROUTES   /   {results.Length}";
+        Result.Text = kind >= 3 ? $"{results.Length} {Appearance.Translate("QUOTES")}" : $"{Appearance.Translate("TOP ROUTES")}   /   {results.Length}";
         Offers.ItemsSource = results;
         Offers.SelectedIndex = results.Length == 0 ? -1 : 0;
         ShowOffer();

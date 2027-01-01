@@ -55,20 +55,20 @@ public sealed partial class MainWindow
 
     internal async Task LoadFeed(string name, Button button, TextBlock status, Action<JsonElement> apply)
     {
-        if (Feeds.BaseAddress == null) { status.Text = "Waiting for the local server."; return; }
+        if (Feeds.BaseAddress == null) { status.Text = Appearance.Translate("Waiting for the local server."); return; }
         button.IsEnabled = false;
-        status.Text = "Loading UEX data…";
+        status.Text = Appearance.Translate("Loading UEX data…");
         try
         {
             var data = await Feeds.GetFromJsonAsync<JsonElement>("api/" + name, Stop);
             if (data.Field("rows").ValueKind != JsonValueKind.Array ||
                 data.Str("error") != "" && data.Field("rows").GetArrayLength() == 0) throw new JsonException();
             apply(data);
-            status.Text = (data.Str("error") == "" ? "UEX  ·  " : "Refresh failed  ·  Cached UEX data  ·  ") +
+            status.Text = (data.Str("error") == "" ? Appearance.Translate("UEX  ·  ") : Appearance.Translate("Refresh failed  ·  Cached UEX data  ·  ")) +
                 OperationData.Stamp(data.Field("at").Num());
         }
         catch (Exception e) when (IsRequestError(e))
-        { status.Text = "UEX data unavailable. Try again later."; }
+        { status.Text = Appearance.Translate("UEX data unavailable. Try again later."); }
         finally { button.IsEnabled = true; }
     }
 
@@ -80,6 +80,7 @@ public sealed partial class MainWindow
         Mining.Attach(this);
         Navigation.Attach(this);
         pinned = ReadDesk<HashSet<string>>("pins");
+        ContractType.ItemTemplate = Appearance.LocalizedChoice;
         ContractType.SelectionChanged += (_, _) => FilterContracts();
         ContractQuery.TextChanged += (_, _) => FilterContracts();
     }
@@ -123,10 +124,10 @@ public sealed partial class MainWindow
             null or "All contracts" => true, var type => j.Category == type
         }) && $"{j.Title} {j.Detail} {j.Steps} {j.Extras}".Matches(ContractQuery.Text))
             .Select(j => j with { Pinned = pinned.Contains(j.Mid) }).OrderByDescending(j => j.Pinned).ToArray();
-        Count.Text = shown.Length != jobs.Length ? $"{shown.Length} of {jobs.Length} contracts" :
-            jobs.Length == 1 ? "1 active contract" : $"{jobs.Length} active contracts";
+        Count.Text = shown.Length != jobs.Length ? $"{shown.Length} {Appearance.Translate("of")} {jobs.Length} {Appearance.Translate("contracts")}" :
+            jobs.Length == 1 ? Appearance.Translate("1 active contract") : $"{jobs.Length} {Appearance.Translate("active contracts")}";
         NoJobs.IsVisible = shown.Length == 0;
-        NoJobs.Text = jobs.Length == 0 ? "Accepted contracts appear here when the game log is available." : "No matching contracts.";
+        NoJobs.Text = jobs.Length == 0 ? Appearance.Translate("Accepted contracts appear here when the game log is available.") : Appearance.Translate("No matching contracts.");
         Jobs.ItemsSource = shown;
     }
 
@@ -168,8 +169,8 @@ internal sealed record MissionPin(string? B, double[]? Km, double[]? Gm, string?
 internal sealed partial record Mission
 {
     public bool Pinned { get; init; }
-    public string PinLabel => Pinned ? "Unpin" : "Pin to top";
-    public string Source => Derived ? "Inferred from waypoints" : Recalled == null ? "" : $"Recalled from {Recalled}";
+    public string PinLabel => Appearance.Translate(Pinned ? "Unpin" : "Pin to top");
+    public string Source => Derived ? Appearance.Translate("Inferred from waypoints") : Recalled == null ? "" : string.Format(Appearance.Translate("Recalled from {0}"), Recalled);
     public bool HasSource => Source != "";
     public bool HasDetails => Extras != "";
     public bool HasBlueprint => RewardNames.Any();
@@ -181,10 +182,10 @@ internal sealed partial record Mission
         static string Items(JsonElement list) => string.Join(" + ", list.Rows().Select(x => $"{x[1]} × {x[0]}"));
         var data = Pays ?? default;
         foreach (var key in new[] { "rep", "aff" })
-            if (data.Rows(key).Any()) yield return (key == "rep" ? "Reputation  " : "Affinity  ") + string.Join(", ", data.Rows(key));
+            if (data.Rows(key).Any()) yield return Appearance.Translate(key == "rep" ? "Reputation" : "Affinity") + "  " + string.Join(", ", data.Rows(key));
         if (data.Rows("items").Any()) yield return Items(data.Field("items"));
-        foreach (var group in data.Rows("oneof")) yield return "One of  " + string.Join("  /  ", group.Rows().Select(Items));
-        foreach (var pool in data.Rows("bp")) yield return $"Blueprint pool  ·  {pool.Str("chance")}%  ·  {string.Join(", ", pool.Rows("names"))}";
+        foreach (var group in data.Rows("oneof")) yield return Appearance.Translate("One of") + "  " + string.Join("  /  ", group.Rows().Select(Items));
+        foreach (var pool in data.Rows("bp")) yield return $"{Appearance.Translate("Blueprint pool")}  ·  {pool.Str("chance")}%  ·  {string.Join(", ", pool.Rows("names"))}";
         foreach (var pin in Pins ?? []) yield return $"{pin.Do?.ToUpperInvariant()}   {pin.Say}   ·   {pin.Location}";
     }
 }

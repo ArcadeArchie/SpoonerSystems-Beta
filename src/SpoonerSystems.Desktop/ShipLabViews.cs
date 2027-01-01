@@ -70,10 +70,10 @@ public sealed partial class MainWindow
                 double Metric(string field) => m.Field(field).Num() * buff.Field(field).Num();
                 stats.Text = c.Id == "" ? "" : port.Kind switch
                 {
-                    "smod" => m.Field("tractor").ValueKind == JsonValueKind.True ? "Tractor beam" :
-                        $"{2 * Metric("radius"):0.0} m wide   ·   Speed {Metric("speed"):0.00}   ·   Keeps {Math.Min(1, Metric("eff")):P0}",
-                    "missile" => $"{item.Str("cap")} × {m.Str("hit")} damage   ·   {m.Str("seek")}",
-                    _ => $"Power ×{m.Str("mult")}   ·   Resistance {m.Str("resist")}%"
+                    "smod" => m.Field("tractor").ValueKind == JsonValueKind.True ? Appearance.Translate("Tractor beam") :
+                        $"{2 * Metric("radius"):0.0} {Appearance.Translate("m wide")}   ·   {Appearance.Translate("Speed")} {Metric("speed"):0.00}   ·   {Appearance.Translate("Keeps")} {Math.Min(1, Metric("eff")):P0}",
+                    "missile" => $"{item.Str("cap")} × {m.Str("hit")} {Appearance.Translate("damage")}   ·   {m.Str("seek")}",
+                    _ => $"{Appearance.Translate("Power")} ×{m.Str("mult")}   ·   {Appearance.Translate("Resistance")} {m.Str("resist")}%"
                 };
             }
             Describe();
@@ -85,7 +85,7 @@ public sealed partial class MainWindow
                 Describe();
                 changed();
             };
-            panel.Children.Add(LabRow(LabText(port.Kind == "missile" ? "Missiles" : "Module"), pick, stats));
+            panel.Children.Add(LabRow(LabText(Appearance.Translate(port.Kind == "missile" ? "Missiles" : "Module")), pick, stats));
         }
         return panel;
     }
@@ -93,8 +93,8 @@ public sealed partial class MainWindow
     private Control BuildHangar()
     {
         var ships = ShipPicker(ShipLab.Ships);
-        var fit = new ComboBox { ItemsSource = ShipFits.Names, SelectedIndex = 0, Width = 110 };
-        var compare = new ComboBox { ItemsSource = new string[] { "Factory" }.Concat(ShipFits.Names).ToArray(), SelectedIndex = 0, Width = 120 };
+        var fit = new ComboBox { ItemTemplate = Appearance.LocalizedChoice, ItemsSource = ShipFits.Names, SelectedIndex = 0, Width = 110 };
+        var compare = new ComboBox { ItemTemplate = Appearance.LocalizedChoice, ItemsSource = new string[] { "Factory" }.Concat(ShipFits.Names).ToArray(), SelectedIndex = 0, Width = 120 };
         var against = ShipPicker(ShipLab.Ships);
         var activate = new Button { Content = Appearance.Translate("Set active") };
         var reset = new Button { Content = Appearance.Translate("Restore stock") };
@@ -112,12 +112,12 @@ public sealed partial class MainWindow
             if (fit.SelectedIndex < 0 || against.SelectedItem is not ShipChoice other) return;
             var stats = Fits.Stats(Ship(), fit.SelectedIndex);
             var hull = ShipLab.Ships.Field(Ship()).Field("base");
-            summary.Text = $"Hull {hull.Field("hull").Num():N0}   ·   Armor {hull.Field("armor").Num():N0}\n{stats}";
+            summary.Text = $"{Appearance.Translate("Hull")} {hull.Field("hull").Num():N0}   ·   {Appearance.Translate("Armor")} {hull.Field("armor").Num():N0}\n{stats}";
             baseline.Text = Fits.Stats(other.Id, compare.SelectedIndex - 1).ToString();
             activate.IsEnabled = Fits.Active(Ship()) != fit.SelectedIndex;
             activate.Content = Appearance.Translate(activate.IsEnabled ? "Set active" : "Active fit");
             shopping = stats.Shopping;
-            list.Text = shopping.Count == 0 ? "Factory equipment" : string.Join("   ·   ", shopping.GroupBy(s => s).Select(g => $"{g.Count()} × {g.Key}"));
+            list.Text = shopping.Count == 0 ? Appearance.Translate("Stock") : string.Join("   ·   ", shopping.GroupBy(s => s).Select(g => $"{g.Count()} × {g.Key}"));
             shop.IsEnabled = shopping.Count > 0;
         }
         void Show()
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
             {
                 var key = slot.Str("key");
                 var items = ShipLab.Compatible(slot);
-                var pick = new ComboBox { Width = 235, ItemsSource = items, SelectedItem = items.FirstOrDefault(c => c.Id == Fits.Part(ship.Id, n, slot)), PlaceholderText = "Empty" };
+                var pick = new ComboBox { Width = 235, ItemsSource = items, SelectedItem = items.FirstOrDefault(c => c.Id == Fits.Part(ship.Id, n, slot)), PlaceholderText = Appearance.Translate("Empty") };
                 var extra = new StackPanel();
                 var info = LabText("");
                 void Details()
@@ -156,7 +156,7 @@ public sealed partial class MainWindow
                             Fits.Put(ship.Id, n, key + "/quality", ((int)value).ToString(), "-1");
                             SaveFits(); Totals();
                         };
-                        extra.Children.Add(LabRow(LabText("Craft quality  ·  −1 stock"), quality, LabText(string.Join(", ", item.Rows("fx").Select(x => x.Str("material"))))));
+                        extra.Children.Add(LabRow(LabText(Appearance.Translate("Quality") + "  ·  −1 " + Appearance.Translate("Stock")), quality, LabText(string.Join(", ", item.Rows("fx").Select(x => x.Str("material"))))));
                     }
                     extra.Children.Add(PortControls(ship.Id, n, slot, item, Totals));
                 }
@@ -202,7 +202,7 @@ public sealed partial class MainWindow
                 Children ={
             LabRow(LabText(Appearance.Translate("HANGAR"),true),ships,fit,activate,reset),summary,
             LabRow(LabText(Appearance.Translate("Compare with")),against,compare),baseline,model,
-            LabRow(LabText(Appearance.Translate("Shopping list"),true),shop),list,LabText("Expand a hardpoint for component details and modules. Plans are local to the dashboard."),slots
+            LabRow(LabText(Appearance.Translate("Shopping list"),true),shop),list,LabText(Appearance.Translate("Expand a hardpoint for component details and modules. Plans are local to the dashboard.")),slots
         }
             }
         };
@@ -214,20 +214,20 @@ public sealed partial class MainWindow
         var results = LabText("", true);
         var details = LabText("");
         var heads = new StackPanel { Spacing = 6 };
-        var commands = new Button { Content = "Salvage controls →" };
+        var commands = new Button { Content = Appearance.Translate("Salvage controls →") };
         void Estimate()
         {
             if (ships.SelectedItem is not ShipChoice ship || targets.SelectedItem is not ShipChoice target) return;
             var rig = ShipLab.Rigs[ship.Id];
             var y = ShipLab.Yield(rig, ShipLab.Wrecks.Field(target.Id));
             var status = !y.Fits ? "Too large to fracture" : y.Radius > rig.Disintegrate ? "Fracture first" : "Within fracture limit";
-            results.Text = $"{status}   ·   {y.Radius:0.##} m wreck   /   {rig.Fracture:0.##} m limit";
-            details.Text = $"Scrape first for about {y.Rmc:N2} SCU of RMC. " +
-                (y.Fits ? $"Breaking up adds {y.Low:N2}–{y.High:N2} SCU of construction {rig.Material} for refining." : "") +
-                $"\nDepot {rig.Depot} SCU   ·   Hold {rig.Hold} SCU   ·   Up to {Math.Ceiling((y.Rmc + y.High) / rig.Depot)} depot loads";
+            results.Text = $"{Appearance.Translate(status)}   ·   {y.Radius:0.##} {Appearance.Translate("m wreck")}   /   {rig.Fracture:0.##} {Appearance.Translate("m limit")}";
+            details.Text = $"{Appearance.Translate("Scrape first for about")} {y.Rmc:N2} SCU RMC. " +
+                (y.Fits ? $"{Appearance.Translate("Breaking up adds")} {y.Low:N2}–{y.High:N2} {Appearance.Translate("SCU of construction")} {rig.Material} {Appearance.Translate("for refining.")}" : "") +
+                $"\n{Appearance.Translate("Depot")} {rig.Depot} SCU   ·   {Appearance.Translate("Hold")} {rig.Hold} SCU   ·   {Appearance.Translate("Up to")} {Math.Ceiling((y.Rmc + y.High) / rig.Depot)} {Appearance.Translate("depot loads")}";
         }
-        var seat = new ComboBox { Width = 200 };
-        var auto = new CheckBox { Content = "Follow salvage contract", IsChecked = true };
+        var seat = new ComboBox { ItemTemplate = Appearance.LocalizedChoice, Width = 200 };
+        var auto = new CheckBox { Content = Appearance.Translate("Follow salvage contract"), IsChecked = true };
         var hint = LabText("");
         string? lastTarget = null;
         checkWreck = () =>
@@ -238,7 +238,7 @@ public sealed partial class MainWindow
             if (lastTarget == id || auto.IsChecked != true) return;
             lastTarget = id;
             var target = targets.Items.OfType<ShipChoice>().FirstOrDefault(c => c.Id == id);
-            hint.Text = target == null ? "" : $"Contract target · {target.Label}";
+            hint.Text = target == null ? "" : $"{Appearance.Translate("Contract target")} · {target.Label}";
             if (target != null) targets.SelectedItem = target;
         };
         auto.IsCheckedChanged += (_, _) => { lastTarget = null; hint.Text = ""; checkWreck(); };
@@ -263,7 +263,7 @@ public sealed partial class MainWindow
             seat.SelectedIndex = Math.Max(0, Array.IndexOf(seats, previous));
             heads.Children.Clear();
             var n = Fits.Active(ship.Id);
-            heads.Children.Add(LabText($"Hangar · {ShipFits.Names[n]}   /   edits update the active fit", true));
+            heads.Children.Add(LabText($"{Appearance.Translate("Hangar")} · {Appearance.Translate(ShipFits.Names[n])}   /   {Appearance.Translate("edits update the active fit")}", true));
             foreach (var slot in ShipLab.Ships.Field(ship.Id).Rows("slots").Where(x => x.Str("kind") == "shead"))
             {
                 heads.Children.Add(LabText(slot.Str("key").Replace('_', ' ').ToUpperInvariant()));
@@ -283,16 +283,16 @@ public sealed partial class MainWindow
                 Spacing = 16,
                 Children =
         {
-            LabRow(LabText("SALVAGE SHIP",true),ships,seat,commands), heads,
+            LabRow(LabText(Appearance.Translate("SALVAGE SHIP"),true),ships,seat,commands), heads,
             LabRow(LabText(Appearance.Translate("WRECK"),true),targets,auto),hint, results, details,
-            LabText("Estimates assume a whole wreck. The field strength you maintain affects the yield.")
+            LabText(Appearance.Translate("Estimates assume a whole wreck. The field strength you maintain affects the yield."))
         }
             }
         };
     }
 
-    private readonly TextBox deckFilter = new() { PlaceholderText = "Find a control or binding", Width = 270 };
-    private readonly ComboBox deckGroup = new() { Width = 195, ItemsSource = new[] { "All", "Ship", "Flight", "Weapons", "Power", "Mining", "Salvage", "Emotes", "Greet", "Happy", "Upset", "Rest", "On foot", "Pilot · fracture", "Co-pilot · fracture", "Drone · fracture", "Front · scrape", "Left · scrape", "Right · scrape" }, SelectedIndex = 0 };
+    private readonly TextBox deckFilter = new() { PlaceholderText = Appearance.Translate("Find a control or binding"), Width = 270 };
+    private readonly ComboBox deckGroup = new() { ItemTemplate = Appearance.LocalizedChoice, Width = 195, ItemsSource = new[] { "All", "Ship", "Flight", "Weapons", "Power", "Mining", "Salvage", "Emotes", "Greet", "Happy", "Upset", "Rest", "On foot", "Pilot · fracture", "Co-pilot · fracture", "Drone · fracture", "Front · scrape", "Left · scrape", "Right · scrape" }, SelectedIndex = 0 };
     private readonly CheckBox deckFavorites = new() { Content = Appearance.Translate("Favorites only") };
     private readonly WrapPanel deckButtons = new();
     private readonly TextBlock deckStatus = LabText("");
@@ -344,7 +344,7 @@ public sealed partial class MainWindow
                 DockPanel.SetDock(status, Dock.Top);
                 var window = new Window
                 {
-                    Title = "Deck · " + group,
+                    Title = Appearance.Translate("Deck") + " · " + Appearance.Translate(group),
                     Width = 510,
                     Height = 480,
                     Topmost = Topmost,
@@ -380,17 +380,17 @@ public sealed partial class MainWindow
             var action = Profile?.Actions.FirstOrDefault(x => x.Id == id);
             string label = action != null && action.Label != id ? action.Label : id.Replace("emote_", "").Replace("v_", "").Replace('_', ' ');
             if (!$"{id} {label} {action?.Keys}".Matches(filter)) continue;
-            var button = new Button { Width = 172, MinHeight = 68, Content = LabText(label + "\n" + (action == null ? "Game API" : ActionRow.Format(action.Keys))) };
+            var button = new Button { Width = 172, MinHeight = 68, Content = LabText(Appearance.Translate(label) + "\n" + (action == null ? "Game API" : ActionRow.Format(action.Keys))) };
             long confirmUntil = 0;
             button.Click += async (_, _) =>
             {
-                if (!CanSend || client.BaseAddress == null) { status.Text = "Connect to the game first."; return; }
+                if (!CanSend || client.BaseAddress == null) { status.Text = Appearance.Translate("Connect to the game first."); return; }
                 if (id is "v_eject" or "v_emergency_exit" or "v_jettison_volatile_cargo")
                 {
                     if (Environment.TickCount64 > confirmUntil)
                     {
                         confirmUntil = Environment.TickCount64 + 3500;
-                        status.Text = $"Press {label} again within 3.5 seconds to confirm.";
+                        status.Text = string.Format(Appearance.Translate("Press {0} again within {1} seconds to confirm."), Appearance.Translate(label), 3.5);
                         return;
                     }
                     confirmUntil = 0;
@@ -402,9 +402,9 @@ public sealed partial class MainWindow
                 {
                     using var response = await client.PostAsJsonAsync("api/action", new { action = id }, Stop);
                     var result = await response.Content.ReadFromJsonAsync<JsonElement>(Stop);
-                    status.Text = result.Field("ok").ValueKind == JsonValueKind.True ? "Sent · " + label : "Unavailable · " + label;
+                    status.Text = result.Field("ok").ValueKind == JsonValueKind.True ? Appearance.Translate("Sent · ") + label : Appearance.Translate("Unavailable · ") + label;
                 }
-                catch (Exception ex) when (IsRequestError(ex)) { status.Text = "Could not confirm action."; }
+                catch (Exception ex) when (IsRequestError(ex)) { status.Text = Appearance.Translate("Could not confirm action."); }
                 finally { sendingKeys = false; }
             };
             var pin = new Button { Content = Pinned(id) ? "★" : "☆", IsEnabled = !favorites.Contains(id), MinHeight = 68 };
@@ -417,6 +417,6 @@ public sealed partial class MainWindow
             };
             panel.Children.Add(LabRow(button, pin));
         }
-        status.Text = $"{group}   ·   {panel.Children.Count} controls   ·   {Profile?.Build ?? "Game API"}";
+        status.Text = $"{Appearance.Translate(group)}   ·   {panel.Children.Count} {Appearance.Translate("controls")}   ·   {Profile?.Build ?? "Game API"}";
     }
 }

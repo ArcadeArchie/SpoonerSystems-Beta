@@ -1,6 +1,7 @@
 param(
     [string]$Destination = (Join-Path $PSScriptRoot 'src\SpoonerSystems.Desktop\bin\standalone'),
-    [switch]$NativeOnly
+    [switch]$NativeOnly,
+    [switch]$Archive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,3 +45,11 @@ if ($NativeOnly -and ($files | Where-Object { $_.Extension -in @('.js','.html') 
     throw 'Unexpected browser assets in native-only package'
 }
 Write-Output "Standalone dashboard ready in $output"
+if ($Archive) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Update-Spooner.ps1') -Destination $output
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = "$output.zip"
+    [IO.Compression.ZipFile]::CreateFromDirectory($output,$zip,[IO.Compression.CompressionLevel]::Fastest,$false)
+    Write-Output "Package: $zip"
+    Write-Output "SHA256: $((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)"
+}

@@ -255,6 +255,8 @@ public partial class DesktopTests
                 return new(HttpStatusCode.OK) { Content = new StringContent("data: "+msg+"\n\n",Encoding.UTF8,"text/event-stream") };
             }
             var doc=await req.Content!.ReadFromJsonAsync<JsonElement>(cancel);
+            if(path=="/party/ABC-123/join") Assert.Empty(doc.Field("state").EnumerateObject());
+            if(path=="/party/ABC-123/state") Assert.Equal("Vulture",doc.Field("state").Str("ship"));
             if(path=="/friends/request") Assert.Equal("mock",doc.Str("token"));
             if(path=="/friends/helped") Assert.Equal("none",doc.Str("how"));
             return new(HttpStatusCode.OK) {Content=JsonContent.Create(path switch
@@ -288,8 +290,12 @@ public partial class DesktopTests
         Assert.Single(fixture.Calls,path=>path=="/friends/helped");
         await service.Party("abc123");
         Assert.True(service.IsLeader(await members.Task.WaitAsync(TimeSpan.FromSeconds(2))));
+        service.SharedState=new {ship="Vulture",loc=new[]{"Hurston"}};
+        await service.PublishPartyState();
+        Assert.Contains("/party/ABC-123/state",fixture.Calls);
         await service.PartyAction("leave");
         Assert.Null(service.PartyCode);
+        Assert.Equal("{}",JsonSerializer.Serialize(service.SharedState));
         Assert.False(SocialClient.ValidAuthorizationUrl("https://discord.com.example.org/test"));
         if (OperatingSystem.IsWindows())
         {

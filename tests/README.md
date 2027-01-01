@@ -134,3 +134,16 @@ try { dotnet test --no-build } finally { Remove-Item Env:SPOONER_ACCEPTANCE_HOST
    print and flush `READY <port>` as the first stdout line. Send logs to stderr.
 6. Shut down and release files when stdin closes. Exit with code zero within
    five seconds. The tests launch a new process to verify persistence.
+
+## Desktop package updates
+
+Run `./tests/Test-DesktopUpdate.ps1` in PowerShell from the checkout root.
+It builds small local ZIP fixtures, checks rejection of incomplete, mismatched and wrong-edition packages,
+simulates an HTTPS download, installs a second version and rolls back. It never launches a packaged
+executable or connects to an update service.
+
+## Browser telemetry
+
+Run `node tests/browser/telemetry.mjs` from the repository root with Node 22.15+
+to check offline startup, old demo preferences, live data and disconnects.
+Simulation and guided tour fixtures stay under `tests/browser`.

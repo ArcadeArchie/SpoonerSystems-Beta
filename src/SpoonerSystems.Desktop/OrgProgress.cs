@@ -28,7 +28,7 @@ internal sealed partial class DesktopSettings
         {
             var chart = Stack();
             foreach (var line in lines) chart.Children.Add(Label(line));
-            admin.Children.Add(new Avalonia.Controls.Expander { Header = "Reporting structure", Content = chart });
+            admin.Children.Add(new Avalonia.Controls.Expander { Header = Appearance.Translate("Reporting structure"), Content = chart });
         }
         var goals = org.Field("goals");
         var personal = goals.Field("me");
@@ -36,7 +36,7 @@ internal sealed partial class DesktopSettings
         foreach (var (team, entries) in new[] { (true, goals.Rows("team")), (false, personal.Rows("goals")) })
         {
             if (!entries.Any()) continue;
-            admin.Children.Add(Label(team ? "Team goals" : "Rank goals", "section"));
+            admin.Children.Add(Label(Appearance.Translate(team ? "Team goals" : "Rank goals"), "section"));
             foreach (var goal in entries)
             {
                 var done = Yes(goal, "done");

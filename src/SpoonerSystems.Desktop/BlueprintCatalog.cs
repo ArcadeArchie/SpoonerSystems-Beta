@@ -86,7 +86,7 @@ internal sealed class BlueprintCatalog
     private string Faction(JsonElement data) => factions.ElementAtOrDefault((int)data.Field("f").Num()) ?? "";
     internal IEnumerable<string> Sources(Recipe item, BlueprintState state)
     {
-        if (item.Starter) yield return "Included by default";
+        if (item.Starter) yield return Appearance.Translate("Included by default");
         foreach (var e in item.Data.Rows("ev")) yield return $"{e[3]} event   ·   {e[1]} points   ·   pool of {e[2]}";
         if (item.Trade) yield return Requirements(item.Data, state);
         foreach (var (mission, chance, size) in item.Sources)
@@ -107,7 +107,7 @@ internal sealed class BlueprintCatalog
             var max = need[2].GetInt32();
             var match = !state.Ranks.TryGetValue(scope.Key, out int rank) ? "Standing unknown" :
                 rank < min ? "Rank too low" : rank > max ? "Past rank limit" : "Rank met";
-            notes.Add($"{match}   ·   {scope.Name}   ·   {scope.Ranks.ElementAtOrDefault(min)}" +
+            notes.Add($"{Appearance.Translate(match)}   ·   {scope.Name}   ·   {scope.Ranks.ElementAtOrDefault(min)}" +
                 (max >= scope.Ranks.Length - 1 ? "" : $" through {scope.Ranks[max]}"));
         }
         foreach (var gain in data.Rows("rep")) notes.Add($"{Scopes[gain[0].GetInt32()].Name}   {gain[1]} rep");

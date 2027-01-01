@@ -13,7 +13,7 @@ internal sealed record DeviceRequest(string Id,string Action,int Hold = 60,bool?
 internal sealed partial class DesktopSettings
 {
     private readonly bool browserEnabled = Server.DashboardServer.BrowserEnabled;
-    private readonly TextBlock deviceState = Label("Waiting for the local server");
+    private readonly TextBlock deviceState = Label(Appearance.Translate("Waiting for the local server"));
     private readonly TextBlock pairCode = Label("", "section");
     private readonly StackPanel devices = Stack();
     private readonly Image image = new() { Width = 152, Height = 152, IsVisible = false };
@@ -45,30 +45,30 @@ internal sealed partial class DesktopSettings
     {
         var mirror = Card("Local mirror",Check("Share the visible instrument board on this PC",main.Shell.Mirror,v =>
             { main.Shell.Mirror = v; main.SaveShell(); nextFrame = 0; }),
-            Label("The mirror can show location and contract information. Switching away from an instrument board pauses sharing."),
+            Label(Appearance.Translate("The mirror can show location and contract information. Switching away from an instrument board pauses sharing.")),
             Command("Open mirror",() => { if (Client.BaseAddress != null) main.OpenLocal(new Uri(Client.BaseAddress,"desktop-mirror").AbsoluteUri); }));
         if (!browserEnabled)
-            return Stack(Card("Native-only package", Label("Pairing requires the standard package with browser clients.")),mirror);
+            return Stack(Card("Native-only package", Label(Appearance.Translate("Pairing requires the standard package with browser clients."))),mirror);
         string[] addresses = [];
         try { addresses = PrivateAddresses(); }
         catch (NetworkInformationException) { }
         var endpoints = new[] { "Disabled" }.Concat(addresses.Select(a => a+":7822")).ToArray();
         var pick = Choice("Private listener",endpoints,Array.IndexOf(endpoints,main.Shell.Bind),_ => {});
-        var plan = Label("Choose a private address and restart the app. Pair only on a trusted network. Device traffic uses HTTP.");
+        var plan = Label(Appearance.Translate("Choose a private address and restart the app. Pair only on a trusted network. Device traffic uses HTTP."));
         var external = Environment.GetEnvironmentVariable("SPOONER_SOCIAL_BIND");
         var save = Command("Save for next launch",() =>
         {
             main.Shell.Bind = pick.SelectedIndex > 0 ? endpoints[pick.SelectedIndex] : null;
             main.SaveShell();
-            plan.Text = "Restart Spooner Systems to apply the listener change.";
+            plan.Text = Appearance.Translate("Restart Spooner Systems to apply the listener change.");
         });
         if (external != null)
         {
-            plan.Text = $"Listener set by SPOONER_SOCIAL_BIND · {external}";
+            plan.Text = $"{Appearance.Translate("Listener set by")} SPOONER_SOCIAL_BIND · {external}";
             pick.IsEnabled = save.IsEnabled = false;
         }
         return Stack(Card("Private network",plan,Row(pick,save)),
-            Card("Pair a display",Label("Scan the address and enter the one-time code on the other device. New devices start in view-only mode."),
+            Card("Pair a display",Label(Appearance.Translate("Scan the address and enter the one-time code on the other device. New devices start in view-only mode.")),
                 Row(Command("Enable and show code",() => RefreshDevices(new {on=true,code=true},true),true),
                     Command("Turn off",() => RefreshDevices(new {on=false})),Command("Refresh",() => RefreshDevices())),
                 deviceState,Row(image,pairCode),devices,activity),mirror);
@@ -88,8 +88,8 @@ internal sealed partial class DesktopSettings
                 var host = state.Rows("addresses").FirstOrDefault().ToString();
                 var url = host == "" ? "" : $"http://{host}:{state.Str("port")}/";
                 var code = state.Str("code");
-                deviceState.Text = url != "" ? "Listening · "+url : wantsCode && code == "" ?
-                    "Choose a listener above and restart first." : "Pairing is off";
+                deviceState.Text = url != "" ? Appearance.Translate("Listening · ")+url : wantsCode && code == "" ?
+                    Appearance.Translate("Choose a listener above and restart first.") : Appearance.Translate("Pairing is off");
                 if (url != lastUrl)
                 {
                     image.Source = null;
@@ -115,7 +115,7 @@ internal sealed partial class DesktopSettings
                 {
                     var id = d.Str("id");
                     var allowed = d.Field("ctrl").ValueKind == JsonValueKind.True;
-                    devices.Children.Add(Row(Label(d.Str("name")+" · paired "+OperationData.Stamp(d.Field("added").Num())),
+                    devices.Children.Add(Row(Label(d.Str("name")+Appearance.Translate(" · paired ")+OperationData.Stamp(d.Field("added").Num())),
                         Command(allowed ? "Revoke controls" : "Allow controls",() => RefreshDevices(new { device=id,ctrl=!allowed })),
                         Command("Remove",() => RefreshDevices(new {remove=id}))));
                 }
@@ -125,7 +125,7 @@ internal sealed partial class DesktopSettings
     }
 
     private void SyncVoice() => syncAt = Environment.TickCount64 / 1000d + .2;
-    private void DeviceTick(Snapshot snapshot,double now,bool preview,bool service)
+    private void DeviceTick(Snapshot snapshot,double now,bool service)
     {
         if (browserEnabled && selected == "Devices" && main.SystemsPage.IsSelected && now >= nextDevice)
         {
@@ -161,7 +161,7 @@ internal sealed partial class DesktopSettings
                         if (box == null) why = "Unknown alert";
                         else { box.IsChecked = on; SyncVoice(); }
                     }
-                    else if (preview || snapshot.Live == null) why = "Live game required";
+                    else if (snapshot.Live == null) why = "Live game required";
                     else
                     {
                         using var limit = CancellationTokenSource.CreateLinkedTokenSource(main.Stop);
@@ -170,7 +170,7 @@ internal sealed partial class DesktopSettings
                         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
                         { why = "Could not verify the current game binding."; }
                     }
-                    activity.Text = why ?? "Last device action · "+key.Action;
+                    activity.Text = why ?? Appearance.Translate("Last device action · ")+key.Action;
                     await Request("remote",new {did=key.Id,ok=why==null,why});
                 }
                 finally { claiming = false; }
@@ -198,7 +198,7 @@ internal sealed partial class DesktopSettings
                     frame.Render(board);
                     using var stream = new MemoryStream();
                     frame.Save(stream,Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-                    if (stream.Length > 720000) { activity.Text = "Mirror frame too large."; return; }
+                    if (stream.Length > 720000) { activity.Text = Appearance.Translate("Mirror frame too large."); return; }
                     await Request("mirror/frame?ch=desktop",new { html="<canvas></canvas>", w=size.Width,h=size.Height,
                         canvases=new[] { "data:image/png;base64,"+Convert.ToBase64String(stream.ToArray()) } });
                 }

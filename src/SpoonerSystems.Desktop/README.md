@@ -93,7 +93,7 @@ Star Citizen is running.
   in the original installation. Restart to reload imported lists.
 - **Voice** starts disabled. Select a bundled voice and output device,
   test sounds or choose local WAV or MP3 overrides per warning. Low flying
-  silences terrain and pull-up calls. Preview readings never trigger audio.
+  silences terrain and pull-up calls.
 - **Display** controls visible tabs, capture exclusion, tray behavior and
   automatic cockpit monitor selection. Use the tray icon to unlock the
   dashboard after enabling click-through. **Unlock instruments** restores
@@ -102,7 +102,8 @@ Star Citizen is running.
 - **Appearance** in Display provides four presets, editable accent and
   background colors, body font, window opacity and 16 language choices.
   Restart after saving. Native controls use matching entries in the bundled
-  dictionaries. Missing labels and some dynamic messages remain in English.
+  dictionaries. Desktop messages include machine-assisted translations.
+  Player names, identifiers and external service responses retain their original text.
 - **Devices** offers private IPv4 listener selection. Save and restart,
   then enable pairing, scan the address QR and enter the one-time code.
   Use a trusted network because traffic is plain HTTP. Devices start
@@ -128,8 +129,7 @@ Star Citizen is running.
 
 ## In-game overlays
 
-Open **Systems → In-game overlays** and choose **Test overlays** for a
-six-second sample on the desktop window's monitor. During play the cards
+Configure cards under **Systems → In-game overlays**. During play the cards
 follow the foreground Star Citizen client area in Borderless or Windowed
 mode. Switching away hides them. The windows pass clicks through to the
 game and never require focus. Windows capture exclusion is requested for
@@ -262,7 +262,7 @@ does not identify the individual orders or announce their creation.
 Enable **Mining → Auto-read** to use Windows OCR. It starts off and remembers
 your choice locally. The reader expects English HUD labels and needs an
 installed Windows OCR language. If OCR is unavailable, you can still enter
-everything manually. Preview mode disables capture.
+everything manually.
 
 Keep Star Citizen in the foreground. The reader samples the visible game
 client area, masks Spooner windows above it and processes images in memory.
@@ -335,12 +335,11 @@ notes, and save. Select an entry under **Saved markers** and return to
 same local server and save as the web dashboard. The drive selection is
 stored in `data/desktop.drive.json`. The current course lasts for the session.
 
-## Live instruments and preview
+## Live instruments
 
-Use **Preview flight**, **Preview suit**, **Preview rover** or **Preview MFD**
-when disconnected. Live telemetry automatically replaces the sample data.
+Without telemetry, the dashboard stays in standby. Game log data remains available.
 Missing readings show a dash. Vehicle commands require live vehicle data
-and are disabled during preview, layout editing, on foot and in EVA.
+and are disabled during layout editing, on foot and in EVA.
 Enable **Auto page** to follow transitions between Flight, On Foot and
 Ground. Manual selection holds until the activity changes. MFD, Custom,
 settings and the layout editor remain under manual control.
@@ -361,7 +360,6 @@ The default Flight and Ground dashboards include **Ship hologram**.
 On Foot includes **Pilot hologram**. For existing layouts use **Edit layout**,
 choose the hologram under **Add panel**, then **Save layout**. You can also
 select either view from an MFD menu or right-click a panel to pop it out.
-Use **Preview flight** and **Preview suit** to try both while disconnected.
 
 Drag to rotate and scroll to zoom. Ship holograms inside the compass
 stay centered, including during Shift-drag. Other views support Shift-drag
@@ -382,7 +380,7 @@ own camera and model selection for the session.
 Models load from `models/holo` and `resources/pilot` under the distribution
 directory. The desktop uses Alimer.Bindings.MeshOptimizer for native mesh
 decoding and simplification, then draws the 3D geometry with a CPU depth
-buffer. No game files or downloaded models are needed for preview.
+buffer. No game files or downloaded models are needed for model inspection.
 
 ## Customize the dashboards
 
@@ -439,7 +437,7 @@ to `data/desktop.panels.json` and restored at startup.
 
 Choose **Send action** in Keybinds, or add **Quick controls** to Flight.
 Select up to six favorites from Keybinds. Favorites are saved in
-`data/desktop.favorites.json`. Preview mode disables the Flight controls.
+`data/desktop.favorites.json`.
 
 The client uses the game API for advertised actions. If the game declines an
 action, it won't retry with a key. For other actions, Windows keyboard input
@@ -549,6 +547,13 @@ status and equipment readings and hides the Hangar model. The navigation map
 is unchanged. Low boost and depletion can be muted individually in voice settings.
 
 ## Organizations and party sharing
+
+Open **Edit reporting structure** to view the chart. Scroll or zoom to
+find a member or branch. Select its card, enable **Pick new leader**, then
+select the new leader's card. Alternatively, use the two lists and **Move
+under…**. Changes stay local until you select **Save chart**. A move under
+one of the selected member's own reports is blocked. Faded cards represent
+members outside the chart.
 
 In **Org**, members with the required permissions can edit reporting lines,
 manage goals and rank rules, review promotions and sign-offs, and configure

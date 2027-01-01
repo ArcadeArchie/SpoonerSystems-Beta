@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         CustomTitle.IsVisible = EditLayout.IsEnabled = false;
         PageTools.IsVisible = PageName.IsVisible = true;
         PageName.Text = create ? "" : PageLabel(customPage);
-        ApplyPage.Content = create ? "Create" : "Rename";
+        ApplyPage.Content = create ? Appearance.Translate("Create") : Appearance.Translate("Rename");
         DeletePage.IsVisible = !create;
         PageName.Focus();
         PageName.SelectAll();
@@ -59,7 +59,7 @@ public sealed partial class MainWindow
     {
         deletingPage = true;
         PageName.IsVisible = DeletePage.IsVisible = false;
-        ApplyPage.Content = "Delete page";
+        ApplyPage.Content = Appearance.Translate("Delete page");
         PageMessage($"Delete all layouts for {PageLabel(customPage)}?");
     }
 

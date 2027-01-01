@@ -38,7 +38,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Spooner.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Spooner.ps1 -NativeOnly
 ```
 
-## Update or roll back a local build
+## Install a packaged desktop update
+
+For a release ZIP, add `-Archive` to either publish command. The publisher
+prints the file path and SHA-256 checksum. The archive includes the updater
+for future releases. Keep a trusted copy of `Update-Spooner.ps1` outside
+the versioned folders.
+
+To install without a checkout or .NET SDK, obtain the expected SHA-256 from
+the publisher through a trusted channel. Run the updater with a local ZIP
+or direct HTTPS URL and the 64-character checksum. Redirects are disabled.
+For example, to install the native-only edition from a local file, run
+
+```powershell
+$checksum = Read-Host 'Expected SHA-256 from the publisher'
+.\Update-Spooner.ps1 -NativeOnly -Destination C:\Spooner -Package .\release.zip -Sha256 $checksum
+```
+
+Omit `-NativeOnly` for the standard edition. The updater verifies the hash
+before unpacking, checks the edition and required files, then switches the
+launcher. A checksum verifies the bytes against the supplied value. It does
+not establish who published them. Only use builds from a trusted source.
+
+## Update from a checkout or roll back
 
 After updating your checkout, use the .NET SDK and PowerShell to publish a
 new folder and switch the launcher. Close the running dashboard before
@@ -55,8 +77,7 @@ launcher. After two successful updates of that edition, add `-Rollback`
 to its command to switch back. Repeat to switch forward. Keep both build
 folders for rollback. Use the same `-Destination` if you chose a custom path.
 
-This script builds from the local checkout. The in-app asset updater
-does not install native executables.
+The in-app asset updater does not install native executables.
 
 ## Source and resources
 

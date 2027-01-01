@@ -28,10 +28,10 @@ internal sealed class PanelWindow : Window
         MinWidth = 358;
         MinHeight = 210;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        var pin = new ToggleButton { Content = "ALWAYS ON TOP", Classes = { "tool" } };
+        var pin = new ToggleButton { Content = Appearance.Translate("ALWAYS ON TOP"), Classes = { "tool" } };
         pin.Click += (_, _) => Topmost = pin.IsChecked == true;
-        var displays = new Button { Content = "DISPLAYS", Classes = { "tool" } };
-        var pass = new Button { Content = "PASS", Classes = { "tool" }, IsEnabled = main.TrayReady };
+        var displays = new Button { Content = Appearance.Translate("DISPLAYS"), Classes = { "tool" } };
+        var pass = new Button { Content = Appearance.Translate("PASS"), Classes = { "tool" }, IsEnabled = main.TrayReady };
         ToolTip.SetTip(pass,"Click through this window. Unlock in Systems → Display or from the tray.");
         pass.Click += (_,_) => { if (!ClickThrough(true)) main.Feedback("Click-through unavailable."); };
         displays.Click += (_, _) => MainWindow.DisplayMenu(this, displays);

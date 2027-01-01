@@ -50,7 +50,6 @@
                 <TextBlock Name="FlightHint" Classes="muted" FontSize="14" MaxLines="2" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <Button Name="Demo" Classes="tool" Content="PREVIEW FLIGHT" Click="TogglePreview"/>
                 <Button Name="EditLayout" Classes="tool" Click="BeginLayout" AutomationProperties.Name="Edit layout"
                         ToolTip.Tip="Right-click an instrument to pop it out or group it with another window.">
                   <StackPanel Orientation="Horizontal" Spacing="8">
@@ -165,11 +164,8 @@
           <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
             <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="panel">
               <StackPanel Spacing="10">
-                <DockPanel>
-                  <Button DockPanel.Dock="Right" Name="OverlayTest" Content="Test overlays"/>
-                  <TextBlock Classes="section" Text="In-game overlays" VerticalAlignment="Center"/>
-                </DockPanel>
-                <TextBlock Classes="muted" Name="OverlayStatus" TextWrapping="Wrap" Text="Use Borderless or Windowed. Test shows all samples for six seconds on this display."/>
+                <TextBlock Classes="section" Text="In-game overlays" VerticalAlignment="Center"/>
+                <TextBlock Classes="muted" Name="OverlayStatus" TextWrapping="Wrap" Text="STAR CITIZEN MUST BE BORDERLESS OR WINDOWED"/>
                 <WrapPanel>
                   <CheckBox Name="ShowNotices" Content="Notifications" Margin="0,0,18,0"/>
                   <CheckBox Name="ShowService" Content="Service reminder" Margin="0,0,18,0"/>

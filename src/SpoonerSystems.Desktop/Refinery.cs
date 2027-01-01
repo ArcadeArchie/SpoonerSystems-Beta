@@ -72,9 +72,9 @@ internal sealed record RefineryOrder(Guid Id, RefineryStation Station, string Or
         $"Due {OperationData.Stamp(Due)}   ·   {Method}" + (Scanned ? "   ·   Terminal" : "");
     internal string Remaining(long now)
     {
-        if (Ready || now >= Due) return "Ready for collection";
+        if (Ready || now >= Due) return Appearance.Translate("Ready for collection");
         var delta = TimeSpan.FromSeconds(Due - now);
-        return $"{(int)delta.TotalHours:00}:{delta.Minutes:00}:{delta.Seconds:00} remaining";
+        return $"{(int)delta.TotalHours:00}:{delta.Minutes:00}:{delta.Seconds:00} {Appearance.Translate("remaining")}";
     }
 }
 

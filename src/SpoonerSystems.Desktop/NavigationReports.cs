@@ -40,6 +40,7 @@ public sealed partial class NavigationView
 
     private void AttachReports()
     {
+        DangerKind.ItemTemplate = Appearance.LocalizedChoice;
         DangerKind.ItemsSource = new[] { "Interdiction","Pirates","PvP fight","Camping","Other danger" };
         DangerKind.SelectedIndex = 0;
         GetDanger.Click += (_,_) => Fetch();
@@ -58,7 +59,7 @@ public sealed partial class NavigationView
                 OrgRecipient.ItemsSource = orgs;
                 OrgRecipient.SelectedIndex = -1;
                 OrgRecipient.IsVisible = OrgWarning.IsVisible = SendOrgPoint.IsVisible = orgs.Length > 0;
-                MarkStatus.Text = orgs.Length > 0 ? "Choose an organization to share with." : "No memberships found.";
+                MarkStatus.Text = orgs.Length > 0 ? Appearance.Translate("Choose an organization to share with.") : Appearance.Translate("No memberships found.");
             }
             catch(Exception e) when(NetworkError(e)) { MarkStatus.Text=e.Message; }
             finally { ListOrgs.IsEnabled = true; }
@@ -66,7 +67,7 @@ public sealed partial class NavigationView
         SendOrgPoint.Click += async (_,_) =>
         {
             if (OrgRecipient.SelectedItem is not DesktopSettings.Contact org || selected == null)
-            { MarkStatus.Text = "Select a point and organization first."; return; }
+            { MarkStatus.Text = Appearance.Translate("Select a point and organization first."); return; }
             if (MakeCode() is not string code) return;
             SendOrgPoint.IsEnabled = false;
             try
@@ -76,7 +77,7 @@ public sealed partial class NavigationView
                     id = org.Id, code, name = string.Concat((MarkerName.Text ?? selected.Name).EnumerateRunes().Take(40)),
                     place = string.Concat(selected.Context.EnumerateRunes().Take(80))
                 });
-                MarkStatus.Text = (result.Field("again").ValueKind == JsonValueKind.True ? "Already shared with " : "Shared with ") + org.Name;
+                MarkStatus.Text = (result.Field("again").ValueKind == JsonValueKind.True ? Appearance.Translate("Already shared with ") : Appearance.Translate("Shared with ")) + org.Name;
             }
             catch(Exception e) when(NetworkError(e)) { MarkStatus.Text=e.Message; }
             finally { SendOrgPoint.IsEnabled = true; }
@@ -87,9 +88,9 @@ public sealed partial class NavigationView
             if(code.Length==11 && code.StartsWith("SPOON-",StringComparison.Ordinal))
             {
                 try { code=(await owner.Preferences.relay.ResolveMarker(code)).Str("code"); }
-                catch(Exception e) when (NetworkError(e)) { MarkStatus.Text="Could not retrieve this short code."; return; }
+                catch(Exception e) when (NetworkError(e)) { MarkStatus.Text=Appearance.Translate("Could not retrieve this short code."); return; }
             }
-            if(MarkerCode.Decode(code) is not { } point) { MarkStatus.Text="Invalid marker code or unsupported location."; return; }
+            if(MarkerCode.Decode(code) is not { } point) { MarkStatus.Text=Appearance.Translate("Invalid marker code or unsupported location."); return; }
             if(saved==null && !await Sync()) return;
             if(await Sync(new { k=saved!.K, put=new[]{point} }))
             {
@@ -100,13 +101,13 @@ public sealed partial class NavigationView
         SendPoint.Click += async (_,_) =>
         {
             if(Recipient.SelectedItem is not DesktopSettings.Contact friend ||
-                !owner.Preferences.Contacts.Contains(friend)) { MarkStatus.Text="Select a current friend first."; return; }
+                !owner.Preferences.Contacts.Contains(friend)) { MarkStatus.Text=Appearance.Translate("Select a current friend first."); return; }
             if(MakeCode() is not string code) return;
             SendPoint.IsEnabled=false;
             try
             {
                 var response=await owner.Preferences.relay.Call("friends/marker",new {to=new[]{friend.Id},code});
-                MarkStatus.Text=response.Field("sent").Num()+response.Field("waiting").Num()>0 ? "Marker sent to "+friend.Name : "Could not reach this friend.";
+                MarkStatus.Text=response.Field("sent").Num()+response.Field("waiting").Num()>0 ? Appearance.Translate("Marker sent to ")+friend.Name : Appearance.Translate("Could not reach this friend.");
             }
             catch(Exception e) when(NetworkError(e)) { MarkStatus.Text=e.Message; }
             finally { SendPoint.IsEnabled=true; }
@@ -118,7 +119,7 @@ public sealed partial class NavigationView
     {
         var code=selected==null ? null : MarkerCode.Encode(selected,Now,MarkerName.Text??selected.Name,Note.Text??"");
         ShareCode.Text=code??"";
-        MarkStatus.Text=code==null ? "Select a point on the map first." : "Code includes this point, its name and a shortened note.";
+        MarkStatus.Text=code==null ? Appearance.Translate("Select a point on the map first.") : Appearance.Translate("Code includes this point, its name and a shortened note.");
         ShareCode.SelectAll();
         return code;
     }
@@ -130,7 +131,7 @@ public sealed partial class NavigationView
         Mode.SelectedIndex=3;
         ShareCode.Text=code;
         if(MarkerCode.Decode(code)?.Convert() is { } point)
-            MarkStatus.Text=$"Shared marker · {point.Name} · {point.Context}. Choose Import code to save.";
+            MarkStatus.Text=$"{Appearance.Translate("Shared marker")} · {point.Name} · {point.Context}. {Appearance.Translate("Choose Import code to save.")}";
     }
 
     internal void Track(Snapshot snapshot)
@@ -141,7 +142,6 @@ public sealed partial class NavigationView
             nextSun=now+30;
             Select(selected);
         }
-        if(owner.IsPreview) return;
         var currentShard=snapshot.Live?.Game?.Shard ?? snapshot.Shard;
         if(shard!=currentShard)
         {
@@ -188,18 +188,18 @@ public sealed partial class NavigationView
     private async void Fetch(bool send=false)
     {
         if(loadingReports) return;
-        if(string.IsNullOrWhiteSpace(shard)) { DangerState.Text="Waiting for a game shard."; nextCheck=Now+60; return; }
+        if(string.IsNullOrWhiteSpace(shard)) { DangerState.Text=Appearance.Translate("Waiting for a game shard."); nextCheck=Now+60; return; }
         if(send && (selected==null || !StarAtlas.Index.ContainsKey(selected.Id)))
-        { DangerState.Text="Select a named game location first."; return; }
+        { DangerState.Text=Appearance.Translate("Select a named game location first."); return; }
         loadingReports=true;
         GetDanger.IsEnabled=PostDanger.IsEnabled=false;
-        DangerState.Text=send?"Posting report…":"Fetching reports…";
+        DangerState.Text=send?Appearance.Translate("Posting report…"):Appearance.Translate("Fetching reports…");
         try
         {
             if(send)
             {
                 await owner.Preferences.relay.Hazards(Kinds[DangerKind.SelectedIndex],selected!.Id,shard);
-                DangerState.Text="Report posted. Refresh to see the list.";
+                DangerState.Text=Appearance.Translate("Report posted. Refresh to see the list.");
                 return;
             }
             var data=await owner.Preferences.relay.Hazards(null,null,null);
@@ -220,6 +220,6 @@ public sealed partial class NavigationView
             button.Click+=(_,_)=>{ Select(a); Center(a); };
             DangerRows.Children.Add(button);
         }
-        DangerState.Text=$"{reports.Count} active reports on this shard · {DateTime.Now:HH:mm}";
+        DangerState.Text=$"{reports.Count} {Appearance.Translate("active reports on this shard")} · {DateTime.Now:HH:mm}";
     }
 }

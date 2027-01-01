@@ -22,6 +22,7 @@ public sealed partial class RefineryView : UserControl
     public RefineryView()
     {
         InitializeComponent();
+        Filter.ItemTemplate = Appearance.LocalizedChoice;
         Filter.ItemsSource = new[] { "All refinery orders", "Refining", "Ready" };
         Filter.SelectedIndex = 0;
         Station.ItemsSource = RefineryStation.Known.Cast<object>().Append("Other station").ToArray();
@@ -149,7 +150,7 @@ public sealed partial class RefineryView : UserControl
         Done.IsVisible = Selected is { Ready: false };
         Remove.IsVisible = Selected != null;
         MapStation.IsVisible = Selected != null;
-        Remove.Content = Selected?.Ready == true ? "Clear" : "Delete";
+        Remove.Content = Selected?.Ready == true ? Appearance.Translate("Clear") : Appearance.Translate("Delete");
     }
 
     internal void NewOrder(string ores)
@@ -163,7 +164,7 @@ public sealed partial class RefineryView : UserControl
     {
         editing = job?.Id;
         UpdateButtons();
-        Title.Text = job == null ? "NEW WORK ORDER" : job.FromLog ? "GAME LOG   /   ADD DETAILS" : "EDIT WORK ORDER";
+        Title.Text = job == null ? Appearance.Translate("NEW WORK ORDER") : job.FromLog ? Appearance.Translate("GAME LOG   /   ADD DETAILS") : Appearance.Translate("EDIT WORK ORDER");
         var location = job?.Station ?? nearby;
         int idx = Array.IndexOf(RefineryStation.Known, location);
         Station.SelectedIndex = location == null || idx >= 0 ? idx : RefineryStation.Known.Length;
@@ -173,12 +174,12 @@ public sealed partial class RefineryView : UserControl
         Note.Text = job?.Note;
         Ores.Text = job?.Ores;
         SetTime(job);
-        Save.Content = job == null ? "Add order" : "Save changes";
+        Save.Content = job == null ? Appearance.Translate("Add order") : Appearance.Translate("Save changes");
         Save.IsEnabled = job is not { Count: > 1 };
-        Message.Text = job?.Count > 1 ? "The game reported several orders together. Clear the group once collected." :
-            job?.FromLog == true ? "The log only reports the station and number ready." :
-            job?.Scanned == true ? "Read from the terminal. Check the ores and timer. Saved corrections take priority over new scans." :
-            "Use local timers for new orders. Enter zero for an order that is ready now.";
+        Message.Text = job?.Count > 1 ? Appearance.Translate("The game reported several orders together. Clear the group once collected.") :
+            job?.FromLog == true ? Appearance.Translate("The log only reports the station and number ready.") :
+            job?.Scanned == true ? Appearance.Translate("Read from the terminal. Check the ores and timer. Saved corrections take priority over new scans.") :
+            Appearance.Translate("Use local timers for new orders. Enter zero for an order that is ready now.");
     }
 
     private void SetTime(RefineryOrder? job)
@@ -193,12 +194,12 @@ public sealed partial class RefineryView : UserControl
         var station = Station.SelectedItem as RefineryStation;
         if (Custom.IsVisible && !string.IsNullOrWhiteSpace(Custom.Text)) station = new("", Custom.Text.Trim());
         if (station == null || string.IsNullOrWhiteSpace(Ores.Text))
-        { Message.Text = "Choose a station and enter the ores."; return; }
+        { Message.Text = Appearance.Translate("Choose a station and enter the ores."); return; }
         if (!int.TryParse(Hours.Text, out int h) || h is < 0 or > 9999 || !int.TryParse(Minutes.Text, out int m) || m is < 0 or > 59)
-        { Message.Text = "Enter whole hours and 0–59 minutes."; return; }
+        { Message.Text = Appearance.Translate("Enter whole hours and 0–59 minutes."); return; }
         var previous = Selected;
         if (previous?.Count > 1)
-        { Message.Text = "This log entry represents multiple orders. Clear the group once collected."; return; }
+        { Message.Text = Appearance.Translate("This log entry represents multiple orders. Clear the group once collected."); return; }
         var now = Now;
         bool unchanged = previous != null && Hours.Text == originalHours && Minutes.Text == originalMinutes;
         var due = unchanged ? previous!.Due : now + h * 3600 + m * 60;

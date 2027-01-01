@@ -7,9 +7,8 @@ internal sealed record ScanScope(bool Rocks, bool Refinery, RefineryStation? Sta
 {
     internal int Hue => MakerHue(Vehicle);
 
-    internal static ScanScope? For(Snapshot frame, bool mining, bool preview)
+    internal static ScanScope? For(Snapshot frame, bool mining)
     {
-        if (preview) return null;
         var actor = frame.Live?.Actor;
         bool rocks = mining && (frame.Live == null || actor?.Locomotion == "seated");
         bool terminal = actor?.Locomotion == "on_foot" || frame.Live == null && mining;
@@ -53,7 +52,7 @@ public sealed partial class MiningView
     {
         ScanState.IsVisible = AutoRead.IsChecked == true;
         var wanted = ScanState.IsVisible && owner.IsVisible ?
-            ScanScope.For(currentFrame, owner.MiningPage.IsSelected, owner.IsPreview) : null;
+            ScanScope.For(currentFrame, owner.MiningPage.IsSelected) : null;
         if (wanted == scope) { ShowScanner(); return; }
         StopScanner();
         if (wanted == null) { ShowScanner(); return; }
@@ -135,7 +134,7 @@ public sealed partial class MiningView
     {
         if (!ScanState.IsVisible) return;
         var status = scanner?.Why ?? "paused until seated or at a refinery";
-        ScanState.Text = "Windows OCR   ·   " + status +
+        ScanState.Text = Appearance.Translate("Windows OCR   ·   ") + status +
             (scanNote != null && Environment.TickCount64 < noteUntil ? "   ·   " + scanNote : "");
     }
 }

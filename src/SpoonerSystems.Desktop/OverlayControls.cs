@@ -32,16 +32,16 @@ public sealed partial class MainWindow
         {
             calibrating = true;
             CentreInputs.IsEnabled = ResetInputs.IsEnabled = false;
-            OverlayStatus.Text = "Move the sticks briefly, then release them. Reading centres in 3 seconds…";
+            OverlayStatus.Text = Appearance.Translate("Move the sticks briefly, then release them. Reading centres in 3 seconds…");
             MonitorControllers();
             try { await Task.Delay(3000,Stop); }
             catch (OperationCanceledException) { return; }
             var values = InputBindings.Centres(reader?.Read() ?? []);
-            if (values.Count == 0) OverlayStatus.Text = "No centred axes detected. Check the Controllers view in Keybinds.";
+            if (values.Count == 0) OverlayStatus.Text = Appearance.Translate("No centred axes detected. Check the Controllers view in Keybinds.");
             else if (Keep("centres",values))
             {
                 centres = values;
-                OverlayStatus.Text = $"Calibrated {centres.Count} axes for the flight input overlay.";
+                OverlayStatus.Text = $"{Appearance.Translate("Calibrated")} {centres.Count} {Appearance.Translate("axes for the flight input overlay.")}";
             }
             calibrating = false;
             CentreInputs.IsEnabled = ResetInputs.IsEnabled = true;
@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         {
             if (!Keep("centres",new Dictionary<string,double>())) return;
             centres.Clear();
-            OverlayStatus.Text = "Restored default stick centres.";
+            OverlayStatus.Text = Appearance.Translate("Restored default stick centres.");
         };
         ShowNotices.IsChecked = o.Notices;
         ShowGuide.IsChecked = o.Guide;
@@ -74,11 +74,6 @@ public sealed partial class MainWindow
         }
         foreach (var box in new[] { ShowNotices,ShowGuide,ShowService,ShowMining,SpotRead,ShowInputs,InputAlways })
             box.IsCheckedChanged += (_,_) => ChangeOverlays();
-        OverlayTest.Click += (_,_) =>
-        {
-            overlay.PreviewUntil = Environment.TickCount64 + 6000;
-            DrawOverlays();
-        };
         overlayTimer.Tick += (_,_) => DrawOverlays();
         Opened += (_,_) =>
         {
@@ -151,12 +146,12 @@ public sealed partial class MainWindow
         var o = overlay.Options;
         var vehicle = snapshot.Live?.Vehicle;
         var flight = vehicle?.Flight;
-        var service = !preview && reminder.Update(snapshot,UnixTime) && o.Service;
-        Preferences?.Tick(snapshot,service,preview);
+        var service = reminder.Update(snapshot,UnixTime) && o.Service;
+        Preferences?.Tick(snapshot,service);
         if (service && o.Notices)
             overlay.Show(Layer.Notice,new("SERVICES   /   REMINDER","Repair   ·   Rearm   ·   Refuel","Check your ship before departure",Accent:0xffbc68),10000);
-        if (!MapPage.IsSelected && o.Guide && !preview) Navigation.SyncGuide(snapshot);
-        var marker = o.Guide && !preview ? Navigation.GuideTarget : null;
+        if (!MapPage.IsSelected && o.Guide) Navigation.SyncGuide(snapshot);
+        var marker = o.Guide ? Navigation.GuideTarget : null;
         overlay.Route = null;
         if (marker == null || !o.Spot) StopSpot();
         else if (spotReader == null && overlayTimer.IsEnabled)
@@ -212,16 +207,10 @@ public sealed partial class MainWindow
     {
         if (!overlayTimer.IsEnabled) return;
         long now = Environment.TickCount64;
-        bool test = now < overlay.PreviewUntil;
         if (now >= guideUntil) overlay.Route = null;
-        bool inputs = !preview && overlay.Options.Inputs && (overlay.Options.Always || latest.Live?.Actor?.Locomotion == "seated");
+        bool inputs = overlay.Options.Inputs && (overlay.Options.Always || latest.Live?.Actor?.Locomotion == "seated");
         Rectangle area = default;
-        if (test && Screens.ScreenFromWindow(this) is { } screen)
-        {
-            var r = screen.Bounds;
-            area = new(r.X,r.Y,r.Width,r.Height);
-        }
-        else if (!preview && (overlay.Active || inputs))
+        if (overlay.Active || inputs)
         {
             area = target.Find(now,overlay.Route?.Elevation != null);
             if (target.Exclusive && !warnedFullscreen)
@@ -230,7 +219,7 @@ public sealed partial class MainWindow
                 Feedback("Game overlays need Borderless or Windowed mode.");
             }
         }
-        UpdateStrip(inputs && !test && !area.IsEmpty);
+        UpdateStrip(inputs && !area.IsEmpty);
         var cards = overlay.Compose(area,now,target.Fov);
         foreach (var (layer,window) in surfaces)
             if (!cards.Any(c=>c.Layer == layer)) window.Hide();
@@ -243,7 +232,7 @@ public sealed partial class MainWindow
             }
             catch (System.Runtime.InteropServices.ExternalException ex) { System.Diagnostics.Trace.WriteLine(ex.Message); }
             window.Hide();
-            OverlayStatus.Text = "Windows could not show the overlay. Check desktop composition and capture protection.";
+            OverlayStatus.Text = Appearance.Translate("Windows could not show the overlay. Check desktop composition and capture protection.");
         }
         var interval = TimeSpan.FromMilliseconds(cards.Count == 0 ? 150 : 33);
         if (overlayTimer.Interval != interval) overlayTimer.Interval = interval;

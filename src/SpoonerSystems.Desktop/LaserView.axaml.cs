@@ -22,7 +22,7 @@ public sealed partial class LaserView : UserControl
     {
         InitializeComponent();
         Ship.ItemsSource = MiningShip.Ships;
-        Gadget.ItemsSource = new[] { "No gadget" }.Concat(LaserSolver.Gadgets.Select(x => x.Name)).ToArray();
+        Gadget.ItemsSource = new[] { Appearance.Translate("No gadget") }.Concat(LaserSolver.Gadgets.Select(x => x.Name)).ToArray();
         Gadget.SelectedIndex = 0;
         Ship.SelectionChanged += (_, _) =>
         {
@@ -52,7 +52,7 @@ public sealed partial class LaserView : UserControl
             $"{vehicle?.ClassName} {vehicle?.Name}".Contains(s.Name, StringComparison.OrdinalIgnoreCase));
         if (detected == match) return;
         detected = match;
-        Detection.Text = match == null ? "" : $"Detected {match.Name}. Check the fitted heads and modules manually.";
+        Detection.Text = match == null ? "" : $"{Appearance.Translate("Detected")} {match.Name}. {Appearance.Translate("Check the fitted heads and modules manually.")}";
         if (match != null) Ship.SelectedItem = match;
     }
 
@@ -73,7 +73,7 @@ public sealed partial class LaserView : UserControl
         {
             var head = LaserSolver.Heads.First(h => h.Name == fit[i].Head);
             var stack = new StackPanel { Spacing = 6 };
-            var enabled = new CheckBox { Content = ship.Seats[i] + " laser", IsChecked = fit[i].Enabled };
+            var enabled = new CheckBox { Content = ship.Seats[i] + Appearance.Translate(" laser"), IsChecked = fit[i].Enabled };
             enabled.IsCheckedChanged += (_, _) =>
             {
                 fit[i] = fit[i] with { Enabled = enabled.IsChecked == true };
@@ -90,7 +90,7 @@ public sealed partial class LaserView : UserControl
             };
             stack.Children.Add(enabled);
             stack.Children.Add(heads);
-            stack.Children.Add(Hint($"{head.Power:N0} power   ·   {head.Min}% minimum   ·   Full range {head.Full}\n{head.Stats}"));
+            stack.Children.Add(Hint($"{head.Power:N0} {Appearance.Translate("power")}   ·   {head.Min}% {Appearance.Translate("minimum")}   ·   {Appearance.Translate("Full range")} {head.Full}\n{head.Stats}"));
             foreach (int j in Enumerable.Range(0, head.Slots))
             {
                 var options = new[] { $"Empty module {j + 1}" }.Concat(LaserSolver.Modules.Select(m => m.Name)).ToArray();
@@ -128,8 +128,8 @@ public sealed partial class LaserView : UserControl
             !MiningData.Number(Resistance.Text, 100, out double resistance) ||
             !MiningData.Number(string.IsNullOrWhiteSpace(Instability.Text) ? "0" : Instability.Text, 99999, out double instability))
         {
-            Verdict.Text = "Awaiting scan";
-            Advice.Text = "Enter positive mass and resistance from 0 to 100. Instability is optional.";
+            Verdict.Text = Appearance.Translate("Awaiting scan");
+            Advice.Text = Appearance.Translate("Enter positive mass and resistance from 0 to 100. Instability is optional.");
             return;
         }
         var result = LaserSolver.Solve(ship, fit, mass, resistance, Adjusted.IsChecked == true, gadget);

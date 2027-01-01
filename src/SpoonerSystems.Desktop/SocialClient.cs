@@ -84,11 +84,11 @@ internal sealed class SocialClient : IDisposable
 
     internal async Task SignIn(string provider, Action<string,string> launch,CancellationToken cancel)
     {
-        if (provider is not ("discord" or "twitch")) throw new ArgumentException("Unsupported sign-in provider.");
+        if (provider is not ("discord" or "twitch")) throw new ArgumentException(Appearance.Translate("Unsupported sign-in provider."));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel,lifetime.Token);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
         var start = await Post("auth/start",new {provider},timeout.Token);
-        if (!ValidAuthorizationUrl(start.Str("url"))) throw new InvalidDataException("Unknown sign-in destination.");
+        if (!ValidAuthorizationUrl(start.Str("url"))) throw new InvalidDataException(Appearance.Translate("Unknown sign-in destination."));
         launch(start.Str("url"),start.Str("code"));
         while (true)
         {
@@ -96,7 +96,7 @@ internal sealed class SocialClient : IDisposable
             var result = await Post("auth/poll",new {state=start.Str("state"),poll=start.Str("poll"),
                 device=profile.Device,friends=Friends(),session=Session},timeout.Token);
             if (result.Field("waiting").ValueKind == JsonValueKind.True) continue;
-            if (result.Str("token") is not {Length:>0} session) throw new InvalidDataException("Missing session.");
+            if (result.Str("token") is not {Length:>0} session) throw new InvalidDataException(Appearance.Translate("Missing session."));
             profile.Session = Protect(session,true);
             profile.Account = result.Field("account").Str("name");
             UpdateFriends(result.Field("friends"));
@@ -122,7 +122,7 @@ internal sealed class SocialClient : IDisposable
             friends=profile.Friends.Keys,hidden=profile.Hidden,beacons=Kinds,serverBeacons=false,requests=profile.Requests,
             idle=false,beats=true,session=Session,codeSalt=profile.Salt},ct);
         ct.ThrowIfCancellationRequested();
-        if (data.Str("fid").Length==0 || data.Str("token").Length==0) throw new InvalidDataException("No social session.");
+        if (data.Str("fid").Length==0 || data.Str("token").Length==0) throw new InvalidDataException(Appearance.Translate("No social session."));
         fid=data.Str("fid"); token=data.Str("token"); Code=data.Str("code");
         if (data.Field("signedOut").ValueKind == JsonValueKind.True) profile.Session = profile.Account = null;
         if (data.Field("account").ValueKind == JsonValueKind.Object)
@@ -136,6 +136,11 @@ internal sealed class SocialClient : IDisposable
         _ = Heartbeat(ct);
     }
 
+    internal async Task PublishPartyState()
+    {
+        if (party != null) await Post($"party/{PartyCode}/state",new {id=partyId,key=partyKey,name=profile.Name,state=SharedState},party.Token);
+    }
+
     private async Task Heartbeat(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -144,7 +149,7 @@ internal sealed class SocialClient : IDisposable
             {
                 await Task.Delay(10000,ct);
                 await Call("friends/update",new {idle=false});
-                if (party != null) await Post($"party/{PartyCode}/state",new {id=partyId,key=partyKey,name=profile.Name,state=SharedState},party.Token);
+                await PublishPartyState();
             }
             catch (Exception) when (ct.IsCancellationRequested) { break; }
             catch (Exception) { Status?.Invoke("Presence update failed. Reconnect if this persists."); }
@@ -182,7 +187,7 @@ internal sealed class SocialClient : IDisposable
 
     internal Task<JsonElement> Call(string path,object data)
     {
-        if (!Online || link == null) throw new InvalidOperationException("Connect to Social first.");
+        if (!Online || link == null) throw new InvalidOperationException(Appearance.Translate("Connect to Social first."));
         var doc = JsonSerializer.SerializeToNode(data)!.AsObject();
         doc["fid"]=fid; doc["token"]=token;
         return Post(path,doc,link.Token);
@@ -190,7 +195,7 @@ internal sealed class SocialClient : IDisposable
 
     internal async Task ReportPlace(Site fix,string name)
     {
-        if (!Online || Session is not string session || link==null) throw new InvalidOperationException("Sign in to Social with beta access first.");
+        if (!Online || Session is not string session || link==null) throw new InvalidOperationException(Appearance.Translate("Sign in to Social with beta access first."));
         var p=fix.Position*1000;
         var place=new {ok=1,t=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),name,sys=fix.SystemId,
             body=fix.Local ? fix.Context:"",pos=new[]{p.X,p.Y,p.Z}};
@@ -201,7 +206,7 @@ internal sealed class SocialClient : IDisposable
     {
         if (rating == null) return;
         if (rating is not ("up" or "down" or "none") || string.IsNullOrEmpty(id))
-            throw new InvalidOperationException("Invalid rating.");
+            throw new InvalidOperationException(Appearance.Translate("Invalid rating."));
         await Call("friends/helped",new {id,how=rating});
     }
 
@@ -216,7 +221,7 @@ internal sealed class SocialClient : IDisposable
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadFromJsonAsync<JsonElement>(lifetime.Token);
         }
-        if(!Online || string.IsNullOrEmpty(shard)) throw new InvalidOperationException("Connect to Social and a game shard before posting.");
+        if(!Online || string.IsNullOrEmpty(shard)) throw new InvalidOperationException(Appearance.Translate("Connect to Social and a game shard before posting."));
         return await Call("danger",new {id=profile.DangerId,a=place,what,shard,name=profile.Name});
     }
 
@@ -224,16 +229,16 @@ internal sealed class SocialClient : IDisposable
 
     internal async Task Party(string? join)
     {
-        if (!Online || link == null) throw new InvalidOperationException("Connect to Social first.");
-        if (PartyCode != null) throw new InvalidOperationException("Leave the current party first.");
+        if (!Online || link == null) throw new InvalidOperationException(Appearance.Translate("Connect to Social first."));
+        if (PartyCode != null) throw new InvalidOperationException(Appearance.Translate("Leave the current party first."));
         string? code = join?.Trim().Replace("-","").ToUpperInvariant();
-        if (code != null && !Regex.IsMatch(code,@"\A[A-Z0-9]{6}\z")) throw new InvalidOperationException("Enter a six-character party code.");
+        if (code != null && !Regex.IsMatch(code,@"\A[A-Z0-9]{6}\z")) throw new InvalidOperationException(Appearance.Translate("Enter a six-character party code."));
         var ct = link.Token;
         var data = await Post(code == null ? "party" : $"party/{code.Insert(3,"-")}/join",
             new {name=profile.Name,device=profile.Device,state=SharedState},ct);
         ct.ThrowIfCancellationRequested();
         if (!Regex.IsMatch(data.Str("code"),@"\A[A-Z0-9]{3}-?[A-Z0-9]{3}\z") || data.Str("key")=="" || data.Str("id")=="")
-            throw new InvalidDataException("Incomplete party response.");
+            throw new InvalidDataException(Appearance.Translate("Incomplete party response."));
         PartyCode=data.Str("code"); partyKey=data.Str("key"); partyId=data.Str("id");
         party=CancellationTokenSource.CreateLinkedTokenSource(ct);
         _ = Listen($"party/{PartyCode}/events?id={Uri.EscapeDataString(partyId)}&key={Uri.EscapeDataString(partyKey)}",true,party.Token);
@@ -241,7 +246,7 @@ internal sealed class SocialClient : IDisposable
 
     internal async Task PartyAction(string act,string? target=null)
     {
-        if (party == null) throw new InvalidOperationException("Join a party first.");
+        if (party == null) throw new InvalidOperationException(Appearance.Translate("Join a party first."));
         await Post($"party/{PartyCode}/act",new {id=partyId,key=partyKey,act,target},party.Token);
         if (act == "leave") EndParty();
     }

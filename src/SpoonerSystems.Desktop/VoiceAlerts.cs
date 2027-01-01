@@ -199,8 +199,8 @@ internal sealed class VoicePlayer : IDisposable
         Dispose();
         try
         {
-            if (Clip(options,id,dangerClip) is not string path || !File.Exists(path)) return "Voice clip unavailable.";
-            if (Environment.GetEnvironmentVariable("SPOONER_TEST_ROOT") != null) return "Test mode · playback disabled";
+            if (Clip(options,id,dangerClip) is not string path || !File.Exists(path)) return Appearance.Translate("Voice clip unavailable.");
+            if (Environment.GetEnvironmentVariable("SPOONER_TEST_ROOT") != null) return Appearance.Translate("Test mode · playback disabled");
             source = new(path) { Volume = Math.Clamp(options.Volume, 0, 100) / 100f };
             output = new() { DeviceNumber = Array.IndexOf(Devices(), options.Device), DesiredLatency = 120 };
             output.Init(source);
@@ -211,7 +211,7 @@ internal sealed class VoicePlayer : IDisposable
         catch (Exception ex)
         {
             Dispose();
-            return $"Audio unavailable · {ex.Message}";
+            return $"{Appearance.Translate("Audio unavailable")} · {ex.Message}";
         }
     }
     public void Dispose()

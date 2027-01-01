@@ -102,7 +102,7 @@ internal static class GameKeyboard
     internal static string? Send(string exe, int[] codes, int hold, bool focus)
     {
         if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("SPOONER_TEST_ROOT") != null)
-            return "Keyboard output is unavailable.";
+            return Appearance.Translate("Keyboard output is unavailable.");
         const string blocked = "Focus the matching Star Citizen build and try again.";
         var games = Process.GetProcessesByName("StarCitizen");
         try
@@ -119,7 +119,7 @@ internal static class GameKeyboard
             if (!IsTarget()) return blocked;
             // Do not turn a chord into a different shortcut if the user is already holding a modifier.
             foreach (int vk in new[] { 0x10, 0x11, 0x12, 0x5b, 0x5c })
-                if (GetAsyncKeyState(vk) < 0) return "Release the modifier keys first.";
+                if (GetAsyncKeyState(vk) < 0) return Appearance.Translate("Release the modifier keys first.");
 
             int pressed = 0;
             bool released = true;
@@ -128,7 +128,7 @@ internal static class GameKeyboard
                 foreach (var code in codes)
                 {
                     if (!IsTarget()) return blocked;
-                    if (!SendKey(code, false)) return "Windows declined keyboard input.";
+                    if (!SendKey(code, false)) return Appearance.Translate("Windows declined keyboard input.");
                     pressed++;
                 }
                 Thread.Sleep(Math.Clamp(hold, 30, 600));

@@ -102,9 +102,9 @@ internal static class MiningCatalog
 
     internal static string Composition(Deposit d, bool surface)
     {
-        if (d.Kind == "Salvage") return "Scrape these panels with a salvage tool or ship.";
-        if (d.Kind == "Deposit") return "Shared signature   ·   " + string.Join(", ", d.Data.Rows("items"));
-        if (!d.Ship && d.Kind != "Asteroid") return "Other minerals share this signature. Check the deposit before mining.";
+        if (d.Kind == "Salvage") return Appearance.Translate("Scrape these panels with a salvage tool or ship.");
+        if (d.Kind == "Deposit") return Appearance.Translate("Shared signature   ·   ") + string.Join(", ", d.Data.Rows("items"));
+        if (!d.Ship && d.Kind != "Asteroid") return Appearance.Translate("Other minerals share this signature. Check the deposit before mining.");
         var table = d.Kind == "Asteroid" ? "comp" : surface ? "surface" : "asteroid";
         var lines = d.Data.Rows(table).Select(p =>
             $"{Elements.Field(p[0].ToString()).Str("name")}   {p[1]}–{p[2]}%" + (p[3].Num() < 1 ? $"   ·   {p[3].Num() * 100:0.#}% chance" : ""));

@@ -121,11 +121,11 @@ internal sealed partial class DesktopSettings : IDisposable
 
     private async Task<JsonElement> Request(string path, object? body = null)
     {
-        if (!connected) throw new HttpRequestException("Waiting for the local server.");
+        if (!connected) throw new HttpRequestException(Appearance.Translate("Waiting for the local server."));
         using var response = body == null ? await Client.GetAsync("api/"+path,main.Stop) :
             await Client.PostAsJsonAsync("api/"+path,body,main.Stop);
         if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-            throw new HttpRequestException("Permission denied. Game file changes require SPOONER_ALLOW_GAME_WRITES=1.");
+            throw new HttpRequestException(Appearance.Translate("Permission denied. Game file changes require SPOONER_ALLOW_GAME_WRITES=1."));
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<JsonElement>(main.Stop);
     }
@@ -140,19 +140,19 @@ internal sealed partial class DesktopSettings : IDisposable
         { if (!disposed) state.Text = e.GetBaseException().Message; }
     }
 
-    internal void Tick(Snapshot snapshot, bool service, bool preview)
+    internal void Tick(Snapshot snapshot, bool service)
     {
         if (disposed) return;
         var now = Environment.TickCount64 / 1000d;
-        if (alerts.Tick(preview ? null : snapshot.Live, Voice,now,service,player.Playing) is { } sound)
+        if (alerts.Tick(snapshot.Live, Voice,now,service,player.Playing) is { } sound)
             Play(sound);
         if (connected)
         {
             if (relay.PartyCode!=null)
-                relay.SharedState = !preview && shareFleet.IsChecked==true && snapshot.Live is {} live ? new
+                relay.SharedState = shareFleet.IsChecked==true && snapshot.Live is {} live ? new
                 { ship=live.Vehicle?.Name,model=live.Vehicle?.ClassName?.ToLowerInvariant(),loc=live.Actor?.Location,
                   shard=live.Game?.Shard,sys=StarAtlas.Locate(snapshot,DateTimeOffset.UtcNow.ToUnixTimeSeconds())?.SystemId,foot=live.Vehicle==null } : new {};
-            DeviceTick(snapshot,now,preview,service);
+            DeviceTick(snapshot,now,service);
             PerformanceTick(snapshot,now);
             SupportTick(now);
         }
@@ -165,7 +165,7 @@ internal sealed partial class DesktopSettings : IDisposable
         if (connected) SyncVoice();
     }
     private void Play(string id) => audioState.Text = player.Play(Voice,id,alerts.DangerClip) ??
-        $"Playing · {VoiceAlerts.Warnings.First(x => x.Id == id).Title}";
+        $"{Appearance.Translate("Playing")} · {VoiceAlerts.Warnings.First(x => x.Id == id).Title}";
     internal void ToggleVoice() => audio.IsChecked = !Voice.Enabled;
     internal void ToggleCapture() => capture.IsChecked = !main.Shell.Exclude;
     internal void TrayAvailable() => minimize.IsEnabled = cockpit.IsEnabled = true;
@@ -181,10 +181,10 @@ internal sealed partial class DesktopSettings : IDisposable
         volume.ValueChanged += (_,_) => { Voice.Volume = (int)volume.Value; percent.Text = Voice.Volume+"%"; SaveVoice(); };
         var upper = Card("Voice alerts",
             Row(audio,low),
-            Row(Label("Voice"), packChoice = Choice("Voice pack",packs,Array.IndexOf(packs,Voice.Pack),i => { Voice.Pack = packs[i]; SaveVoice(); }),
-                Label("Output"), Choice("Playback device",devices,Array.IndexOf(devices,Voice.Device),i => { Voice.Device = i==0 ? "" : devices[i]; SaveVoice(); })),
-            Row(Label("Volume"), volume,percent,Label("Pace"), Choice("Pace",["Calm","Normal","Urgent"],Voice.Pace,i => { Voice.Pace = i; SaveVoice(); }),
-                Label("Repeat"),Choice("Repeat",["Less often","Steady","More often","Once"],Voice.Repeat,i => { Voice.Repeat = i; SaveVoice(); }),
+            Row(Label(Appearance.Translate("Voice")), packChoice = Choice("Voice pack",packs,Array.IndexOf(packs,Voice.Pack),i => { Voice.Pack = packs[i]; SaveVoice(); }),
+                Label(Appearance.Translate("Output")), Choice("Playback device",devices,Array.IndexOf(devices,Voice.Device),i => { Voice.Device = i==0 ? "" : devices[i]; SaveVoice(); })),
+            Row(Label(Appearance.Translate("Volume")), volume,percent,Label(Appearance.Translate("Pace")), Choice("Pace",["Calm","Normal","Urgent"],Voice.Pace,i => { Voice.Pace = i; SaveVoice(); }),
+                Label(Appearance.Translate("Repeat")),Choice("Repeat",["Less often","Steady","More often","Once"],Voice.Repeat,i => { Voice.Repeat = i; SaveVoice(); }),
                 Command("Stop",player.Dispose)),audioState);
         var list = Stack();
         foreach (var w in VoiceAlerts.Warnings)
@@ -196,10 +196,10 @@ internal sealed partial class DesktopSettings : IDisposable
             });
             enabled[w.Id] = box;
             box.Width = 195;
-            var clip = Label(Path.GetFileName(Voice.Custom.GetValueOrDefault(w.Id)) ?? "Voice pack");
+            var clip = Label(Path.GetFileName(Voice.Custom.GetValueOrDefault(w.Id)) ?? Appearance.Translate("Voice pack"));
             var custom = Command("Choose file",() => Run(audioState,async () =>
             {
-                var files = await main.StorageProvider.OpenFilePickerAsync(new() { Title = "Choose a local sound",
+                var files = await main.StorageProvider.OpenFilePickerAsync(new() { Title = Appearance.Translate("Choose a local sound"),
                     FileTypeFilter = [new FilePickerFileType("MP3 or WAV") { Patterns = ["*.mp3","*.wav"] }] });
                 if (files.FirstOrDefault()?.TryGetLocalPath() is not string path || path.StartsWith(@"\\") ||
                     Path.GetExtension(path).ToLowerInvariant() is not (".wav" or ".mp3")) return;
@@ -208,9 +208,9 @@ internal sealed partial class DesktopSettings : IDisposable
                 SaveVoice();
             }));
             list.Children.Add(Row(box,Command("Test",() => Play(w.Id)),custom,
-                Command("Reset",() => { Voice.Custom.Remove(w.Id); clip.Text = "Voice pack"; SaveVoice(); }),clip));
+                Command("Reset",() => { Voice.Custom.Remove(w.Id); clip.Text = Appearance.Translate("Voice pack"); SaveVoice(); }),clip));
         }
-        return Stack(upper, Card("Warning sounds", Label("Alerts use live telemetry. Enable the service reminder under Connection to hear it. Test plays even when alerts are off."),list));
+        return Stack(upper, Card("Warning sounds", Label(Appearance.Translate("Alerts use live telemetry. Enable the service reminder under Connection to hear it. Test plays even when alerts are off.")),list));
     }
 
     private Control DisplayPanel()
@@ -237,8 +237,8 @@ internal sealed partial class DesktopSettings : IDisposable
             { main.Shell.Automatic = v; main.SaveShell(); if (v) main.AutoScreen(); }),
             Row(Command("Move to display",() => MainWindow.DisplayMenu(main,pages["Display"].Button)),
                 cockpit,Command("Unlock instruments",main.UnlockPanels),Command("Hide instruments",() => main.SetPanelsHidden(true))),
-            Label("Cockpit lock lets clicks pass through. Click the tray icon to unlock. Capture exclusion depends on the recorder. Flight inputs stay visible in recordings.")),
-            Card("Visible tabs",tabs,Label("Flight and Systems are always available.")), AppearancePanel());
+            Label(Appearance.Translate("Cockpit lock lets clicks pass through. Click the tray icon to unlock. Capture exclusion depends on the recorder. Flight inputs stay visible in recordings."))),
+            Card("Visible tabs",tabs,Label(Appearance.Translate("Flight and Systems are always available."))), AppearancePanel());
     }
 
     public void Dispose()
