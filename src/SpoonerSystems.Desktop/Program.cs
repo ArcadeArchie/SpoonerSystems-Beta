@@ -17,6 +17,9 @@ internal static class Program
         try
         {
             return AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
+                // Nyx 1's 32 MiB height map exceeds the default GPU cache by itself.
+                // Keep it resident alongside the surface, terrain detail and window layers.
+                .With(new SkiaOptions { MaxGpuResourceSizeBytes = 128 * 1024 * 1024 })
                 .StartWithClassicDesktopLifetime(args);
         }
         finally
