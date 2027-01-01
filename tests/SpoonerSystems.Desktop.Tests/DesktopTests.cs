@@ -90,6 +90,12 @@ public partial class DesktopTests
                 Assert.Equal("LIVE", window.SignalText.Text);
                 Assert.False(window.Demo.IsVisible);
                 Assert.Equal(92, window.Board.HeadingDial.Heading);
+                Assert.False(window.Board.Direction.IsVisible);
+                var hull = window.Board.Panels["hull3d"];
+                var compass = hull.GetVisualDescendants().OfType<Compass>().Single();
+                Assert.Equal(92, compass.Heading);
+                Assert.Empty(compass.ShieldFaces!);
+                Assert.Contains(hull.GetVisualDescendants().OfType<TextBlock>(), label => label.Text == "092°");
                 Assert.Equal("42", window.Board.Speed.Text);
                 window.Pages.SelectedIndex = 1;
                 Render(window, "contracts");
@@ -133,20 +139,23 @@ public partial class DesktopTests
                     Render(window, "layout");
                     Point Inside(Control panel) => panel.TranslatePoint(new Point(42, 42), window)!.Value;
                     window.MouseDown(Inside(window.Board.Instruments), Avalonia.Input.MouseButton.Left);
-                    window.MouseMove(Inside(window.Board.Direction));
-                    window.MouseUp(Inside(window.Board.Direction), Avalonia.Input.MouseButton.Left);
-                    Assert.Equal(0, Grid.GetColumn(window.Board.Direction));
+                    var ship = window.Board.Panels["hull3d"];
+                    window.MouseMove(Inside(ship));
+                    window.MouseUp(Inside(ship), Avalonia.Input.MouseButton.Left);
+                    Assert.Equal(0, Grid.GetColumn(ship));
                     Click(window.Wide);
                     Assert.Equal(4, Grid.GetColumnSpan(window.Board.Instruments));
                     Click(window.Narrow);
                     Assert.Equal(3, Grid.GetColumnSpan(window.Board.Instruments));
                     Click(window.Later);
                     Click(window.Earlier);
+                    window.Available.SelectedItem = "Performance";
                     Click(window.AddPanel);
                     Assert.True(window.Board.Performance.IsVisible);
                     Click(window.HidePanel);
                     Assert.False(window.Board.Performance.IsVisible);
                     Assert.Equal(0, window.Available.SelectedIndex);
+                    window.Available.SelectedItem = "Performance";
                     Click(window.AddPanel);
                     Click(window.SaveLayout);
                 }
@@ -155,7 +164,7 @@ public partial class DesktopTests
                 reopened.Show();
                 try
                 {
-                    Assert.Equal(0, Grid.GetColumn(reopened.Board.Direction));
+                    Assert.Equal(0, Grid.GetColumn(reopened.Board.Panels["hull3d"]));
                     Assert.Equal(3, Grid.GetColumnSpan(reopened.Board.Instruments));
                     Assert.True(reopened.Board.Performance.IsVisible);
                     Click(reopened.EditLayout);

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 
 namespace SpoonerSystems.Desktop.Tests;
 
@@ -81,6 +82,10 @@ public partial class DesktopTests
                 Render(window, "loading-hull");
                 var ship = Panel("hull3d");
                 await Until(() => ship.Canvas.Ready);
+                var compass = Assert.Single(ship.GetVisualDescendants().OfType<Compass>());
+                Assert.Equal(ship.Canvas.Bounds.Size, compass.Bounds.Size);
+                Assert.True(ship.Canvas.FitDial);
+                Assert.Equal(new double?[] { 84, 71, 80, 69 }, compass.ShieldFaces);
                 Assert.Equal("DRAK CUTLASS BLACK", ship.Canvas.Model!.Label);
                 Render(window, "ship-hologram");
                 var pos = ship.Canvas.TranslatePoint(new Point(64,55), window)!.Value;
@@ -89,8 +94,12 @@ public partial class DesktopTests
                 window.MouseUp(pos + new Vector(72,20), MouseButton.Left);
                 await Until(() => ship.Canvas.Ready);
                 Render(window, "ship-rotated");
-                window.MouseWheel(pos, new Vector(0, 1));
+                var edge = ship.Canvas.TranslatePoint(new Point(5, 6), window)!.Value;
+                window.MouseWheel(edge, new Vector(0, 3));
                 Assert.True(ship.Canvas.Zoom > 1);
+                Assert.Equal(default, ship.Canvas.PanOffset);
+                window.MouseWheel(pos, new Vector(0, -2));
+                Assert.Equal(default, ship.Canvas.PanOffset);
                 ship.Selector.SelectedIndex = 1;
                 await Until(() => ship.Canvas.Ready);
                 Assert.Equal(1, ship.Canvas.Zoom);

@@ -49,6 +49,59 @@ public partial class DesktopTests
     }
 
     [Fact]
+    public void Merge_heading_once_without_moving_a_manual_ship_or_removing_a_restored_dial()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """
+                {"Flight.Screen":{"Fill":false,"Tiles":[{"Id":"heading","Width":3},{"Id":"hull3d","Width":3,"X":3,"Y":1}]}}
+                """);
+            var layouts = DashboardLayout.Load(path);
+            var flight = layouts["Flight.Screen"];
+            Assert.Equal(new Tile("hull3d", 3, X: 3, Y: 1), Assert.Single(flight.Tiles));
+            flight.Tiles.Add(new("heading", 3));
+            WindowSettings.SaveJson(path, layouts);
+            Assert.Equal(flight.Tiles, DashboardLayout.Load(path)["Flight.Screen"].Tiles);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task Right_click_targets_the_panel_in_normal_and_edit_mode_and_cancel_restores_it()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
+        await session.Dispatch(() =>
+        {
+            var window = new MainWindow(null);
+            window.Show();
+            try
+            {
+                var panel = window.Board.ResourcesPanel;
+                void Choose(string command)
+                {
+                    Render(window, "context-menu");
+                    var point = panel.TranslatePoint(new Point(42, 42), window)!.Value;
+                    window.MouseDown(point, MouseButton.Right);
+                    window.MouseUp(point, MouseButton.Right);
+                    var menu = window.Board.Children.OfType<Border>().Select(b => b.ContextMenu).Single(m => m?.IsOpen == true)!;
+                    var item = menu.Items.OfType<MenuItem>().Single(i => i.Header?.ToString() == command);
+                    menu.Close();
+                    item.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+                }
+                Choose("Wider");
+                Assert.Equal(4, Grid.GetColumnSpan(panel));
+                Choose("Hide panel");
+                Assert.False(panel.IsVisible);
+                Click(window.CancelLayout);
+                Assert.True(panel.IsVisible);
+                Assert.Equal(3, Grid.GetColumnSpan(panel));
+            }
+            finally { window.Close(); }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public void Fill_uses_free_cells_without_moving_an_edge_across_a_neighbor()
     {
         var filled = DashboardLayout.FillSpace([new("data", 4), new("heading", 4, X: 8), new("nav", 12, Y: 5)]);
@@ -82,6 +135,46 @@ public partial class DesktopTests
                 Assert.DoesNotContain(cells.Take(j), cell.Overlaps);
             }
         }
+    }
+
+    [Fact]
+    public async Task Dropping_threats_below_weapons_keeps_the_contract_sidebar_in_place()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
+        var temp = Directory.CreateTempSubdirectory("SpoonerSidebar-");
+        try
+        {
+            await session.Dispatch(() =>
+            {
+                var path = Path.Combine(temp.FullName, "desktop.json");
+                var board = new BoardLayout([new("threat", 4), new("weapons", 4), new("jobs", 4, 8), new("shields", 4)]);
+                WindowSettings.SaveJson(Path.ChangeExtension(path, "layout.json"),
+                    new Dictionary<string, BoardLayout> { ["Flight.Screen"] = board });
+                var window = new MainWindow(path) { Width = 1280, Height = 800 };
+                window.Show();
+                try
+                {
+                    Render(window, "sidebar");
+                    Click(window.EditLayout);
+                    Render(window, "sidebar-edit");
+                    Assert.True(window.FillGaps.IsChecked);
+                    var panels = window.Board.Panels;
+                    var threat = panels["threat"];
+                    var origin = threat.TranslatePoint(new Point(42, 42), window)!.Value;
+                    var gap = panels["shields"].TranslatePoint(new Point(threat.Bounds.Width * 1.5, 65), window)!.Value;
+                    window.MouseDown(origin, MouseButton.Left);
+                    window.MouseMove(gap);
+                    window.MouseUp(gap, MouseButton.Left);
+                    Assert.False(window.FillGaps.IsChecked);
+                    Click(window.SaveLayout);
+                    Assert.Equal((4, 4), (Grid.GetColumn(threat), Grid.GetRow(threat)));
+                    Assert.Equal((4, 0), (Grid.GetColumn(panels["weapons"]), Grid.GetRow(panels["weapons"])));
+                    Assert.Equal((8, 0, 8), (Grid.GetColumn(panels["jobs"]), Grid.GetRow(panels["jobs"]), Grid.GetRowSpan(panels["jobs"])));
+                }
+                finally { window.Close(); }
+            }, CancellationToken.None);
+        }
+        finally { temp.Delete(true); }
     }
 
     [Fact]
@@ -236,7 +329,7 @@ public partial class DesktopTests
                     window.MouseDown(point, MouseButton.Right);
                     window.MouseUp(point, MouseButton.Right);
                     Assert.True(menu.IsOpen);
-                    var popOut = Assert.IsType<MenuItem>(Assert.Single(menu.Items));
+                    var popOut = menu.Items.OfType<MenuItem>().Single(i => i.Header?.ToString() == "Pop out Flight data");
                     menu.Close();
                     popOut.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
                     var popped = Assert.Single(window.Floating);

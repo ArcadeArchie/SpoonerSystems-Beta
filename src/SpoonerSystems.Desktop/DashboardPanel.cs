@@ -34,6 +34,83 @@ internal sealed class DashboardPanel : Grid
     private readonly string id;
     private bool syncing;
     internal HologramView? Hologram { get; private set; }
+    private ShipHeading? heading;
+
+    private sealed class ShipHeading : Grid
+    {
+        private readonly Compass dial = new();
+        private readonly TextBlock bearing = new() { Foreground = DashboardTheme.Cyan, FontSize = 19, FontWeight = FontWeight.SemiBold };
+        private readonly TextBlock mode = new() { FontSize = 12 };
+        private readonly TextBlock secondary = new() { FontSize = 12 };
+
+        internal ShipHeading()
+        {
+            IsHitTestVisible = false;
+            foreach (var item in new Control[] { bearing, dial, mode, secondary })
+            {
+                if (item is TextBlock label)
+                {
+                    label.TextAlignment = TextAlignment.Center;
+                    label.TextTrimming = TextTrimming.CharacterEllipsis;
+                }
+                Children.Add(item);
+            }
+        }
+
+        internal void Position(bool overlay)
+        {
+            RowDefinitions = overlay ? new("*") : new("Auto,*,Auto,Auto");
+            RowSpacing = overlay ? 0 : 2;
+            foreach (var item in Children)
+            {
+                SetRow(item, overlay ? 0 : Children.IndexOf(item));
+                if (item is not TextBlock label) continue;
+                label.HorizontalAlignment = !overlay ? HorizontalAlignment.Stretch :
+                    item == secondary ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+                label.VerticalAlignment = item == bearing ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+                label.Margin = overlay ? new Thickness(4) : default;
+            }
+        }
+
+        internal void ShowHeading(Readings data, bool overlay)
+        {
+            bearing.Text = data.Bearing;
+            dial.Heading = data.Heading;
+            dial.Ground = data.Ground;
+            if (overlay) dial.ShowRings(data.Faces);
+            else dial.ClearRings();
+            mode.Text = data.Mode;
+            secondary.Text = data.SecondaryLabel + " " + data.SecondaryValue;
+        }
+    }
+
+    private void UpdateHeading(Readings data, bool overlay)
+    {
+        if (Hologram != null) Hologram.Canvas.FitDial = overlay;
+        if (Screen == "hull3d" && heading == null)
+        {
+            heading = new ShipHeading();
+            ColumnDefinitions = new("*,2*");
+            ColumnDefinitions[0].MaxWidth = 128;
+            ColumnSpacing = 6;
+            SetColumnSpan(Children[0], 2);
+            SetColumn(scroll, 1);
+        }
+        if (heading == null) return;
+        bool show = Screen == "hull3d";
+        Grid host = overlay ? Hologram! : this;
+        if (heading.Parent != host || heading.IsVisible != show)
+        {
+            if (heading.Parent is Grid previous) previous.Children.Remove(heading);
+            heading.Position(overlay);
+            SetRow(heading, overlay ? 0 : 1);
+            host.Children.Add(heading);
+            heading.IsVisible = show;
+            ColumnDefinitions[0].Width = show && !overlay ? GridLength.Star : new GridLength(0);
+            ColumnSpacing = show && !overlay ? 6 : 0;
+        }
+        if (show) heading.ShowHeading(data, overlay);
+    }
 
     internal static IBrush ColorFor(Tone tone) => tone switch
     {
@@ -193,11 +270,14 @@ internal sealed class DashboardPanel : Grid
                 SetRow(Hologram, 1);
                 Children.Add(Hologram);
             }
+            UpdateHeading(data, Screen == "hull3d");
+            if (heading != null) SetColumn(Hologram, 1);
             scroll.IsVisible = false;
             Hologram.IsVisible = true;
             Hologram.Update(Screen == "pilot3d", data.Frame);
             return;
         }
+        UpdateHeading(data, false);
         if (Hologram?.IsVisible == true)
         {
             Hologram.Stop();

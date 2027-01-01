@@ -18,6 +18,12 @@ Release executable if it is missing. Rebuild after source changes.
 Settings and saves default to `%LOCALAPPDATA%\SpoonerSystems.Port\data`.
 Use **Systems → Setup** to import selected files from an earlier installation.
 
+For development, close the running desktop and open **Start Spooner Hot Reload.cmd**.
+Keep its console open while editing. Supported C# changes apply when the
+edited code next runs. Reopen a panel to rerun its setup. Compiled AXAML
+and startup changes may require a rebuild. Press Ctrl+R in the watcher
+to restart or Ctrl+C to stop watching. Save layout drafts before restarting.
+
 ## Publish
 
 Each command creates a new self-contained folder in

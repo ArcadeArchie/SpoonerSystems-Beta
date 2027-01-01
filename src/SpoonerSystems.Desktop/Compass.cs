@@ -49,9 +49,75 @@ public sealed class Compass : Control
         return new Point(Math.Sin(radians) * radius, -Math.Cos(radians) * radius);
     }
 
+    internal double?[]? ShieldFaces { get; private set; }
+
+    internal void ClearRings()
+    {
+        if (ShieldFaces == null) return;
+        ShieldFaces = null;
+        InvalidateVisual();
+    }
+
+    internal void ShowRings(double?[] faces)
+    {
+        if (ShieldFaces != null && ShieldFaces.SequenceEqual(faces)) return;
+        ShieldFaces = faces;
+        InvalidateVisual();
+    }
+
+    private void DrawRings(DrawingContext dc, double?[] faces)
+    {
+        double radius = Math.Min(Bounds.Width, Bounds.Height) / 2;
+        if (radius < 12) return;
+        using var origin = dc.PushTransform(Matrix.CreateTranslation(Bounds.Width / 2, Bounds.Height / 2));
+        double outer = radius - 3;
+        double inner = radius * .72;
+        for (int i = 0; i < 360; i += radius < 90 ? 5 : 3)
+        {
+            double angle = i - (Heading ?? 0);
+            bool major = i % 15 == 0;
+            dc.DrawLine(major ? Major : Minor, Polar(angle, outer), Polar(angle, outer - (major ? 5 : 2)));
+            if (Heading == null || i % 90 != 0 && (radius < 110 || i % 45 != 0)) continue;
+            var label = new FormattedText(i switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => i.ToString("000") },
+                CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(DashboardTheme.Mono),
+                Math.Clamp(radius * .15, 8, 14), Ice);
+            dc.DrawText(label, Polar(angle, radius * .83) - new Point(label.Width / 2, label.Height / 2));
+        }
+        dc.DrawLine(Accent, new Point(0,-radius), new Point(0,-outer + 5));
+
+        // Face zero stays at twelve o'clock, independent of heading and camera rotation.
+        if (faces.Length == 0) return;
+        double span = 360d / faces.Length;
+        double thickness = Math.Clamp(radius * .045, 2, 6);
+        var track = new Pen(DashboardTheme.Outline, thickness);
+        for (int i = 0; i < faces.Length; i++)
+        {
+            double start = i * span - span * .46;
+            Arc(track, start, span * .92);
+            if (faces[i] is not double level) continue;
+            var brush = level <= 0 ? DashboardTheme.Red : level < 30 ? DashboardTheme.Amber : DashboardTheme.Green;
+            Arc(new Pen(brush, thickness), start, span * .92 * Math.Clamp(level / 100, 0, 1));
+            if (level <= 0) dc.DrawLine(new Pen(brush, 2), Polar(i * span, inner - 3), Polar(i * span, inner + 3));
+        }
+
+        void Arc(Pen pen, double start, double sweep)
+        {
+            if (sweep <= 0) return;
+            var geometry = new StreamGeometry();
+            using (var path = geometry.Open())
+            {
+                path.BeginFigure(Polar(start, inner), false);
+                path.ArcTo(Polar(start + sweep, inner), new Size(inner, inner), 0, sweep > 180, SweepDirection.Clockwise);
+                path.EndFigure(false);
+            }
+            dc.DrawGeometry(null, pen, geometry);
+        }
+    }
+
     public override void Render(DrawingContext dc)
     {
         base.Render(dc);
+        if (ShieldFaces != null) { DrawRings(dc, ShieldFaces); return; }
         var scale = Math.Min(Bounds.Width, Bounds.Height) / 336;
         using var origin = dc.PushTransform(Matrix.CreateScale(scale, scale) *
             Matrix.CreateTranslation(Bounds.Width / 2, Bounds.Height / 2));

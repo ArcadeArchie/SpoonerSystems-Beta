@@ -138,7 +138,7 @@ public sealed partial class MainWindow
             handles[i].BorderBrush = i == index ? DashboardTheme.Cyan : DashboardTheme.Outline;
         LayoutHint.Text = PageLabel(DashboardLayout.Page(layoutKey)) + " · " + DashboardLayout.ShapeOf(layoutKey) +
             "   /   " + DashboardLayout.Names[tile.Id] +
-            (resetAll ? "  ·  All layouts will reset on save" : fill ? "  ·  Drag to reorder" : "  ·  Drag to position");
+            (resetAll ? "  ·  All layouts will reset on save" : fill ? "  ·  Drop on a panel to reorder or in a gap to place" : "  ·  Drag to position");
         WidthLabel.Text = tile.Width.ToString();
         HeightLabel.Text = tile.Rows.ToString();
         AccentPicker.SelectedItem = tile.Accent;
@@ -171,12 +171,17 @@ public sealed partial class MainWindow
     private void ToggleFill(object? sender, RoutedEventArgs e)
     {
         if (draft == null) return;
-        fill = FillGaps.IsChecked == true;
-        draft = draft.Select((tile, i) => tile with
+        SetAutoArrange(FillGaps.IsChecked == true);
+        ArrangePanels();
+    }
+
+    private void SetAutoArrange(bool enabled)
+    {
+        fill = enabled;
+        draft = draft!.Select((tile, i) => tile with
         {
             X = fill ? 0 : Grid.GetColumn(handles[i]), Y = fill ? 0 : Grid.GetRow(handles[i])
         }).ToList();
-        ArrangePanels();
     }
 
     private void ResetAllPanels(object? sender, RoutedEventArgs e)
@@ -259,7 +264,9 @@ public sealed partial class MainWindow
     private void IncreaseHeight(object? sender, RoutedEventArgs e) => ResizePanel(0, 1);
     private void ReduceHeight(object? sender, RoutedEventArgs e) => ResizePanel(0, -1);
 
-    private void RemovePanel(object? sender, RoutedEventArgs e)
+    private void RemovePanel(object? sender, RoutedEventArgs e) => HideSelectedPanel();
+
+    private void HideSelectedPanel()
     {
         if (draft is not { Count: > 1 }) return;
         draft.RemoveAt(selected);

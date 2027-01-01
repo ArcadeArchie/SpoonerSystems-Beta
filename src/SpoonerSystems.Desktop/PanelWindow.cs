@@ -191,7 +191,52 @@ public sealed partial class MainWindow
             foreach (var group in Floating.Where(w => !w.Panels.ContainsKey(id)))
                 AddCommand(menu, "Group with " + group.Title, () => FloatPanel(id, group));
             if (owner != null) AddCommand(menu, "Remove from window", () => RemoveFromGroup(owner, id));
+            else AddLayoutCommands(menu, id);
         };
+    }
+
+    private void AddLayoutCommands(ContextMenu menu, string id)
+    {
+        var tiles = draft ?? layout.Tiles;
+        var tile = tiles.Find(t => t.Id == id);
+        if (tile == null) return;
+
+        void Edit(Action change)
+        {
+            int index = (draft ?? layout.Tiles).FindIndex(t => t.Id == id);
+            if (index < 0) return;
+            if (draft == null)
+            {
+                draft = [.. layout.Tiles];
+                selected = index;
+                ArrangePanels();
+            }
+            else SelectTile(index);
+            change();
+        }
+
+        void Option(string text, Action action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = text, IsEnabled = enabled };
+            item.Click += (_, _) => Edit(action);
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new Separator());
+        if (draft == null) Option("Edit layout", () => { });
+        Option("Wider", () => ResizePanel(1, 0), tile.Width < 12);
+        Option("Narrower", () => ResizePanel(-1, 0), tile.Width > DashboardLayout.Minimum(id));
+        Option("Taller", () => ResizePanel(0, 1), tile.Rows < DashboardLayout.MaxHeight);
+        Option("Shorter", () => ResizePanel(0, -1), tile.Rows > DashboardLayout.MinimumRows(id, tile.Width));
+        var accent = new MenuItem { Header = "Accent" };
+        foreach (var color in DashboardLayout.Colors.Keys)
+        {
+            var item = new MenuItem { Header = color, IsEnabled = color != tile.Accent };
+            item.Click += (_, _) => Edit(() => AccentPicker.SelectedItem = color);
+            accent.Items.Add(item);
+        }
+        menu.Items.Add(accent);
+        Option("Hide panel", HideSelectedPanel, tiles.Count > 1);
     }
 
     private static void AddCommand(ContextMenu menu, string title, Action run)

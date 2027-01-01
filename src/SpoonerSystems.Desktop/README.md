@@ -363,7 +363,9 @@ choose the hologram under **Add panel**, then **Save layout**. You can also
 select either view from an MFD menu or right-click a panel to pop it out.
 Use **Preview flight** and **Preview suit** to try both while disconnected.
 
-Drag to rotate, Shift-drag to pan and scroll to zoom toward the pointer.
+Drag to rotate and scroll to zoom. Ship holograms inside the compass
+stay centered, including during Shift-drag. Other views support Shift-drag
+to pan and zoom toward the pointer.
 Double-click or choose **Reset** to restore the camera. Each view has its
 own camera and model selection for the session.
 
@@ -391,9 +393,24 @@ until you save or cancel. Under **Custom**, use **New page** for another named
 dashboard. Select a saved page from the list and use **…** to rename or delete
 it. Deleting a page removes all four layouts for that page after confirmation.
 
+**Ship hologram** shows a rotating compass around the model. The inner
+arcs show shield levels in reported face order, starting at the top and
+continuing clockwise. They stay fixed when you rotate the model. Amber
+indicates less than 30% and a red mark indicates a depleted face. The arcs
+disappear when individual levels are unavailable. Keep **Shield faces**
+for exact percentages and controls, or hide it to free more space.
+Flight and Ground layouts that previously had both panels now have an
+open slot in manual mode. Use **Add panel** to restore a separate Heading dial.
+
+Right-click a dashboard panel to resize it, change its accent or hide it.
+These changes open the layout editor. Choose **Save** to keep them or
+**Cancel** to undo the draft. Right-click also works while editing.
+
 Select **Edit layout** and drag a panel onto another to reorder it. With
 **Auto arrange** enabled the editor places panels into the first available space.
-Switch it off to drag a panel to a specific grid position. Overlapping panels
+Dropping a panel into an empty space large enough to hold it turns off
+**Auto arrange** and keeps the other panels in place. You can also switch
+it off before dragging to choose a specific grid position. Overlapping panels
 move down. **Fill gaps** stretches panels into nearby empty cells in manual
 mode. Drag a lower right corner to resize, or adjust width and height
 with the W and H controls. Choose an accent from the color list. Select

@@ -175,6 +175,22 @@ internal sealed class HologramCanvas : Control
     internal HologramModel? Model { get; private set; }
     internal bool Ready => bitmap != null && !rendering;
     internal float Zoom => zoom;
+    internal Vector PanOffset => new(offsetX, offsetY);
+    internal bool FitDial
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            if (value) offsetX = offsetY = 0;
+            ToolTip.SetTip(this, value
+                ? "Drag to rotate  ·  Wheel to zoom about center  ·  Double-click to reset"
+                : "Drag to rotate  ·  Shift-drag to pan  ·  Wheel to zoom  ·  Double-click to reset");
+            Redraw();
+            InvalidateVisual();
+        }
+    }
 
     internal HologramCanvas()
     {
@@ -234,6 +250,7 @@ internal sealed class HologramCanvas : Control
                 double resolution = Math.Min(drag == null ? 1.65 : 1, 1200 / Math.Max(1, Math.Max(Bounds.Width, Bounds.Height)));
                 var size = new PixelSize(Math.Max(1,(int)(Bounds.Width*resolution)), Math.Max(1,(int)(Bounds.Height*resolution)));
                 var view = (yaw, elevation, pose, zoom, offsetX, offsetY);
+                raster.FitDial = FitDial;
                 var pixels = await Task.Run(() => raster.Draw(model, size.Width, size.Height, view.yaw, view.elevation,
                     view.pose.Bank, view.pose.Pitch, view.zoom, view.offsetX, view.offsetY));
                 if (model != Model || TopLevel.GetTopLevel(this) == null) continue;
@@ -271,7 +288,7 @@ internal sealed class HologramCanvas : Control
         else
         {
             drag = e.GetPosition(this);
-            pan = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+            pan = !FitDial && e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             e.Pointer.Capture(this);
         }
         e.Handled = true;
@@ -309,9 +326,13 @@ internal sealed class HologramCanvas : Control
     {
         float old = zoom;
         zoom = Math.Clamp(zoom * (float)Math.Pow(1.16,e.Delta.Y), .45f, 6);
-        var p = e.GetPosition(this);
-        offsetX += (float)(p.X / Bounds.Width - .5 - offsetX) * (1-zoom/old);
-        offsetY += (float)(p.Y / Bounds.Height - .5 - offsetY) * (1-zoom/old);
+        if (FitDial) offsetX = offsetY = 0;
+        else
+        {
+            var p = e.GetPosition(this);
+            offsetX += (float)(p.X / Bounds.Width - .5 - offsetX) * (1-zoom/old);
+            offsetY += (float)(p.Y / Bounds.Height - .5 - offsetY) * (1-zoom/old);
+        }
         Redraw();
         e.Handled = true;
     }
@@ -335,7 +356,7 @@ internal sealed class HologramCanvas : Control
             if (i > 0) dc.DrawLine(gridLine, new(0,c.Y-i), new(rect.Width,c.Y-i));
         }
         double radius = pilot ? Math.Min(c.X*.72,c.Y*.62) : Math.Min(c.X*.86,c.Y*1.35);
-        dc.DrawEllipse(null, ring, new Point(c.X, c.Y*(pilot ? 1.89 : 1.22)), radius, radius*(pilot ? .13 : .27));
+        if (!FitDial) dc.DrawEllipse(null, ring, new Point(c.X, c.Y*(pilot ? 1.89 : 1.22)), radius, radius*(pilot ? .13 : .27));
         if (bitmap != null) dc.DrawImage(bitmap, rect);
         foreach(var point in projectedPins.Values)
             dc.DrawEllipse(DashboardTheme.Cyan,new Pen(background,2),point,6,6);

@@ -11,6 +11,7 @@ internal sealed class HologramRaster
     private Vector3[] projected = [];
     private int width, height;
     internal Matrix4x4 Projection { get; private set; }
+    internal bool FitDial { get; set; }
 
     internal int[] Draw(HologramModel model, int w, int h, float yaw, float elevation,
         float bank, float pitch, float zoom, float panX, float panY)
@@ -41,9 +42,16 @@ internal sealed class HologramRaster
         {
             // Keep the pivot fixed while allowing long hulls to turn end-on.
             Vector3 extent = default;
+            float radiusSquared = 0;
             foreach (var point in points)
-                extent = Vector3.Max(extent, Vector3.Abs(Vector3.Transform(point - center, rotation)));
-            scale = Math.Min(scale, .46f * Math.Min(w / extent.X, h / extent.Y));
+            {
+                var p = Vector3.Transform(point - center, rotation);
+                if (FitDial) radiusSquared = Math.Max(radiusSquared, p.X * p.X + p.Y * p.Y);
+                else extent = Vector3.Max(extent, Vector3.Abs(p));
+            }
+            scale = FitDial && radiusSquared > 0
+                ? .33f * Math.Min(w, h) / MathF.Sqrt(radiusSquared)
+                : Math.Min(scale, .46f * Math.Min(w / extent.X, h / extent.Y));
         }
         scale *= zoom;
         var view = Matrix4x4.CreateTranslation(-center) * rotation * Matrix4x4.CreateScale(scale,-scale,scale)

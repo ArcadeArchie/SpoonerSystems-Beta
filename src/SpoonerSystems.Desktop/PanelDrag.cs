@@ -38,6 +38,7 @@ public sealed partial class MainWindow
             }
         };
         PositionTile(handle, cell);
+        PanelMenu(handle, cell.Tile.Id, null);
         Point origin = default;
         bool resizing = false;
         var ghost = new Border
@@ -47,13 +48,18 @@ public sealed partial class MainWindow
             IsHitTestVisible = false
         };
 
-        Cell Target(Point point)
+        Cell Target(Point point, out int reorder)
         {
+            reorder = -1;
             var tile = draft![index];
             if (fill && !resizing)
             {
-                var hit = handles.FirstOrDefault(h => h.Bounds.Contains(point)) ?? handle;
-                return new(draft![handles.IndexOf(hit)], Grid.GetRow(hit), Grid.GetColumn(hit));
+                var hit = handles.FirstOrDefault(h => h.Bounds.Contains(point));
+                if (hit != null)
+                {
+                    reorder = handles.IndexOf(hit);
+                    return new(draft[reorder], Grid.GetRow(hit), Grid.GetColumn(hit));
+                }
             }
             var delta = point - origin;
             int dx = (int)Math.Round(delta.X * 12 / (Board.Bounds.Width + Board.ColumnSpacing));
@@ -80,7 +86,36 @@ public sealed partial class MainWindow
                 tile = Resize(tile, tile.Width + dx, row - cell.Row);
                 return new(tile, cell.Row, Math.Min(cell.Column, 12 - tile.Width));
             }
-            return new(tile, Math.Min(row, DashboardLayout.MaxRow), Math.Clamp(cell.Column + dx, 0, 12 - tile.Width));
+            var target = new Cell(tile, Math.Min(row, DashboardLayout.MaxRow), Math.Clamp(cell.Column + dx, 0, 12 - tile.Width));
+            if (!fill) return target;
+
+            // Snap an off-centre grab to the nearest free rectangle under the pointer.
+            var pitch = (Board.Bounds.Width + Board.ColumnSpacing) / 12;
+            int col = (int)Math.Floor((point.X + Board.ColumnSpacing / 2) / pitch);
+            int line = 0;
+            double bottom = -Board.RowSpacing / 2;
+            foreach (var def in Board.RowDefinitions)
+            {
+                bottom += def.ActualHeight + Board.RowSpacing;
+                if (point.Y < bottom) break;
+                line++;
+            }
+            var occupied = handles.Select((h, i) => new Cell(draft[i], Grid.GetRow(h), Grid.GetColumn(h))).ToArray();
+            Cell? best = null;
+            int distanceSquared = int.MaxValue;
+            for (int y = Math.Max(0, line - tile.Rows + 1); y <= Math.Min(line, Board.RowDefinitions.Count - tile.Rows); y++)
+            for (int x = Math.Max(0, col - tile.Width + 1); x <= Math.Min(col, 12 - tile.Width); x++)
+            {
+                var candidate = new Cell(tile, y, x);
+                if (occupied.Any(candidate.Overlaps)) continue;
+                int score = (x - target.Column) * (x - target.Column) + (y - target.Row) * (y - target.Row);
+                if (score >= distanceSquared) continue;
+                distanceSquared = score;
+                best = candidate;
+            }
+            if (best != null) return best;
+            reorder = index;
+            return cell;
         }
 
         handle.PointerPressed += (_, e) =>
@@ -93,7 +128,7 @@ public sealed partial class MainWindow
             e.Pointer.Capture(handle);
             e.Handled = true;
         };
-        handle.PointerMoved += (_, e) =>
+        handle.PointerMoved += (sender, e) =>
         {
             if (e.Pointer.Captured != handle || draft == null) return;
             var point = e.GetPosition(Board);
@@ -101,7 +136,7 @@ public sealed partial class MainWindow
             var viewportY = e.GetPosition(BoardScroll).Y;
             if (viewportY < 24 || viewportY > BoardScroll.Bounds.Height - 24)
                 BoardScroll.Offset += new Vector(0, viewportY < 24 ? -18 : 18);
-            PositionTile(ghost, Target(point));
+            PositionTile(ghost, Target(point, out _));
             if (ghost.Parent == null) Board.Children.Add(ghost);
         };
         handle.PointerCaptureLost += (_, _) => Board.Children.Remove(ghost);
@@ -112,10 +147,11 @@ public sealed partial class MainWindow
             e.Pointer.Capture(null);
             e.Handled = true;
             if (((Vector)(point - origin)).Length < 4) return;
-            var target = Target(point);
-            if (fill && !resizing) MoveTo(draft.IndexOf(target.Tile));
+            var target = Target(point, out int reorder);
+            if (reorder >= 0) MoveTo(reorder);
             else
             {
+                if (fill && !resizing) SetAutoArrange(false);
                 draft[index] = target.Tile with { X = fill ? 0 : target.Column, Y = fill ? 0 : target.Row };
                 ArrangePanels(index);
             }

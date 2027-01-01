@@ -14,7 +14,11 @@ internal sealed record Cell(Tile Tile, int Row, int Column)
         Row < other.Row + other.Tile.Rows && other.Row < Row + Tile.Rows;
 }
 
-internal sealed record BoardLayout(List<Tile> Tiles, bool Fill = true);
+internal sealed record BoardLayout(List<Tile> Tiles, bool Fill = true)
+{
+    // A standalone compass on a newly saved board is an explicit choice.
+    public int Version => 2;
+}
 
 internal static class DashboardLayout
 {
@@ -60,10 +64,10 @@ internal static class DashboardLayout
         {
             "On Foot" => [new("vitals", width), new("pilot3d", width, 8),
                 .. Cards("environment", "personal", "kit", "jobs", "events")],
-            "Ground" => [.. Cards("drive", "hull3d", "heading", "self", "controls", "power", "jobs"), new("nav", 12)],
+            "Ground" => [.. Cards("drive", "hull3d", "self", "controls", "power", "jobs"), new("nav", 12)],
             "MFD" => [new("strip", 12), .. Enumerable.Range(1, 4).Select(n => new Tile($"mfd{n}", portrait ? 6 : 3, 6))],
-            "Flight" => [.. new[] { "data", "heading", "hull3d", "systems" }.Select(id => new Tile(id, portrait ? 6 : 3)),
-                new("nav", 12), .. Cards("flight"),
+            "Flight" => [.. new[] { "data", "hull3d", "systems", "flight" }.Select(id => new Tile(id, portrait ? 6 : 3)),
+                new("nav", 12),
                 .. Cards("landing", "quantum", "controls", "power", "weapons", "threat", "shields", "jobs")],
             _ when shape == "Tall" => [new("contract", 12), new("perf", 12), new("keys", 12), new("nav", 12)],
             _ => [new("perf", 6), new("contract", 6), new("keys", 12), new("nav", 12)]
@@ -104,7 +108,11 @@ internal static class DashboardLayout
                 {
                     var board = value.ValueKind == JsonValueKind.Array
                         ? new BoardLayout(value.Deserialize<List<Tile>>() ?? []) : value.Deserialize<BoardLayout>();
-                    if (Valid(board)) result[key] = board!;
+                    if (!Valid(board)) return;
+                    if (Page(key) is "Flight" or "Ground" && board!.Tiles.Any(t => t.Id == "hull3d") &&
+                        (value.ValueKind == JsonValueKind.Array || !value.TryGetProperty("Version", out _)))
+                        board.Tiles.RemoveAll(t => t.Id == "heading");
+                    result[key] = board!;
                 }
                 catch (JsonException) { }
             }
