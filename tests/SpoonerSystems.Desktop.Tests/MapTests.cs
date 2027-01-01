@@ -13,6 +13,25 @@ public partial class DesktopTests
     private const double Epoch = 1797956859;
     private static Site At(string name) => StarAtlas.Resolve(name)!;
     [Fact]
+    public void Map_terrain_changes_lighting_at_the_same_surface_coordinate()
+    {
+        using var globe = new GlobeShader();
+        using var stream = typeof(MapScene).Assembly.GetManifestResourceStream("surface.stanton1")!;
+        using var texture = SKBitmap.Decode(stream);
+        int x = texture.Width * 3 / 4, y = texture.Height / 2;
+        var camera = Camera.Orbit(((x + .5) / texture.Width - 1) * Math.Tau,
+            (.5 - (y + .5) / texture.Height) * Math.PI);
+        using var bitmap = new SKBitmap(1,1);
+        using var canvas = new SKCanvas(bitmap);
+        using var shader = globe.Create("Stanton1", camera, new Point(.5,.5), 512);
+        Assert.NotNull(shader);
+        using var paint = new SKPaint { Shader = shader };
+        canvas.DrawPaint(paint);
+        var flatRed = texture.GetPixel(x,y).Red * (.28 + .85 * .64) + 3;
+        Assert.True(Math.Abs(bitmap.GetPixel(0,0).Red - flatRed) > 3);
+    }
+
+    [Fact]
     public async Task Map_sun_changes_from_warm_to_cool_across_systems()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DesktopTests));
@@ -35,6 +54,7 @@ public partial class DesktopTests
                     return image.GetPixel(image.Width / 2 + 5, image.Height / 2);
                 }
 
+                Render(window, "map-systems");
                 var stanton = Sun("stanton");
                 var pyro = Sun("pyro");
                 var nyx = Sun("nyx");
@@ -53,14 +73,15 @@ public partial class DesktopTests
     public void Map_shader_keeps_the_correct_surface_for_each_queued_frame()
     {
         using var globe = new GlobeShader();
-        using var stream = typeof(MapScene).Assembly.GetManifestResourceStream("surface.stanton1")!;
+        // ArcCorp has no height map, so its center light is independent of terrain.
+        using var stream = typeof(MapScene).Assembly.GetManifestResourceStream("surface.stanton3")!;
         using var texture = SKBitmap.Decode(stream);
         // Aim the center ray at a texel center in the wrapped half of the image.
         int x = texture.Width * 3 / 4, y = texture.Height / 2;
         var camera = Camera.Orbit(((x + .5) / texture.Width - 1) * Math.Tau,
             (.5 - (y + .5) / texture.Height) * Math.PI);
         var center = new Point(32.5, 32.5);
-        using var planet = globe.Create("Stanton1", camera, center, 32);
+        using var planet = globe.Create("Stanton3", camera, center, 32);
         using var giant = globe.Create("Stanton2", camera, center, 32);
         Assert.NotNull(planet);
         Assert.NotNull(giant);
@@ -225,6 +246,15 @@ public partial class DesktopTests
                     window.MapPage.IsSelected = true;
                     var map = window.Navigation;
                     Render(window, "system-map");
+                    Assert.Equal(MapScene.AllSystems, map.Scene.SystemId);
+                    var size = map.Scene.Bounds.Size;
+                    var factor = Math.Min(size.Width, size.Height) * .46 / 14;
+                    var star = map.Scene.TranslatePoint(new Point(size.Width/2 - 9*factor, size.Height/2 + 3*Math.Sin(.88)*factor), window)!.Value;
+                    window.MouseDown(star, MouseButton.Left);
+                    window.MouseUp(star, MouseButton.Left);
+                    Assert.Equal("stanton", map.Scene.SystemId);
+                    Click(map.Overview);
+                    Assert.Equal(MapScene.AllSystems, map.Scene.SystemId);
                     Assert.True(map.List.ItemCount > 20);
                     map.Query.Text = "Lorville";
                     await Until(() => map.List.ItemCount == 1);

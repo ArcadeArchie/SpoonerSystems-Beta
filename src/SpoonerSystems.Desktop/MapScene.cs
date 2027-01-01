@@ -106,12 +106,12 @@ internal sealed class Globe : IDisposable
     public void Dispose() { bitmap?.Dispose(); bitmap = null; surface = null; name = null; }
 }
 
-public sealed class MapScene : Control
+public sealed partial class MapScene : Control
 {
     private static readonly IBrush Cyan = DashboardTheme.Cyan, Amber = DashboardTheme.Amber,
         White = DashboardTheme.Text, Mint = DashboardTheme.Green, Muted = DashboardTheme.Dim,
         Ink = DashboardTheme.Background, Purple = Brush.Parse("#CFACFF"), LabelFill = Brush.Parse("#D308111A");
-    private static readonly Pen GridLine = new(DashboardTheme.Line, 1), Course = new(Amber, 2);
+    private readonly Pen GridLine = new(DashboardTheme.Line, 1), Course = new(Amber, 2);
     // Match the dashboard's tint and stellar color for each system.
     private sealed record Sky(IBrush Background, IBrush Sun);
     private static Sky SystemSky(string tint, string star)
@@ -127,14 +127,14 @@ public sealed class MapScene : Control
                 new(Glow(34), .45), new(Glow(0), 1)]
         });
     }
-    private static readonly Sky Stanton = SystemSky("#0B2230", "#FFD9A0"),
+    private readonly Sky Stanton = SystemSky("#0B2230", "#FFD9A0"),
         Pyro = SystemSky("#2B120B", "#FF7A3A"), Nyx = SystemSky("#121A38", "#A9C8FF");
-    private static readonly IBrush Atmosphere = new RadialGradientBrush
+    private readonly IBrush Atmosphere = new RadialGradientBrush
     {
         GradientStops = [new(Color.Parse("#725FD8F5"), .92), new(Color.Parse("#205FD8F5"), .95),
             new(Color.Parse("#005FD8F5"), 1)]
     };
-    private static readonly Pen Orbit = new(Brush.Parse("#505FD8F5"), 1);
+    private readonly Pen Orbit = new(Brush.Parse("#505FD8F5"), 1);
     private readonly Globe globe = new();
     private readonly GlobeShader globeShader = new();
     private readonly Dictionary<string, Globe> icons = [];
@@ -161,7 +161,7 @@ public sealed class MapScene : Control
     {
         ClipToBounds = true;
         Focusable = true;
-        SystemView("stanton");
+        SystemView(AllSystems);
     }
 
     internal void SystemView(string system)
@@ -169,8 +169,8 @@ public sealed class MapScene : Control
         Body = null;
         SystemId = system;
         center = default;
-        span = system switch { "stanton" => 53e6, "nyx" => 43e6, _ => 61e6 };
-        yaw = -1.32;
+        span = system switch { AllSystems => 14, "stanton" => 53e6, "nyx" => 54e6, _ => 61e6 };
+        yaw = system == AllSystems ? -Math.PI / 2 : -1.32;
         tilt = .88;
         zoom = 1;
         pan = default;
@@ -198,7 +198,7 @@ public sealed class MapScene : Control
 
     internal void Magnify(double factor, Point? anchor = null)
     {
-        double next = Math.Clamp(zoom * factor, .3, Body == null ? 2500 : 20);
+        double next = Math.Clamp(zoom * factor, .3, SystemId == AllSystems ? 6 : Body == null ? 2500 : 20);
         var mid = new Rect(Bounds.Size).Center;
         Vector delta = anchor.GetValueOrDefault(mid) - mid;
         pan = delta + (pan - delta) * (next / zoom);
@@ -271,10 +271,12 @@ public sealed class MapScene : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         var point = e.GetPosition(this);
+        var chosen = !moving && !panning && press != null ? systemHits.LastOrDefault(h => h.Bounds.Contains(point)).Id : null;
         var hit = !moving && !panning && press != null ? Hit(point) ?? SurfacePoint(point) : null;
         press = null;
         moving = false;
         e.Pointer.Capture(null);
+        if (chosen != null) SystemPicked?.Invoke(chosen);
         if (hit != null) Picked?.Invoke(hit);
         InvalidateVisual();
     }
@@ -297,7 +299,7 @@ public sealed class MapScene : Control
     {
         var rect = new Rect(Bounds.Size);
         if (rect.Width < 20 || rect.Height < 20) return;
-        var sky = SystemId switch { "pyro" => Pyro, "nyx" => Nyx, _ => Stanton };
+        var sky = SkyFor(SystemId);
         dc.FillRectangle(sky.Background, rect);
         var stars = new Random(72);
         for (int i = 0; i < 460; i++)
@@ -310,6 +312,10 @@ public sealed class MapScene : Control
         var origin = rect.Center + pan;
         Point Screen(Km p) => origin + new Vector(p.X*scale, -p.Y*scale);
         Point Project(Km p) => Screen(camera.Project(p - center));
+        hits.Clear();
+        var labels = new List<Rect>();
+        systemHits.Clear();
+        if (SystemId == AllSystems) { DrawSystems(dc, Project, scale); return; }
         var radius = (Body?.Radius ?? 0)*scale;
         if (Body != null)
         {
@@ -326,6 +332,7 @@ public sealed class MapScene : Control
         }
         else
         {
+            DrawBelts(dc, rect, Project, labels);
             foreach (var planet in StarAtlas.Bodies.Where(p => p.SystemId == SystemId && p.Kind == "planet"))
             {
                 var range = planet.Position.Length;
@@ -342,8 +349,6 @@ public sealed class MapScene : Control
             dc.DrawEllipse(sky.Sun, null, sun, 44, 44);
         }
 
-        hits.Clear();
-        var labels = new List<Rect>();
         if (Body == null) labels.Add(new Rect(Project(default), new Size()).Inflate(13));
         double unix = Route?.At ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         Km Frame(Km p) => Body == null ? p : (p - Body.Position).Turn(-StarAtlas.Angle(Body.Id, unix));

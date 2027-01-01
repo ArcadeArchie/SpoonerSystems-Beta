@@ -22,7 +22,7 @@ public sealed partial class NavigationView : UserControl
     public NavigationView()
     {
         InitializeComponent();
-        Systems.ItemsSource = StarAtlas.Systems.Select(StarAtlas.Title).ToArray();
+        Systems.ItemsSource = StarAtlas.Systems.Select(StarAtlas.Title).Prepend(Appearance.Translate("All systems")).ToArray();
         Mode.ItemsSource = new[] { "Locations", "Course", "Saved markers", "Save / edit", "Mission pins", "Danger", "Party" }.Select(Appearance.Translate).ToArray();
         Filter.ItemsSource = new[] { "All locations", "Planets & moons", "Stations", "Landing zones", "Outposts", "Jump gates", "Orbital markers" }
             .Concat(StarAtlas.ServiceNames).Select(Appearance.Translate).ToArray();
@@ -32,7 +32,7 @@ public sealed partial class NavigationView : UserControl
         {
             if (updating || Systems.SelectedIndex < 0) return;
             Follow.IsChecked = false;
-            ShowSystem(StarAtlas.Systems[Systems.SelectedIndex]);
+            ShowSystem(Systems.SelectedIndex == 0 ? MapScene.AllSystems : StarAtlas.Systems[Systems.SelectedIndex - 1]);
             Mode.SelectedIndex = 0;
             Query.Text = "";
             Select(null);
@@ -58,10 +58,11 @@ public sealed partial class NavigationView : UserControl
             Select(row.Site);
             if (mode == 1 || row.Site.Local || row.Site.SystemId != Scene.SystemId) Center(row.Site);
         };
+        Scene.SystemPicked += id => Systems.SelectedIndex = Array.IndexOf(StarAtlas.Systems, id) + 1;
         Scene.Picked += place => { Follow.IsChecked = false; Select(place); };
         Scene.Opened += place => { Follow.IsChecked = false; Select(place); Center(place); };
         Minor.IsCheckedChanged += (_, _) => { Scene.ShowMinor = Minor.IsChecked == true; Scene.InvalidateVisual(); };
-        Overview.Click += (_, _) => { Follow.IsChecked = false; ShowSystem(Scene.SystemId); Refresh(); };
+        Overview.Click += (_, _) => { Follow.IsChecked = false; ShowSystem(Scene.Body == null ? MapScene.AllSystems : Scene.SystemId); Refresh(); };
         FocusSite.Click += (_, _) => { if (selected != null) Center(selected); };
         Minus.Click += (_, _) => Scene.Magnify(1 / 1.5);
         Plus.Click += (_, _) => Scene.Magnify(1.5);
@@ -178,7 +179,7 @@ public sealed partial class NavigationView : UserControl
     private void ShowSystem(string system)
     {
         updating = true;
-        Systems.SelectedIndex = Array.IndexOf(StarAtlas.Systems, system);
+        Systems.SelectedIndex = Array.IndexOf(StarAtlas.Systems, system) + 1;
         Scene.SystemView(system);
         updating = false;
     }
@@ -220,7 +221,7 @@ public sealed partial class NavigationView : UserControl
         var system = Scene.SystemId;
         var sites = StarAtlas.Places.Where(s => (query.Length > 0 ?
             s.Search.Contains(query) || StarAtlas.Key(s.Context + s.Name).Contains(query) :
-            s.SystemId == system && (filter > 0 || Scene.Body == null || s.Frame == Scene.Body.Id))
+            (system == MapScene.AllSystems || s.SystemId == system) && (filter > 0 || Scene.Body == null || s.Frame == Scene.Body.Id))
             && filter switch
             {
                 1 => s.IsBody, 2 => s.Kind == "station", 3 => s.Kind == "lz", 4 => s.Kind == "outpost",
