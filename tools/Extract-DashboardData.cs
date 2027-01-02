@@ -33,3 +33,50 @@ foreach (var file in Directory.EnumerateFiles(source,"lang_*.js").Append(Path.Co
     var words = string.Join('\n',lines[1..end]) + "\n";
     File.WriteAllText(Path.Combine(languages,Path.GetFileNameWithoutExtension(file) + ".txt"),words);
 }
+
+// Buildings are declared as model-to-site lists. A space before an underscore
+// belongs to the site id. The station table maps in the other direction.
+var buildingSource = File.ReadAllText(Path.Combine(source,"map_bld.js"));
+var blocks = buildingSource.Split("export const BLD=");
+if (blocks.Length != 2) throw new InvalidDataException("Missing building index");
+var models = new Dictionary<string,string>();
+const string pair = """(\w+):("(?:\\.|[^"\\])*")""";
+foreach (Match item in Regex.Matches(blocks[0],pair))
+    foreach (var id in Regex.Split(ReadString(item), " (?!_)"))
+        models[id] = "b/" + item.Groups[1].Value;
+foreach (Match item in Regex.Matches(blocks[1].Split(",SEAT=")[0],pair))
+    models[item.Groups[1].Value] = ReadString(item);
+models["Stanton2_Orison"] = "orison";
+using var atlas = JsonDocument.Parse(File.ReadAllText(Path.Combine(tables,"map_data.json")));
+foreach (var place in atlas.RootElement.GetProperty("MAP").GetProperty("places").EnumerateArray())
+{
+    var id = place.GetProperty("id").GetString()!;
+    if (place.TryGetProperty("comm",out var comm) && comm.GetInt32()>0) models[id] = "commarray";
+    else if (id.Contains("_OLP_")) models[id] = "olp";
+    else if (place.TryGetProperty("m",out var model)) models.TryAdd(id,model.GetString()!);
+}
+foreach(var path in models.Values.Append("terraformer").Distinct())
+    if (!Regex.IsMatch(path,@"^(b/)?[\w-]+$") || !File.Exists(Path.Combine("resources/map",path+".glb")))
+        throw new InvalidDataException($"Missing map model {path}");
+var life = File.ReadAllText(Path.Combine(source,"map_life.js"));
+var axes = Regex.Match(life,@"export const GENESIS=(\[\[.*?\]\]);",RegexOptions.Singleline);
+using var genesis = JsonDocument.Parse(axes.Groups[1].Value);
+if (genesis.RootElement.GetArrayLength() == 0 || genesis.RootElement.EnumerateArray().Any(axis => axis.GetArrayLength() != 3))
+    throw new InvalidDataException("Invalid Nyx axes");
+using var output = File.Create(Path.Combine(tables,"map_models.json"));
+using var writer = new Utf8JsonWriter(output);
+writer.WriteStartObject();
+writer.WriteStartObject("models");
+foreach (var entry in models) writer.WriteString(entry.Key,entry.Value);
+writer.WriteEndObject();
+writer.WritePropertyName("genesis");
+genesis.RootElement.WriteTo(writer);
+writer.WriteEndObject();
+writer.Flush();
+output.WriteByte(10);
+
+static string ReadString(Match item)
+{
+    using var value = JsonDocument.Parse(item.Groups[2].Value);
+    return value.RootElement.GetString()!;
+}

@@ -139,8 +139,10 @@ shows the corresponding number on each physical display.
 - **Social** connects to the external Spooner party service only on request.
   You can use a guest name or sign in through Discord or Twitch. Account
   sessions are protected with Windows DPAPI. Manage contacts, invitations,
-  parties, pilot cards, assistance beacons and group listings here. Sending a
-  beacon shares the party code and entered location with all friends.
+  parties, pilot cards, assistance beacons and group listings here. Choose
+  friends or your organization before sending a beacon. It shares the party
+  code and entered location. Organization beacons also use your live shard.
+  Group listings can be public, friends-only or organization-only.
   **Orgs** supports search, applications, invitations, recruitment settings,
   member ranks, roles and moderation. Permissions depend on membership.
 - **Performance** shows a rolling history of up to 600 readings of game and
@@ -326,6 +328,11 @@ toward the pointer. Double-click a planet or moon to open its globe.
 name across systems or clear the search to browse the current view.
 Service filters sort by direct distance when a start is available.
 
+Toggle **Clouds** and **Models** independently. Zoom in to see stations,
+outposts and the terraformer beams on Nyx 1. Models appear enlarged for
+visibility. Select a supported site or Nyx 1 and choose **Inspect 3D** to
+rotate and zoom its model. **Back to map** returns to the planner.
+
 Select a location and choose **Set start** for manual planning. **My position**
 uses the game location as the start and **Follow** keeps the camera on it.
 **Reported area** means a named location from telemetry or Game.log. A
@@ -362,6 +369,11 @@ notes, and save. Select an entry under **Saved markers** and return to
 **Save / edit** to rename, guide to or delete it. Marker changes use the
 same local server and save as the web dashboard. The drive selection is
 stored in `data/desktop.drive.json`. The current course lasts for the session.
+
+Sending a marker to the party sends its code to each other member with a
+Social ID. For an active danger report on your shard, choose **Still there**
+or **Gone** to update the service. **Dismiss** closes the prompt without
+sending a response.
 
 ## Live instruments
 
@@ -589,7 +601,21 @@ Discord webhook events. Testing a webhook sends a real message. Sharing
 a map marker with an organization posts it to its log and may also relay
 it to Discord. The native client does not automatically share contract totals.
 
-Party sharing is optional for each party. Enable it to share your ship,
-named location and shard. Inspect a member's shared ship or open their
-location on the map. Party pins mark recognized locations and may differ
-from the pilot's exact position.
+Members with diplomacy permission can request and respond to alliances
+and manage hostile organizations. Ending an alliance or marking an
+organization hostile requires confirmation.
+
+Use the operations calendar to schedule recurring events, RSVP and check
+the role and standby lists. Scheduled party requests arrive 15 minutes
+before the event. Confirm hosting in the inbox or enable automatic hosting
+for this session. Hosting invites attendees to your current party or starts
+a new one if you have none.
+
+Party leaders can assign squads and make invitations leader-only. Send
+quick messages to the party or a pilot. Mark yourself away manually or let
+Windows inactivity set your status after five minutes.
+
+Party telemetry is opt-in for each party. It includes your ship, crew role,
+named location, shard, speed, flight mode, hull and shield readings when
+available. Crew sharing a ship appear together with its hologram. Party
+pins mark recognized locations and may differ from the pilot's exact position.

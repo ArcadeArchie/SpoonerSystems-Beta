@@ -54,6 +54,10 @@ public sealed partial class NavigationView
         };
     }
     private Site[] partySites = [];
+    private string[] partyRecipients = [];
+    internal static string[] Recipients(JsonElement doc,string? self,string? memberId) =>
+        doc.Rows("members").Where(m=>m.Str("id")!=memberId).Select(m=>m.Str("fid"))
+            .Where(id=>id.Length>0 && id!=self).Distinct().ToArray();
     internal static Site? PartyLocation(JsonElement member)
     {
         if (member.Field("off").ValueKind == JsonValueKind.True) return null;
@@ -63,6 +67,10 @@ public sealed partial class NavigationView
     }
     internal void SetParty(JsonElement doc)
     {
+        var relay=owner.Preferences.relay;
+        partyRecipients=Recipients(doc,relay.Self,relay.MemberId);
+        SendPartyPoint.IsEnabled=partyRecipients.Length>0;
+        SendPartyPoint.Content=Appearance.Translate("Send marker to party")+" ("+partyRecipients.Length+")";
         partySites = doc.Rows("members").Select(m => (member: m, site: PartyLocation(m))).Where(p => p.site != null)
             .Select(p => p.site! with
             {

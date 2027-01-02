@@ -13,6 +13,7 @@ public sealed partial class MainWindow : Window
     private readonly HttpClient client = new(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
         { Timeout = TimeSpan.FromSeconds(4) };
     private Snapshot latest = new();
+    internal string? LiveShard => latest.Live?.Game?.Shard;
     private bool editing, loaded;
     private WindowState previous;
     private WindowSettings? settings;
@@ -24,7 +25,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow() : this(WindowSettings.FilePath) { }
 
-    internal MainWindow(string? path)
+    internal MainWindow(string? path,HttpMessageHandler? socialHandler=null)
     {
         InitializeComponent();
         foreach (var tab in Pages.Items.OfType<TabItem>())
@@ -38,7 +39,7 @@ public sealed partial class MainWindow : Window
         InitializePanels();
         InitializeOverlays();
         InitializeCockpit();
-        Preferences = new(this);
+        Preferences = new(this,socialHandler);
         if (path != null && WindowSettings.Load(path) is { } saved)
         {
             settings = saved;

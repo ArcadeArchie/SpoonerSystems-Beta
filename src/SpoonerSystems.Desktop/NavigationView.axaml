@@ -12,7 +12,33 @@
     <Grid Grid.Row="1" ColumnDefinitions="*,332" ColumnSpacing="8">
       <Grid RowDefinitions="*,Auto" RowSpacing="8">
         <Border Background="{x:Static local:DashboardTheme.Background}" BorderBrush="{x:Static local:DashboardTheme.Line}" BorderThickness="1" ClipToBounds="True">
-          <local:MapScene Name="Scene"/>
+          <Grid>
+            <local:MapScene Name="Scene"/>
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Spacing="8" Margin="6">
+              <Button Name="InspectSite" Content="Inspect 3D" IsVisible="False"/>
+              <CheckBox Name="CloudLayer" Content="Clouds" IsChecked="True"/>
+              <CheckBox Name="ModelLayer" Content="Models" IsChecked="True"/>
+            </StackPanel>
+            <Grid Name="ModelViewer" IsVisible="False" Background="{x:Static local:DashboardTheme.Panel}" RowDefinitions="Auto,*,Auto">
+              <Grid ColumnDefinitions="*,Auto,Auto" Margin="10" ColumnSpacing="8">
+                <TextBlock Name="ModelTitle" Classes="section" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Name="ResetSite" Content="Reset"/>
+                <Button Grid.Column="2" Name="CloseSite" Content="Back to map"/>
+              </Grid>
+              <ContentControl Grid.Row="1" Name="ModelHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+              <TextBlock Grid.Row="2" Classes="muted" Margin="10" Text="Drag to rotate   ·   Shift-drag to pan   ·   Wheel to zoom"/>
+            </Grid>
+            <Border Name="DangerPrompt" IsVisible="False" Classes="panel" VerticalAlignment="Bottom" Margin="12,12,12,40" Padding="10">
+              <StackPanel Spacing="6">
+                <TextBlock Name="DangerQuestion" TextWrapping="Wrap" Foreground="{x:Static local:DashboardTheme.Amber}"/>
+                <WrapPanel>
+                  <Button Name="StillThere" Content="Still there"/>
+                  <Button Name="Gone" Content="Gone"/>
+                  <Button Name="SkipDanger" Content="Dismiss"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
         </Border>
         <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
           <Button Name="Overview" Content="Overview" ToolTip.Tip="Return to the system or all systems"/>
@@ -74,6 +100,7 @@
                 <Button Name="DecodePoint" Content="Import code"/>
               </WrapPanel>
               <ComboBox Name="Recipient" PlaceholderText="Friend" HorizontalAlignment="Stretch"/>
+              <Button Name="SendPartyPoint" Content="Send marker to party" IsEnabled="False"/>
               <Button Name="SendPoint" Content="Send marker to friend"/>
               <Button Name="ListOrgs" Content="Choose organization…"/>
               <ComboBox Name="OrgRecipient" IsVisible="False" PlaceholderText="Organization" HorizontalAlignment="Stretch"/>

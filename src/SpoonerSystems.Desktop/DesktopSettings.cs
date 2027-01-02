@@ -25,7 +25,7 @@ internal sealed partial class DesktopSettings : IDisposable
     private readonly TextBlock activity = Label("");
     private HttpClient Client => main.Feeds;
 
-    internal DesktopSettings(MainWindow window)
+    internal DesktopSettings(MainWindow window,HttpMessageHandler? socialHandler=null)
     {
         main = window;
         Voice = main.ReadDesk<VoiceOptions>("voice");
@@ -36,7 +36,7 @@ internal sealed partial class DesktopSettings : IDisposable
         Add("Display", DisplayPanel());
         Add("Setup", SetupPanel());
         Add("Devices", DevicePanel());
-        Add("Social", SocialPanel());
+        Add("Social", SocialPanel(socialHandler));
         Add("Orgs", OrgPanel());
         Add("Performance", PerformancePanel());
         Add("Support", SupportPanel());
@@ -149,10 +149,7 @@ internal sealed partial class DesktopSettings : IDisposable
             Play(sound);
         if (connected)
         {
-            if (relay.PartyCode!=null)
-                relay.SharedState = shareFleet.IsChecked==true && snapshot.Live is {} live ? new
-                { ship=live.Vehicle?.Name,model=live.Vehicle?.ClassName?.ToLowerInvariant(),loc=live.Actor?.Location,
-                  shard=live.Game?.Shard,sys=StarAtlas.Locate(snapshot,DateTimeOffset.UtcNow.ToUnixTimeSeconds())?.SystemId,foot=live.Vehicle==null } : new {};
+            UpdateParty(snapshot,now);
             DeviceTick(snapshot,now,service);
             PerformanceTick(snapshot,now);
             SupportTick(now);
@@ -229,6 +226,7 @@ internal sealed partial class DesktopSettings : IDisposable
                 if (v) main.Shell.Hidden.Remove(tab.Name!); else main.Shell.Hidden.Add(tab.Name!);
                 main.SaveShell();
             });
+            box.Name = "Show" + tab.Name;
             box.Margin = new(0,0,18,4);
             tabs.Children.Add(box);
         }

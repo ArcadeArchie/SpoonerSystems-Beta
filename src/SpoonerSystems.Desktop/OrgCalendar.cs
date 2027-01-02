@@ -38,9 +38,10 @@ internal sealed partial class DesktopSettings
             int slot = 0;
             foreach (var role in item.Rows("roles"))
             {
-                var full = people.Count(p => p.Str("st") == "yes" && p.Field("slot").Num() == slot) >= role.Field("n").Num();
+                var full = people.Count(p => p.Str("st") == "yes" && p.Field("slot").ValueKind==JsonValueKind.Number && p.Field("slot").Num() == slot) >= role.Field("n").Num();
                 details.Children.Add(Respond($"{role.Str("name")} · {(full ? "Standby" : "Going")}", full ? "standby" : "yes", slot++));
             }
+            details.Children.Add(OperationRoster(item,host==""?id:host,at));
             if (Yes(item, "edit") && host == "")
                 details.Children.Add(new Expander { Header = Appearance.Translate("Edit operation"), Content = OperationEditor(id, repeats, item) });
             list.Children.Add(new Expander { Header = $"{at:g}   {item.Str("title")}   {Appearance.Translate(suffix)}", Content = details });

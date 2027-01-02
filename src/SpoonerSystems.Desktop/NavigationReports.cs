@@ -5,7 +5,7 @@ namespace SpoonerSystems.Desktop;
 
 public sealed partial class NavigationView
 {
-    internal sealed record DangerReport(Site A, Site? B, string Kind, double Until)
+    internal sealed record DangerReport(Site A, Site? B, string Kind, double Until,string Id="")
     {
         internal bool Near(Site? site,double now) => site != null &&
             (A.Id==site.Id || A.DistanceTo(site,now)<=30 || B?.Id==site.Id || B?.DistanceTo(site,now)<=30);
@@ -26,7 +26,7 @@ public sealed partial class NavigationView
             if(!Kinds.Contains(kind) && kind!="trap") continue;
             var left=item.Field("left").ValueKind==JsonValueKind.Number ? item.Field("left").Num() :
                 (kind=="trap" ? 600 : 3600)-Math.Max(0,item.Field("ago").Num());
-            if(left>0) yield return new(a,b,kind,now+left);
+            if(left>0) yield return new(a,b,kind,now+left,item.Field("id").ToString());
         }
     }
     private static readonly string[] Kinds = ["net","pirates","pvp","camp","other"];
@@ -38,6 +38,35 @@ public sealed partial class NavigationView
     private double lastPositionAt;
     private SavedPoint? death;
 
+    private DangerReport? prompt;
+    private readonly Dictionary<string,double> asked = [];
+    private void Ask(DangerReport? report)
+    {
+        prompt=report;
+        DangerPrompt.IsVisible=report!=null;
+        if(report==null) return;
+        asked[report.Id]=Now+7200;
+        DangerQuestion.Text=$"{report.Kind} · {report.A.Name} · "+Appearance.Translate("Is the reported danger still here?");
+    }
+
+    private async void Answer(bool present)
+    {
+        if(prompt is not { } report) return;
+        Ask(null);
+        if(report.Until<=Now || !reports.Contains(report)) return;
+        try
+        {
+            var result=await owner.Preferences.relay.AnswerDanger(report.Id,present);
+            if(result.Field("gone").ValueKind==JsonValueKind.True)
+            {
+                reports.Remove(report);
+                ShowReports();
+            }
+            Status.Text=Appearance.Translate("Danger feedback sent.");
+        }
+        catch(Exception ex) when(NetworkError(ex)) { Status.Text=ex.Message; asked.Remove(report.Id); }
+    }
+
     private void AttachReports()
     {
         DangerKind.ItemTemplate = Appearance.LocalizedChoice;
@@ -46,6 +75,20 @@ public sealed partial class NavigationView
         GetDanger.Click += (_,_) => Fetch();
         PostDanger.Click += (_,_) => Fetch(true);
         MonitorDanger.IsCheckedChanged += (_,_) => { if (MonitorDanger.IsChecked==true) Fetch(); };
+        StillThere.Click+=(_,_)=>Answer(true);
+        Gone.Click+=(_,_)=>Answer(false);
+        SkipDanger.Click+=(_,_)=>Ask(null);
+        SendPartyPoint.Click+=async (_,_)=>{
+            if(partyRecipients.Length==0 || MakeCode() is not string code) return;
+            SendPartyPoint.IsEnabled=false;
+            try
+            {
+                var response=await owner.Preferences.relay.Call("friends/marker",new {to=partyRecipients,code});
+                MarkStatus.Text=Appearance.Translate("Party marker")+" · "+response.Field("sent").Num()+" sent · "+response.Field("waiting").Num()+" queued";
+            }
+            catch(Exception e) when(NetworkError(e)) { MarkStatus.Text=e.Message; }
+            finally { SendPartyPoint.IsEnabled=partyRecipients.Length>0; }
+        };
         EncodePoint.Click += (_,_) => MakeCode();
         ListOrgs.Click += async (_,_) =>
         {
@@ -145,6 +188,8 @@ public sealed partial class NavigationView
         var currentShard=snapshot.Live?.Game?.Shard ?? snapshot.Shard;
         if(shard!=currentShard)
         {
+            Ask(null);
+            asked.Clear();
             shard=currentShard;
             reports.Clear();
             warned=null;
@@ -154,6 +199,8 @@ public sealed partial class NavigationView
             nextCheck=0;
         }
         if(reports.RemoveAll(d=>d.Until<=now)>0) ShowReports();
+        if(asked.Count>80)
+            foreach(var expired in asked.Where(p=>p.Value<=now).Select(p=>p.Key).ToArray()) asked.Remove(expired);
         if(MonitorDanger.IsChecked==true && now>=nextCheck && !loadingReports) Fetch();
         var eventAt=snapshot.Events?.LastOrDefault(e=>e.Type=="actor_dead")?.T;
         var here=StarAtlas.Locate(snapshot,now);
@@ -168,6 +215,10 @@ public sealed partial class NavigationView
         if(death!=null && !syncing && now>retryAt && owner.Feeds.BaseAddress!=null) _=RememberDeath(death);
         var target=StarAtlas.Resolve(snapshot.Live?.Vehicle?.Qt?.Dest??snapshot.Nav?.To,here?.SystemId);
         var danger=reports.FirstOrDefault(d=>d.Near(here,now)) ?? reports.FirstOrDefault(d=>d.Near(target,now));
+        if(prompt!=null && !reports.Contains(prompt)) Ask(null);
+        if(prompt==null && owner.MapPage.IsSelected && owner.Preferences.relay.Online &&
+            reports.FirstOrDefault(d=>d.Id.Length>0 && d.B==null && d.Kind!="trap" && d.Near(here,now) && asked.GetValueOrDefault(d.Id)<now) is {} question)
+            Ask(question);
         if(danger==null) { warned=null; return; }
         bool nearby=danger.Near(here,now);
         var key=$"{danger.A.Id}|{danger.B?.Id}|{danger.Kind}|{nearby}";
@@ -198,13 +249,15 @@ public sealed partial class NavigationView
         {
             if(send)
             {
-                await owner.Preferences.relay.Hazards(Kinds[DangerKind.SelectedIndex],selected!.Id,shard);
+                var response=await owner.Preferences.relay.Hazards(Kinds[DangerKind.SelectedIndex],selected!.Id,shard);
+                if(response.Field("rid").ToString() is {Length:>0} mine) asked[mine]=Now+7200;
                 DangerState.Text=Appearance.Translate("Report posted. Refresh to see the list.");
                 return;
             }
             var data=await owner.Preferences.relay.Hazards(null,null,null);
             reports.Clear();
             reports.AddRange(ForShard(data,shard,Now).Take(80));
+            if(prompt!=null) Ask(reports.FirstOrDefault(d=>d.Id==prompt.Id));
             ShowReports();
         }
         catch(Exception ex) when(NetworkError(ex)) { DangerState.Text=ex.Message; }
@@ -214,11 +267,20 @@ public sealed partial class NavigationView
     private void ShowReports()
     {
         DangerRows.Children.Clear();
-        foreach(var (a,b,kind,_) in reports)
+        foreach(var item in reports)
         {
+            var (a,b,kind,_,id)=item;
             var button=new Button { Content=$"{kind} · {a.Name}"+(b==null?"":" → "+b.Name) };
             button.Click+=(_,_)=>{ Select(a); Center(a); };
-            DangerRows.Children.Add(button);
+            var row=new WrapPanel();
+            row.Children.Add(button);
+            if(id!="" && kind!="trap")
+            {
+                var confirm=new Button {Content=Appearance.Translate("Review danger")};
+                confirm.Click+=(_,_)=>Ask(item);
+                row.Children.Add(confirm);
+            }
+            DangerRows.Children.Add(row);
         }
         DangerState.Text=$"{reports.Count} {Appearance.Translate("active reports on this shard")} · {DateTime.Now:HH:mm}";
     }

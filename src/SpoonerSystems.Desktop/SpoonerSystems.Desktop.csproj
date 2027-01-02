@@ -23,7 +23,8 @@
     <EmbeddedResource Include="../../resources/languages/native.txt" LogicalName="native.txt" />
     <EmbeddedResource Include="../../resources/languages/desktop.json" LogicalName="desktop.json" />
     <EmbeddedResource Include="../../resources/tables/mining_data.json;../../resources/tables/break_data.json" LogicalName="%(Filename)" />
-    <EmbeddedResource Include="../../resources/tables/map_data.json;../../resources/tables/hangar_data.json;../../resources/tables/salvage_data.json;../../resources/tables/wreck_data.json" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="../../resources/tables/map_data.json;../../resources/tables/map_models.json;../../resources/tables/hangar_data.json;../../resources/tables/salvage_data.json;../../resources/tables/wreck_data.json" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="../../resources/map/sky/*.webp" LogicalName="cloud.%(Filename)" />
     <EmbeddedResource Include="../../resources/map/surf/*.webp" LogicalName="surface.%(Filename)" />
     <Content Include="../../resources/bp/blueprints.json" Link="LogData/blueprints.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="SpoonerSystems.Desktop.Tests" />

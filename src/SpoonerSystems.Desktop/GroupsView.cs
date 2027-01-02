@@ -19,6 +19,7 @@ internal sealed partial class DesktopSettings
         var system = Choice("System",systems,0,_=>{});
         var msg = Field("Group description",140);
         var count = new NumericUpDown { Minimum=2, Maximum=24, Width=95, Value=4 };
+        var audience=Choice("Group visibility",["Public","Friends only","Organization only"],0,_=>{});
         var mic = new CheckBox { Content = Appearance.Translate("Mic") };
         async Task Load()
         {
@@ -46,17 +47,21 @@ internal sealed partial class DesktopSettings
                 {
                     var to=who.Str("fid");
                     var line=Row(Label(who.Str("name")+" · "+who.Str("role")));
-                    if(relay.PartyCode != null && relay.Self!=to) line.Children.Add(Do("Invite to party","invite",new {id,to,code=relay.PartyCode}));
+                    if(relay.PartyCode != null && relay.CanInvite && relay.Self!=to) line.Children.Add(Do("Invite to party","invite",new {id,to,code=relay.PartyCode}));
                     groups.Children.Add(line);
                 }
             }
             if (groups.Children.Count==0) groups.Children.Add(Label(Appearance.Translate("No listings for this build.")));
         }
         return Card("Looking for group",Row(build,Command("Browse groups",()=>Social(Load))),
-            Row(act,system,count,mic,msg,Command("Post public group",()=>Social(async()=>
+            Row(act,system,count,mic,msg,audience,Command("Post group",()=>Social(async()=>
             {
-                await relay.Call("lfg/create",new {act=Activities[act.SelectedIndex],sys=systems[system.SelectedIndex],
-                    msg=msg.Text??"",mic=mic.IsChecked==true,when="now",size=count.Value,roles=Array.Empty<string>(),build=build.Text,vis="all"});
+                var vis=audience.SelectedIndex switch {0=>"all",1=>"friends",_=>"org"};
+                var data=new Dictionary<string,object?> {["act"]=Activities[act.SelectedIndex],["sys"]=systems[system.SelectedIndex],
+                    ["msg"]=msg.Text??"",["mic"]=mic.IsChecked==true,["when"]="now",["size"]=count.Value,
+                    ["roles"]=Array.Empty<string>(),["build"]=build.Text,["vis"]=vis};
+                if(vis=="org") data["to"]=await relay.OrgFriends();
+                await relay.Call("lfg/create",data);
                 await Load();
             }))),groups);
     }
@@ -69,7 +74,7 @@ internal sealed partial class DesktopSettings
         var line=Field("Recruitment line",140);
         var policy=Choice("Recruitment policy",Policies,0,_=>{});
         return Stack(Card("Organizations",Row(Command("My organizations",()=>LoadOrgs(true),true),
-            query,Command("Find",()=>LoadOrgs(false,query.Text)),Command("Social",()=>Select("Social"))),orgState,organizations,admin),
+            query,Command("Find",()=>LoadOrgs(false,query.Text)),Command("Social",()=>Select("Social"))),orgState,automaticParties,Label("Hosting uses your current party or creates one, then invites everyone going."),organizations,admin),
             Card("Create organization",Row(name,tag,line,policy,Command("Create",()=>OrgAction("create",new
             {
                 name=name.Text,tag=tag.Text?.Trim().ToUpperInvariant(),motto="",ask="",line=line.Text??"",join=Policies[policy.SelectedIndex],
@@ -143,6 +148,7 @@ internal sealed partial class DesktopSettings
         });
         if (mine)
         {
+            admin.Children.Add(Diplomacy(org,Can("diplo")));
             ShowOrgProgress(org);
             admin.Children.Add(Calendar(org,Can("ops")));
             OrgTools(org,Can);

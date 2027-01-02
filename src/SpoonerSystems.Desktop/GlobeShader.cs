@@ -12,6 +12,8 @@ internal sealed class GlobeShader : IDisposable
 {
     private static readonly SKRuntimeEffect? Effect = SKRuntimeEffect.CreateShader("""
         uniform shader surface;
+        uniform shader clouds;
+        uniform float2 cloudSize;
         uniform shader heights;
         uniform shader hills;
         uniform float2 tileSize;
@@ -70,6 +72,14 @@ internal sealed class GlobeShader : IDisposable
                 color = (giant == 1.0 ? float3(205, 119+62*band, 113+68*band)
                                       : float3(80+65*band, 116+48*band, 169)) / 255.0;
             }
+            if (cloudSize.x > 0) {
+                // A slightly higher sphere gives the cloud deck parallax near the limb.
+                float3 air = normalize(p + eyeAxis*(sqrt(z*z + .04)-z));
+                float2 uv = float2(atan(air.y, air.x)/6.28318530718, .5-asin(clamp(air.z,-1.,1.))/3.14159265359);
+                float cover = clouds.eval(uv*cloudSize).r;
+                float shadow = clouds.eval((uv+float2(.002,-.001))*cloudSize).r;
+                color = mix(color*(1.-shadow*.14),float3(.88,.92,.99),smoothstep(.24,.89,cover)*.43);
+            }
             float3 sun = float3(-0.62,0.45,0.64);
             float daylight = max(0.0, dot(float3(xy,z), sun));
             float contrast = .28 + .3*smoothstep(180.,850.,radius);
@@ -83,7 +93,8 @@ internal sealed class GlobeShader : IDisposable
     private string? body;
     private SKShader? surface;
     private SKSize dimensions, heightSize;
-    private SKShader? heights, hills;
+    private SKShader? heights, hills, clouds;
+    private SKSize cloudSize;
     private SKSize tileSize;
 
     // Relative terrain relief from the dashboard's map_surf.js.
@@ -119,7 +130,7 @@ internal sealed class GlobeShader : IDisposable
         _ => 0
     };
 
-    internal SKShader? Create(string id, Camera camera, Point center, double radius)
+    internal SKShader? Create(string id, Camera camera, Point center, double radius,bool atmosphere=false)
     {
         if (Effect == null) return null;
         if (body != id)
@@ -135,6 +146,11 @@ internal sealed class GlobeShader : IDisposable
             heights?.Dispose();
             heights = height?.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Clamp, new SKSamplingOptions(SKFilterMode.Linear));
             heightSize = height == null ? default : new SKSize(height.Width, height.Height);
+            using var sky = typeof(GlobeShader).Assembly.GetManifestResourceStream("cloud." + id.ToLowerInvariant());
+            using var cloud = sky == null ? null : SKImage.FromEncodedData(sky);
+            clouds?.Dispose();
+            clouds = cloud?.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Clamp, new SKSamplingOptions(SKFilterMode.Linear));
+            cloudSize = cloud == null ? default : new SKSize(cloud.Width,cloud.Height);
             body = id;
         }
 
@@ -149,6 +165,7 @@ internal sealed class GlobeShader : IDisposable
         static SKPoint3 Axis(Km p) => new((float)p.X, (float)p.Y, (float)p.Z);
         using var uniforms = new SKRuntimeEffectUniforms(Effect)
         {
+            ["cloudSize"] = atmosphere ? cloudSize : default(SKSize),
             ["dimensions"] = dimensions,
             ["heightSize"] = heightSize,
             ["tileSize"] = hills == null ? default(SKSize) : tileSize,
@@ -160,7 +177,7 @@ internal sealed class GlobeShader : IDisposable
             ["eyeAxis"] = Axis(camera.Eye),
             ["giant"] = dimensions.Width > 0 ? 0f : id == "Stanton2" ? 1f : 2f
         };
-        using var children = new SKRuntimeEffectChildren(Effect) { ["surface"] = surface, ["heights"] = heights ?? surface, ["hills"] = hills ?? surface };
+        using var children = new SKRuntimeEffectChildren(Effect) { ["clouds"] = clouds ?? surface, ["surface"] = surface, ["heights"] = heights ?? surface, ["hills"] = hills ?? surface };
         return Effect.ToShader(uniforms, children);
     }
 
@@ -168,6 +185,8 @@ internal sealed class GlobeShader : IDisposable
     {
         surface?.Dispose();
         heights?.Dispose();
+        clouds?.Dispose();
+        clouds=null;
         hills?.Dispose();
         hills = null;
         heights = null;

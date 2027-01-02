@@ -22,6 +22,13 @@ public sealed partial class NavigationView : UserControl
     public NavigationView()
     {
         InitializeComponent();
+        ModelHost.Content=SiteCanvas;
+        ResetSite.Click+=(_,_)=>SiteCanvas.Reset(false);
+        CloseSite.Click+=(_,_)=>HideModel();
+        InspectSite.Click+=async (_,_)=>await ShowModel();
+        DetachedFromVisualTree+=(_,_)=>HideModel();
+        CloudLayer.IsCheckedChanged+=(_,_)=>{ Scene.AtmosphereEnabled=CloudLayer.IsChecked==true; Scene.InvalidateVisual(); };
+        ModelLayer.IsCheckedChanged+=(_,_)=>{ Scene.ModelsEnabled=ModelLayer.IsChecked==true; Scene.InvalidateVisual(); };
         Systems.ItemsSource = StarAtlas.Systems.Select(StarAtlas.Title).Prepend(Appearance.Translate("All systems")).ToArray();
         Mode.ItemsSource = new[] { "Locations", "Course", "Saved markers", "Save / edit", "Mission pins", "Danger", "Party" }.Select(Appearance.Translate).ToArray();
         Filter.ItemsSource = new[] { "All locations", "Planets & moons", "Stations", "Landing zones", "Outposts", "Jump gates", "Orbital markers" }
@@ -180,6 +187,7 @@ public sealed partial class NavigationView : UserControl
     {
         updating = true;
         Systems.SelectedIndex = Array.IndexOf(StarAtlas.Systems, system) + 1;
+        HideModel();
         Scene.SystemView(system);
         updating = false;
     }
@@ -194,6 +202,8 @@ public sealed partial class NavigationView : UserControl
     private void Select(Site? site)
     {
         bool newSelection = selected?.Id != site?.Id;
+        if(newSelection) HideModel();
+        InspectSite.IsVisible=site!=null && (site.Id=="Nyx1" || MapModels.Paths.ContainsKey(site.Id));
         Scene.Selection = selected = site;
         Title.Text = site?.Name ?? Appearance.Translate("Navigation");
         Info.Text = site == null ? Appearance.Translate("Choose a location or search across systems.") :

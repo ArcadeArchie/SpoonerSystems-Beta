@@ -20,7 +20,7 @@ internal sealed class SocialProfile
     public bool Requests { get; set; } = true;
 }
 
-internal sealed class SocialClient : IDisposable
+internal sealed partial class SocialClient : IDisposable
 {
     private readonly HttpClient http;
     private readonly SocialProfile profile;
@@ -31,6 +31,7 @@ internal sealed class SocialClient : IDisposable
     internal string? Code { get; private set; }
     internal object SharedState { get; set; } = new {};
     internal string? PartyCode { get; private set; }
+    internal string? MemberId => partyId;
     internal string? Self => fid;
     internal bool Online => token != null;
     internal bool IsLeader(JsonElement snapshot) => partyId != null && snapshot.Str("leader")==partyId;
@@ -120,7 +121,7 @@ internal sealed class SocialClient : IDisposable
         var ct = link.Token;
         var data = await Post("friends/hello",new {device=profile.Device,name=profile.Name,offers=true,
             friends=profile.Friends.Keys,hidden=profile.Hidden,beacons=Kinds,serverBeacons=false,requests=profile.Requests,
-            idle=false,beats=true,session=Session,codeSalt=profile.Salt},ct);
+            idle=Away,beats=true,session=Session,codeSalt=profile.Salt},ct);
         ct.ThrowIfCancellationRequested();
         if (data.Str("fid").Length==0 || data.Str("token").Length==0) throw new InvalidDataException(Appearance.Translate("No social session."));
         fid=data.Str("fid"); token=data.Str("token"); Code=data.Str("code");
@@ -143,13 +144,28 @@ internal sealed class SocialClient : IDisposable
 
     private async Task Heartbeat(CancellationToken ct)
     {
+        long nextBeat=Environment.TickCount64+10000,refresh=0;
+        string? lastState=null;
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await Task.Delay(10000,ct);
-                await Call("friends/update",new {idle=false});
-                await PublishPartyState();
+                await Task.Delay(1000,ct);
+                if(Environment.TickCount64>=nextBeat)
+                {
+                    nextBeat=Environment.TickCount64+10000;
+                    await Call("friends/update",new {idle=Away});
+                }
+                if(party!=null)
+                {
+                    var current=JsonSerializer.Serialize(SharedState);
+                    if(current!=lastState || Environment.TickCount64>=refresh)
+                    {
+                        await PublishPartyState();
+                        lastState=current;
+                        refresh=Environment.TickCount64+10000;
+                    }
+                }
             }
             catch (Exception) when (ct.IsCancellationRequested) { break; }
             catch (Exception) { Status?.Invoke("Presence update failed. Reconnect if this persists."); }
@@ -165,15 +181,27 @@ internal sealed class SocialClient : IDisposable
                 using var response = await http.GetAsync(path,HttpCompletionOption.ResponseHeadersRead,ct);
                 response.EnsureSuccessStatusCode();
                 using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(ct));
+                string eventName="";
                 while (await reader.ReadLineAsync(ct) is string line)
                 {
+                    if(line==""){eventName=""; continue;}
+                    if(line.StartsWith("event:")) {eventName=line[6..].Trim(); continue;}
                     if (!line.StartsWith("data:") || line.Length > 1_000_000) continue;
                     var m = JsonSerializer.Deserialize<JsonElement>(line.AsSpan(5));
                     ct.ThrowIfCancellationRequested();
                     if (team)
                     {
+                        if(eventName=="say")
+                        {
+                            if(m.Field("k") is {ValueKind:JsonValueKind.Number} key && key.TryGetInt32(out int index)
+                                && index>=0 && index<Messages.Length && m.Str("from")!="")
+                                Speech?.Invoke(m.Str("from"),index,m.Str("to"));
+                            continue;
+                        }
+                        if(eventName is not ("" or "message")) continue;
                         if (m.Field("ended").ValueKind == JsonValueKind.True || !m.Rows("members").Any(x=>x.Str("id")==partyId))
                         { EndParty(); return; }
+                        Roster=m;
                         Members?.Invoke(m);
                     }
                     else Message?.Invoke(m);
@@ -211,7 +239,10 @@ internal sealed class SocialClient : IDisposable
     }
 
     internal Task<JsonElement> Publish() => Call("friends/update",new {name=profile.Name,friends=profile.Friends.Keys,
-        named=Friends(),hidden=profile.Hidden,requests=profile.Requests,beacons=Kinds,idle=false,serverBeacons=false});
+        named=Friends(),hidden=profile.Hidden,requests=profile.Requests,beacons=Kinds,idle=Away,serverBeacons=false});
+
+    internal Task<JsonElement> AnswerDanger(string rid,bool present) =>
+        Call(present ? "danger/yes" : "danger/no",new {id=profile.DangerId,rid});
 
     internal async Task<JsonElement> Hazards(string? what,string? place,string? shard)
     {
@@ -248,12 +279,13 @@ internal sealed class SocialClient : IDisposable
     {
         if (party == null) throw new InvalidOperationException(Appearance.Translate("Join a party first."));
         await Post($"party/{PartyCode}/act",new {id=partyId,key=partyKey,act,target},party.Token);
-        if (act == "leave") EndParty();
+        if (act is "leave" or "disband") EndParty();
     }
     private void EndParty()
     {
         party?.Cancel(); party?.Dispose(); party=null;
         PartyCode=partyId=partyKey=null;
+        Roster=default;
         SharedState = new {};
         Members?.Invoke(default);
     }

@@ -202,7 +202,7 @@ public partial class DesktopTests
                         Assert.True(w.SettingsBody.IsVisible || w.ConnectionSettings.IsVisible);
                     }
                     w.Preferences.Select("Display");
-                    var option = w.SettingsBody.GetVisualDescendants().OfType<CheckBox>().First(c=>c.Content?.ToString()=="Trade");
+                    var option = w.SettingsBody.GetVisualDescendants().OfType<CheckBox>().Single(c=>c.Name=="ShowTradePage");
                     option.IsChecked=false;
                     Assert.False(w.TradePage.IsVisible);
                     w.Preferences.ToggleVoice();

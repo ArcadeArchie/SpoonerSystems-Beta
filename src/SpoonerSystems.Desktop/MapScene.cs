@@ -153,6 +153,8 @@ public sealed partial class MapScene : Control
     internal NavigationRoute? Route;
     internal Site[] Pins = [];
     internal bool ShowMinor;
+    internal bool AtmosphereEnabled=true, ModelsEnabled=true;
+    internal int LoadedModels=>landmarks.Count;
     internal event Action<Site>? Picked;
     internal event Action<Site>? Opened;
     internal double Zoom => zoom;
@@ -285,6 +287,7 @@ public sealed partial class MapScene : Control
     protected override void OnPointerExited(PointerEventArgs e) { hover = null; InvalidateVisual(); }
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        ReleaseLandmarks();
         globe.Dispose();
         globeShader.Dispose();
         foreach (var icon in icons.Values) icon.Dispose();
@@ -299,6 +302,13 @@ public sealed partial class MapScene : Control
     {
         var rect = new Rect(Bounds.Size);
         if (rect.Width < 20 || rect.Height < 20) return;
+        frame++;
+        if(landmarks.Count>40)
+            foreach(var pair in landmarks.Where(p=>p.Value.Used<frame-1).ToArray())
+            {
+                pair.Value.Image?.Dispose();
+                landmarks.Remove(pair.Key);
+            }
         var sky = SkyFor(SystemId);
         dc.FillRectangle(sky.Background, rect);
         var stars = new Random(72);
@@ -321,7 +331,7 @@ public sealed partial class MapScene : Control
         {
             var bounds = new Rect(origin.X-radius, origin.Y-radius, 2*radius, 2*radius);
             dc.DrawEllipse(Atmosphere, null, origin, radius * 1.08, radius * 1.08);
-            if (globeShader.Create(Body.Id, camera, origin, radius) is { } shader)
+            if (globeShader.Create(Body.Id, camera, origin, radius,AtmosphereEnabled) is { } shader)
                 dc.Custom(new GlobeDraw(bounds, shader));
             else
             {
@@ -349,6 +359,7 @@ public sealed partial class MapScene : Control
             dc.DrawEllipse(sky.Sun, null, sun, 44, 44);
         }
 
+        if(ModelsEnabled) DrawGenesis(dc,rect,camera,Screen,radius);
         if (Body == null) labels.Add(new Rect(Project(default), new Size()).Inflate(13));
         double unix = Route?.At ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         Km Frame(Km p) => Body == null ? p : (p - Body.Position).Turn(-StarAtlas.Angle(Body.Id, unix));
@@ -393,12 +404,27 @@ public sealed partial class MapScene : Control
             .Where(x => Visible(x.P) && rect.Inflate(10).Contains(Screen(x.P)) &&
                 (x.Rank >= 4 || ShowMinor || !x.Site.Minor || Body != null && zoom > 3))
             .OrderBy(x => x.Rank).ThenBy(x => x.P.Z).ToArray();
+        var drawn = new Dictionary<string,double>();
+        if(ModelsEnabled) foreach (var (site,rank,pos) in points.Reverse())
+        {
+            if(drawn.Count>=16 || (rank<7 && zoom<(Body==null?8:2.5)) ||
+                !MapModels.Paths.TryGetValue(site.Id,out var model)) continue;
+            var p=Screen(pos);
+            double size=rank>=7 ? Math.Clamp(76+zoom*7,84,230) : Math.Clamp(zoom*5,18,70);
+            var box=new Rect(p,new Size()).Inflate(size*.44);
+            if(labels.Any(r=>r.Intersects(box)) && rank<7) continue;
+            if(!DrawModel(dc,model,p,size,site.Local ? Math.Asin(Math.Clamp(pos.Unit.Z,-1,1)) : tilt,rank>=7)) continue;
+            drawn[site.Id]=size;
+            labels.Add(box);
+            hits.Add((box,site));
+        }
         foreach (var (site, rank, pos) in points)
         {
             var p = Screen(pos);
             var color = site.Id == Pilot?.Id ? Mint : site.Id == Target?.Id ? Purple : rank >= 5 ? Amber :
                 site.Kind switch { "marker" or "mission" => Purple, "gate" or "lz" => Cyan, "orbital" => Amber, _ => Muted };
             double size = site.IsBody ? Math.Clamp(Math.Sqrt(site.Radius)/3, 5, 15) : rank >= 4 ? 4 : site.Kind == "gate" ? 4 : 2.4;
+            if(drawn.ContainsKey(site.Id)) continue;
             if (site.IsBody)
             {
                 if (!icons.TryGetValue(site.Id, out var icon)) icons[site.Id] = icon = new Globe();
@@ -421,7 +447,7 @@ public sealed partial class MapScene : Control
             var caption = Text(prefix + site.Name, rank >= 5 ? Amber : rank >= 3 ? White : Cyan, rank >= 3 ? 13 : 11);
             var w = caption.Width + 10;
             var h = caption.Height + 4;
-            var offset = site.IsBody ? 18 : 9;
+            var offset = drawn.TryGetValue(site.Id,out var diameter) ? diameter*.5+3 : site.IsBody ? 18 : 9;
             foreach (var delta in new[] { new Vector(offset,-h/2), new Vector(-offset-w,-h/2), new Vector(-w/2,-offset-h), new Vector(-w/2,offset) })
             {
                 var region = new Rect(point + delta, new Size(w,h));
